@@ -175,6 +175,7 @@ class SceneCharacterState(BaseModel):
     look_at: Optional[str] = None
     emote: EmoteType = "none"
     speaking: bool = False
+    speech_window: Optional[tuple[float, float]] = None  # (start_ratio, end_ratio) for exact lip-sync
 
 
 class SceneProp(BaseModel):
@@ -187,6 +188,7 @@ class SceneProp(BaseModel):
 
 class CameraConfig(BaseModel):
     shot: ShotType = "wide_establishing"
+    auto_subcuts: bool = True
     target: tuple[float, float, float] = (0.0, 2.2, 0.0)
     target_character: Optional[str] = None
     secondary_character: Optional[str] = None

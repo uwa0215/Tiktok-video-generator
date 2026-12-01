@@ -9,8 +9,11 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
+import os
 import random
 import re
+import urllib.request
 from pathlib import Path
 from typing import Optional
 
@@ -182,6 +185,76 @@ def _detect_theme(rule: str, rng: random.Random) -> dict:
     }
 
 
+def _try_gemini_screenwriter(
+    clean_rule: str,
+    story_slug: str,
+    voice: str,
+    target_duration: float,
+    api_key: str,
+) -> Optional[StoryConfig]:
+    """Use Gemini 2.5 Flash to author a bespoke 20-scene Cold-Open + Loophole Tagalog StoryConfig."""
+    n_scenes = 4 if (0 < target_duration <= 45) else (8 if target_duration <= 105 else 20)
+    prompt = f"""Ikaw ay isang viral Pinoy TikTok / YouTube Shorts 3D animation screenwriter ('Sa Bayang Ito...' genre).
+Sumulat ng kumpletong JSON storyboard na sumusunod sa eksaktong schema sa ibaba para sa patakarang ito:
+RULE: "Sa bayang ito, {clean_rule}"
+
+MAHALAGANG BATAS SA PAGSULAT:
+1. Gumawa ng eksaktong {n_scenes} scenes (target {int(target_duration)} seconds total, ~18-24 natural conversational Tagalog words bawat scene).
+2. COLD OPEN SA SCENE 1: Magsimula AGAD sa gitna ng matinding panganib na may sinasabing linya sa loob ng single quotes ('...'), bago mag-flashback sa Scene 2 ('Dalawampu't apat na oras bago mangyari ito...').
+3. MULTI-VOICE DIALOGUE: Gumamit ng single quotes ('...') para sa direktang linya ng karakter sa hindi bababa sa kalahati ng mga eksena, at ilagay ang `"speaking": true` sa karakter na nagsasalita ng quote na iyon!
+4. CLEVER LOOPHOLE TWIST: Huwag lang tumakbo—dapat gumamit ang bida ng matalinong loophole sa patakaran ng bayan bago matuklasan ang mas malaking twist sa dulo!
+5. Gumamit ng iba't ibang locations mula sa listahang ito lamang: ["main_street", "town_plaza", "house_interior", "dark_alley", "rooftop", "control_room", "underground_vault", "park_bridge"].
+6. Allowed moods: ["day", "sunset", "night", "eerie", "storm", "red_alert", "warm_indoor"].
+7. Allowed camera.shot: ["wide_establishing", "push_in", "pull_out", "orbit", "over_shoulder", "closeup_reaction", "low_angle_sky", "high_angle_town", "dolly_track", "dramatic_tilt_up", "two_shot_interaction"].
+8. Allowed character expression: ["neutral", "happy", "laugh", "curious", "talking", "shocked", "scared", "panic", "suspicious", "angry", "whisper"].
+9. Allowed character action: ["idle", "walk", "walk_and_stop", "talking_walk", "run", "talk", "warn", "startle_jump", "step_back", "peek", "crouch_hide", "sit", "kneel", "knock_door", "inspect", "look_up", "point_up", "cover_mouth", "wave", "shiver", "freeze", "head_turn"].
+10. Allowed props.type: ["clock_tower", "red_signal_beam", "gold_tower", "tiny_shack", "warning_sign", "glowing_shadow", "spotlight", "glowing_key", "telescope", "treasure_chest"].
+11. Allowed sfx: ["whoosh", "vine_boom", "heartbeat", "siren_beep", "gasp_sting", "thunder", "chime", "riser", "clock_toll", "footsteps"].
+12. Allowed town.biome: ["mountain_valley", "coastal_bay", "metro_city", "heritage_pueblo", "forest_barrio"].
+
+Return ONLY valid JSON matching StoryConfig:
+{{
+  "slug": "{story_slug}",
+  "title": "Sa Bayang Ito: ...",
+  "rule": "{clean_rule}",
+  "voice": "{voice}",
+  "voice_rate": "+4%",
+  "bgm_mood": "eerie",
+  "target_duration": {target_duration},
+  "town": {{"seed": 777, "biome": "mountain_valley", "house_style": "colorful_suburb", "house_height_mode": "varied", "streetlight_color": "#ffd98a"}},
+  "cast": [
+    {{"id": "lead", "name": "...", "shirt_color": "#2563eb", "pants_color": "#1e293b", "skin_color": "#e8b88a", "hair_color": "#18181b", "hair_style": "spiky"}},
+    {{"id": "friend", "name": "...", "shirt_color": "#e11d48", "pants_color": "#27272a", "skin_color": "#f1c27d", "hair_color": "#27140d", "hair_style": "ponytail"}},
+    {{"id": "elder", "name": "...", "shirt_color": "#059669", "pants_color": "#1f2937", "skin_color": "#d4a373", "hair_color": "#6b7280", "hair_style": "straw_hat", "glasses": true}},
+    {{"id": "kid", "name": "...", "shirt_color": "#f59e0b", "pants_color": "#3d5a80", "skin_color": "#f1c27d", "hair_color": "#18181b", "hair_style": "short", "scale": 0.8}}
+  ],
+  "scenes": [ ... ]
+}}"""
+
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key.strip()}"
+    payload = json.dumps(
+        {
+            "contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": {
+                "temperature": 0.85,
+                "responseMimeType": "application/json",
+            },
+        }
+    ).encode("utf-8")
+    req = urllib.request.Request(
+        url, data=payload, headers={"Content-Type": "application/json"}, method="POST"
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=45) as resp:
+            body = json.loads(resp.read().decode("utf-8"))
+        raw_text = body["candidates"][0]["content"]["parts"][0]["text"]
+        parsed = json.loads(raw_text)
+        return StoryConfig.model_validate(parsed)
+    except Exception as exc:
+        print(f"  [StoryGen] Gemini API fallback to local Cold-Open engine ({exc})", flush=True)
+        return None
+
+
 def generate_story_from_rule(
     rule: str,
     slug: Optional[str] = None,
@@ -189,12 +262,24 @@ def generate_story_from_rule(
     target_duration: float = 180.0,
     bgm_override: Optional[str] = None,
     house_style_override: Optional[str] = None,
+    gemini_api_key: Optional[str] = None,
 ) -> StoryConfig:
-    """Turn any Tagalog town rule into a unique 20-scene multi-location 3-minute storyboard."""
+    """Turn any Tagalog town rule into a unique 20-scene Cold-Open + Loophole 3-minute storyboard."""
     clean_rule = rule.strip().rstrip(".!")
     clean_rule = re.sub(r"^sa bayang ito[,:\s]+", "", clean_rule, flags=re.IGNORECASE).strip()
 
     story_slug = slug or f"story_{slugify_tagalog(clean_rule)}"
+    active_key = (gemini_api_key or os.environ.get("GEMINI_API_KEY") or "").strip()
+    if active_key:
+        ai_story = _try_gemini_screenwriter(
+            clean_rule=clean_rule,
+            story_slug=story_slug,
+            voice=voice,
+            target_duration=target_duration,
+            api_key=active_key,
+        )
+        if ai_story is not None:
+            return ai_story
     seed = _seed_from_text(clean_rule)
     rng = random.Random(seed)
     theme = _detect_theme(clean_rule, rng)
@@ -277,17 +362,38 @@ def generate_story_from_rule(
     )
 
     scenes: list[SceneConfig] = [
-        # === ACT 1: TOWN PLAZA & MAIN STREET HOOK ===
+        # === ACT 1: COLD OPEN IN MEDIA RES + 24-HOUR FLASHBACK HOOK ===
         SceneConfig(
-            id="s01_plaza_hook",
+            id="s01_cold_open",
+            beat="hook",
+            location="dark_alley",
+            duration=7.8,
+            mood=theme["alert_mood"],
+            streetlight_color=theme["climax_light"],
+            fog_density=0.45,
+            narration=(
+                f"'Huwag kang gagawa ng ingay, {kid_name}—nakatutok na sila sa eskinita!' "
+                f"pabulong na babala ni {lead_name} habang nagtatago sa dilim."
+            ),
+            camera=CameraConfig(shot="two_shot_interaction", target_character="lead", secondary_character="kid", distance=7.8, height=3.1, shake=0.2),
+            characters=[
+                SceneCharacterState(id="lead", position=(-1.2, 0.0, -1.2), rotation_y=75, expression="panic", action="crouch_hide", look_at="kid", speaking=True),
+                SceneCharacterState(id="kid", position=(1.0, 0.0, -1.4), rotation_y=-75, expression="panic", action="cover_mouth", look_at="lead"),
+            ],
+            props=[SceneProp(type="red_signal_beam", position=(0.0, 0.0, -4.5), scale=1.2, color=theme["climax_light"])],
+            sfx=["heartbeat", "riser"],
+            transition="cut",
+        ),
+        SceneConfig(
+            id="s02_flashback_rule",
             beat="hook",
             location="town_plaza",
-            duration=8.2,
+            duration=8.6,
             mood=theme["hook_mood"],
-            fog_density=0.16,
+            fog_density=0.12,
             narration=(
-                f"Sa bayang ito ng {town_name}, may isang kakaibang batas na sinusunod ng lahat: "
-                f"{clean_rule}. Kahit sino ka pa, bawal na bawal itong suwayin."
+                f"Dalawampu't apat na oras bago mangyari ang gabing iyon, payapa pa ang bayan ng {town_name}. "
+                f"Pero may isang batas dito na bawal suwayin: {clean_rule}."
             ),
             camera=CameraConfig(shot="wide_establishing", target=(0.0, 2.8, -2.0), distance=20.0, height=9.5),
             characters=[
@@ -297,28 +403,7 @@ def generate_story_from_rule(
             ],
             props=[SceneProp(type=theme["prop_type"], position=(0.0, 0.0, -9.5), scale=1.1, label=theme["prop_label"])],
             sfx=["whoosh", "clock_toll"],
-            transition="cut",
-        ),
-        SceneConfig(
-            id="s02_main_street_life",
-            beat="hook",
-            location="main_street",
-            duration=8.4,
-            mood=theme["day_mood"],
-            fog_density=0.05,
-            narration=(
-                f"Sa kahabaan ng pangunahing kalsada ng {town_name}, parang payapa ang pamumuhay ng mga tao. "
-                "Pero bawat bintana at kanto, laging may nakamatyag."
-            ),
-            camera=CameraConfig(shot="high_angle_town", target=(0.0, 2.2, 0.0), distance=19.5, height=10.5),
-            characters=[
-                SceneCharacterState(id="friend", position=(-2.0, 0.0, 2.5), rotation_y=180, expression="neutral", action="walk", move_to=(-2.0, 0.0, -3.5)),
-                SceneCharacterState(id="lead", position=(-0.4, 0.0, 2.8), rotation_y=180, expression="curious", action="walk", move_to=(-0.4, 0.0, -3.2)),
-                SceneCharacterState(id="kid", position=(3.8, 0.0, 0.5), rotation_y=-90, expression="neutral", action="idle", look_at="lead"),
-            ],
-            props=[SceneProp(type="warning_sign", position=(3.8, 0.0, -2.0), scale=1.0, label=theme["prop_label"])],
-            sfx=["chime"],
-            transition="cross_dissolve",
+            transition="fade",
         ),
         SceneConfig(
             id="s03_park_bridge_question",
@@ -601,26 +686,26 @@ def generate_story_from_rule(
 
         # === ACT 5: ALLEY HIDING & SECRET CONTROL ROOM / VAULT REVEAL ===
         SceneConfig(
-            id="s16_alley_escape_hide",
+            id="s16_loophole_outsmart",
             beat="chase",
             location="dark_alley",
-            duration=9.0,
+            duration=9.2,
             mood=theme["alert_mood"],
             streetlight_color=theme["climax_light"],
-            fog_density=0.45,
+            fog_density=0.42,
             narration=(
-                f"Hinila sila ni {friend_name} papasok sa eskinita at nagtago sila sa likod ng malalaking kahon! "
-                f"Doon ginamit ni {lead_name} ang napulot na susi sa isang bakal na pinto sa pader!"
+                f"Pero nakaisip ng matalinong paraan si {lead_name}! "
+                "'Hindi natin kailangang suwayin nang direkta ang batas—gagamitin natin ang repleksyon ng salamin para malinlang ang bantay!'"
             ),
-            camera=CameraConfig(shot="orbit", target=(0.0, 1.8, -1.0), distance=10.0, height=3.8, shake=0.24),
+            camera=CameraConfig(shot="two_shot_interaction", target_character="lead", secondary_character="friend", distance=8.2, height=3.3),
             characters=[
-                SceneCharacterState(id="lead", position=(-2.2, 0.0, -1.5), rotation_y=90, expression="panic", action="crouch_hide", emote="sweat"),
-                SceneCharacterState(id="friend", position=(2.2, 0.0, -1.5), rotation_y=-90, expression="panic", action="crouch_hide", look_at="lead"),
-                SceneCharacterState(id="kid", position=(-1.2, 0.0, -2.5), rotation_y=60, expression="scared", action="crouch_hide"),
+                SceneCharacterState(id="lead", position=(-1.2, 0.0, -1.2), rotation_y=75, expression="suspicious", action="talk", look_at="friend", speaking=True),
+                SceneCharacterState(id="friend", position=(1.2, 0.0, -1.2), rotation_y=-75, expression="shocked", action="idle", look_at="lead"),
+                SceneCharacterState(id="kid", position=(0.0, 0.0, -2.4), rotation_y=0, expression="curious", action="crouch_hide"),
             ],
-            props=[SceneProp(type="glowing_key", position=(0.0, 0.4, -2.0), scale=0.9)],
-            sfx=["footsteps", "siren_beep"],
-            transition="whip_pan",
+            props=[SceneProp(type="glowing_key", position=(0.0, 0.4, -1.6), scale=0.9)],
+            sfx=["riser", "chime"],
+            transition="cross_dissolve",
         ),
         SceneConfig(
             id="s17_secret_chamber_reveal",
@@ -652,7 +737,7 @@ def generate_story_from_rule(
             fog_density=0.15,
             narration=(
                 f"Napaluhod si {elder_name} at ipinagtapat ang buong katotohanan: "
-                "'Ginawa namin ang patakaran hindi para saktan kayo—kundi para hindi tayo matunton ng tunay na halimaw sa labas ng bayan!'",
+                "'Ginawa namin ang patakaran hindi para saktan kayo—kundi para hindi tayo matunton ng tunay na halimaw sa labas ng bayan!'"
             ),
             camera=CameraConfig(shot="closeup_reaction", target_character="elder", distance=5.6, height=2.6, shake=0.1),
             characters=[

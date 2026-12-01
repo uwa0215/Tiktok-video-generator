@@ -1,6 +1,4 @@
-// Intelligent, Grounded 3D Character Acting Engine
-// Principles: Purposeful anticipation -> single clear human gesture -> calm active stillness.
-// Listeners hold attentive eye contact; mouths only move during actual spoken dialogue.
+// Sleek Rounded 3D Character Engine with Exact Multi-Voice Speech-Window Lip-Sync
 
 (function (global) {
   function clamp(v, lo, hi) {
@@ -12,7 +10,6 @@
     return t * t * (3 - 2 * t);
   }
 
-  // Smooth bell curve (0 -> 1 -> 0) between t0 and t1 for finite, non-looping gestures
   function gestureWindow(t, startSec, endSec) {
     if (t <= startSec || t >= endSec) return 0;
     const mid = (startSec + endSec) * 0.5;
@@ -29,73 +26,101 @@
     return (h >>> 0) / 4294967295;
   }
 
+  // Smooth Rounded-Corner BoxGeometry that preserves all 6 Three.js material groups & UVs!
+  function makeRoundedBox(w, h, d, radius, segs) {
+    const s = segs || 5;
+    const r = Math.min(radius, w * 0.45, h * 0.45, d * 0.45);
+    const geo = new THREE.BoxGeometry(w, h, d, s, s, s);
+    const pos = geo.attributes.position;
+    const hx = w * 0.5 - r;
+    const hy = h * 0.5 - r;
+    const hz = d * 0.5 - r;
+    const v = new THREE.Vector3();
+    const core = new THREE.Vector3();
+    const dir = new THREE.Vector3();
+
+    for (let i = 0; i < pos.count; i++) {
+      v.fromBufferAttribute(pos, i);
+      core.set(clamp(v.x, -hx, hx), clamp(v.y, -hy, hy), clamp(v.z, -hz, hz));
+      dir.subVectors(v, core);
+      const len = dir.length();
+      if (len > 0.00001) {
+        dir.multiplyScalar(r / len);
+        v.copy(core).add(dir);
+        pos.setXYZ(i, v.x, v.y, v.z);
+      }
+    }
+    geo.computeVertexNormals();
+    return geo;
+  }
+
   function drawLiveFace(ctx, skinColor, irisColor, params) {
-    const W = 256;
-    const H = 256;
+    const W = 512;
+    const H = 512;
     const { expr, t, blink, pupilX, pupilY, talkOpen, intensity } = params;
 
     ctx.clearRect(0, 0, W, H);
     ctx.fillStyle = skinColor;
     ctx.fillRect(0, 0, W, H);
 
-    // Subtle nose shadow
-    ctx.fillStyle = "rgba(0, 0, 0, 0.07)";
-    ctx.beginPath();
-    ctx.roundRect(119, 126, 18, 14, 6);
-    ctx.fill();
+    // Soft studio highlight in center while keeping outer edges seamless with 3D head skinMat
+    const faceGrad = ctx.createRadialGradient(256, 235, 60, 256, 256, 256);
+    faceGrad.addColorStop(0, "rgba(255, 255, 255, 0.07)");
+    faceGrad.addColorStop(1, "rgba(0, 0, 0, 0.0)");
+    ctx.fillStyle = faceGrad;
+    ctx.fillRect(0, 0, W, H);
 
     if (expr === "happy" || expr === "laugh") {
-      ctx.fillStyle = "rgba(255, 100, 105, 0.22)";
+      ctx.fillStyle = "rgba(255, 95, 105, 0.22)";
       ctx.beginPath();
-      ctx.ellipse(58, 152, 20, 12, 0, 0, Math.PI * 2);
-      ctx.ellipse(198, 152, 20, 12, 0, 0, Math.PI * 2);
+      ctx.ellipse(112, 304, 38, 22, 0, 0, Math.PI * 2);
+      ctx.ellipse(400, 304, 38, 22, 0, 0, Math.PI * 2);
       ctx.fill();
     }
 
     if (expr === "scared" || expr === "panic") {
-      const grad = ctx.createLinearGradient(0, 0, 0, 88);
-      grad.addColorStop(0, "rgba(15, 23, 42, 0.28)");
+      const grad = ctx.createLinearGradient(0, 0, 0, 175);
+      grad.addColorStop(0, "rgba(15, 23, 42, 0.32)");
       grad.addColorStop(1, "rgba(15, 23, 42, 0)");
       ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, W, 88);
+      ctx.fillRect(0, 0, W, 175);
     }
 
-    const px = clamp(pupilX, -1, 1) * 8.5;
-    const py = clamp(pupilY, -1, 1) * 6.5;
-    // Very subtle eye tension only when panicked (no exaggerated buzzing)
-    const jitterX = expr === "panic" ? Math.sin(t * 28) * 1.0 : 0;
+    const px = clamp(pupilX, -1, 1) * 17;
+    const py = clamp(pupilY, -1, 1) * 13;
+    const jitterX = expr === "panic" ? Math.sin(t * 28) * 2.0 : 0;
 
     ctx.strokeStyle = "#18181b";
     ctx.fillStyle = "#18181b";
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
 
-    const leftX = 80;
-    const rightX = 176;
-    const eyeY = 112;
+    const leftX = 160;
+    const rightX = 352;
+    const eyeY = 220;
 
     if (blink > 0.82 && expr !== "shocked" && expr !== "panic") {
-      ctx.lineWidth = 9;
+      ctx.lineWidth = 17;
       ctx.beginPath();
-      ctx.moveTo(leftX - 21, eyeY + 3);
-      ctx.quadraticCurveTo(leftX, eyeY + 10, leftX + 21, eyeY + 3);
-      ctx.moveTo(rightX - 21, eyeY + 3);
-      ctx.quadraticCurveTo(rightX, eyeY + 10, rightX + 21, eyeY + 3);
+      ctx.moveTo(leftX - 42, eyeY + 6);
+      ctx.quadraticCurveTo(leftX, eyeY + 20, leftX + 42, eyeY + 6);
+      ctx.moveTo(rightX - 42, eyeY + 6);
+      ctx.quadraticCurveTo(rightX, eyeY + 20, rightX + 42, eyeY + 6);
       ctx.stroke();
     } else if (expr === "happy" || expr === "laugh") {
-      ctx.lineWidth = 11;
+      ctx.lineWidth = 20;
       ctx.beginPath();
-      ctx.arc(leftX, eyeY + 6, 21, Math.PI * 1.14, Math.PI * 1.86);
+      ctx.arc(leftX, eyeY + 12, 42, Math.PI * 1.14, Math.PI * 1.86);
       ctx.stroke();
       ctx.beginPath();
-      ctx.arc(rightX, eyeY + 6, 21, Math.PI * 1.14, Math.PI * 1.86);
+      ctx.arc(rightX, eyeY + 12, 42, Math.PI * 1.14, Math.PI * 1.86);
       ctx.stroke();
     } else if (expr === "shocked" || expr === "panic" || expr === "scared") {
-      const radiusY = expr === "panic" ? 30 : 27;
-      const radiusX = 25;
+      const radiusY = expr === "panic" ? 58 : 52;
+      const radiusX = 48;
       ctx.fillStyle = "#ffffff";
       ctx.strokeStyle = "#18181b";
-      ctx.lineWidth = 6.5;
+      ctx.lineWidth = 12;
       for (const ex of [leftX, rightX]) {
         ctx.beginPath();
         ctx.ellipse(ex, eyeY, radiusX, radiusY * (1 - blink * 0.4), 0, 0, Math.PI * 2);
@@ -103,11 +128,11 @@
         ctx.stroke();
       }
 
-      const pSize = expr === "panic" ? 7.0 : 8.5;
+      const pSize = expr === "panic" ? 13 : 16;
       for (const ex of [leftX, rightX]) {
         ctx.fillStyle = irisColor;
         ctx.beginPath();
-        ctx.arc(ex + px + jitterX, eyeY + py, pSize + 3.2, 0, Math.PI * 2);
+        ctx.arc(ex + px + jitterX, eyeY + py, pSize + 7, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = "#09090b";
         ctx.beginPath();
@@ -115,163 +140,166 @@
         ctx.fill();
         ctx.fillStyle = "#ffffff";
         ctx.beginPath();
-        ctx.arc(ex + px + jitterX + 3, eyeY + py - 3, 2.8, 0, Math.PI * 2);
+        ctx.arc(ex + px + jitterX + 6, eyeY + py - 6, 5.5, 0, Math.PI * 2);
         ctx.fill();
       }
     } else if (expr === "suspicious") {
       for (const ex of [leftX, rightX]) {
         ctx.fillStyle = "#ffffff";
         ctx.strokeStyle = "#18181b";
-        ctx.lineWidth = 6;
+        ctx.lineWidth = 11;
         ctx.beginPath();
-        ctx.roundRect(ex - 24, eyeY - 7, 48, 21, 8);
+        ctx.roundRect(ex - 48, eyeY - 14, 96, 42, 16);
         ctx.fill();
         ctx.stroke();
 
         ctx.fillStyle = irisColor;
         ctx.beginPath();
-        ctx.arc(ex + px, eyeY + 3.5, 10, 0, Math.PI * 2);
+        ctx.arc(ex + px, eyeY + 7, 20, 0, Math.PI * 2);
         ctx.fill();
         ctx.fillStyle = "#09090b";
         ctx.beginPath();
-        ctx.arc(ex + px, eyeY + 3.5, 6.2, 0, Math.PI * 2);
+        ctx.arc(ex + px, eyeY + 7, 12, 0, Math.PI * 2);
         ctx.fill();
       }
     } else {
       const openScale = clamp(1 - blink, 0.15, 1);
       for (let i = 0; i < 2; i++) {
         const ex = i === 0 ? leftX : rightX;
-        const curiousBoost = expr === "curious" && i === 1 ? 3 : 0;
+        const curiousBoost = expr === "curious" && i === 1 ? 6 : 0;
         ctx.fillStyle = "#ffffff";
         ctx.strokeStyle = "#18181b";
-        ctx.lineWidth = 6;
+        ctx.lineWidth = 11;
         ctx.beginPath();
-        ctx.ellipse(ex, eyeY, 21, (22 + curiousBoost) * openScale, 0, 0, Math.PI * 2);
+        ctx.ellipse(ex, eyeY, 42, (44 + curiousBoost) * openScale, 0, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
 
         ctx.fillStyle = irisColor;
         ctx.beginPath();
-        ctx.arc(ex + px, eyeY + py * openScale, 12.8, 0, Math.PI * 2);
+        ctx.arc(ex + px, eyeY + py * openScale, 25, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.fillStyle = "#09090b";
         ctx.beginPath();
-        ctx.arc(ex + px, eyeY + py * openScale, 7.8, 0, Math.PI * 2);
+        ctx.arc(ex + px, eyeY + py * openScale, 15, 0, Math.PI * 2);
         ctx.fill();
 
         ctx.fillStyle = "#ffffff";
         ctx.beginPath();
-        ctx.arc(ex + px + 3.8, eyeY + py * openScale - 4.5, 3.8, 0, Math.PI * 2);
+        ctx.arc(ex + px + 8, eyeY + py * openScale - 9, 7.5, 0, Math.PI * 2);
+        ctx.arc(ex + px - 7, eyeY + py * openScale + 8, 3.5, 0, Math.PI * 2);
         ctx.fill();
       }
     }
 
-    // Eyebrows (clean, expressive, no jittery oscillation)
+    // Eyebrows
     ctx.strokeStyle = "#18181b";
-    ctx.lineWidth = 9.5;
-
+    ctx.lineWidth = 18;
     if (expr === "shocked") {
-      const lift = 5 + intensity * 6;
+      const lift = 10 + intensity * 12;
       ctx.beginPath();
-      ctx.arc(leftX, 77 - lift, 23, Math.PI * 1.15, Math.PI * 1.85);
+      ctx.arc(leftX, 152 - lift, 46, Math.PI * 1.15, Math.PI * 1.85);
       ctx.stroke();
       ctx.beginPath();
-      ctx.arc(rightX, 77 - lift, 23, Math.PI * 1.15, Math.PI * 1.85);
+      ctx.arc(rightX, 152 - lift, 46, Math.PI * 1.15, Math.PI * 1.85);
       ctx.stroke();
     } else if (expr === "scared" || expr === "panic" || expr === "whisper") {
       ctx.beginPath();
-      ctx.moveTo(54, 82);
-      ctx.quadraticCurveTo(80, 76, 105, 64);
-      ctx.moveTo(202, 82);
-      ctx.quadraticCurveTo(176, 76, 151, 64);
+      ctx.moveTo(108, 162);
+      ctx.quadraticCurveTo(160, 150, 210, 126);
+      ctx.moveTo(404, 162);
+      ctx.quadraticCurveTo(352, 150, 302, 126);
       ctx.stroke();
     } else if (expr === "angry") {
-      ctx.lineWidth = 11;
+      ctx.lineWidth = 21;
       ctx.beginPath();
-      ctx.moveTo(54, 73);
-      ctx.lineTo(106, 94);
-      ctx.moveTo(202, 73);
-      ctx.lineTo(150, 94);
+      ctx.moveTo(108, 144);
+      ctx.lineTo(212, 186);
+      ctx.moveTo(404, 144);
+      ctx.lineTo(300, 186);
       ctx.stroke();
     } else if (expr === "suspicious") {
       ctx.beginPath();
-      ctx.moveTo(54, 91);
-      ctx.lineTo(106, 95);
-      ctx.moveTo(150, 88);
-      ctx.quadraticCurveTo(176, 75, 202, 85);
+      ctx.moveTo(108, 180);
+      ctx.lineTo(212, 188);
+      ctx.moveTo(300, 174);
+      ctx.quadraticCurveTo(352, 148, 404, 168);
       ctx.stroke();
     } else if (expr === "curious") {
       ctx.beginPath();
-      ctx.moveTo(55, 84);
-      ctx.lineTo(104, 85);
+      ctx.moveTo(110, 166);
+      ctx.lineTo(208, 168);
       ctx.stroke();
       ctx.beginPath();
-      ctx.arc(rightX, 74, 24, Math.PI * 1.15, Math.PI * 1.85);
+      ctx.arc(rightX, 146, 48, Math.PI * 1.15, Math.PI * 1.85);
       ctx.stroke();
     } else {
-      const talkLift = talkOpen * 4;
+      const talkLift = talkOpen * 8;
       ctx.beginPath();
-      ctx.moveTo(56, 80 - talkLift);
-      ctx.quadraticCurveTo(leftX, 75 - talkLift, 104, 80 - talkLift);
-      ctx.moveTo(152, 80 - talkLift);
-      ctx.quadraticCurveTo(rightX, 75 - talkLift, 200, 80 - talkLift);
+      ctx.moveTo(112, 158 - talkLift);
+      ctx.quadraticCurveTo(leftX, 146 - talkLift, 208, 158 - talkLift);
+      ctx.moveTo(304, 158 - talkLift);
+      ctx.quadraticCurveTo(rightX, 146 - talkLift, 400, 158 - talkLift);
       ctx.stroke();
     }
 
-    // Mouth: only moves when `talkOpen > 0.08`, otherwise holds clean natural expression
+    // Mouth (positioned cleanly below the 3D sculpted nose)
     if (talkOpen > 0.08) {
-      const openH = 8 + talkOpen * 22;
-      const openW = 36 + (1 - talkOpen * 0.3) * 16;
+      const openH = 16 + talkOpen * 44;
+      const openW = 72 + (1 - talkOpen * 0.3) * 32;
       ctx.fillStyle = "#27131a";
       ctx.strokeStyle = "#18181b";
-      ctx.lineWidth = 6.5;
+      ctx.lineWidth = 12;
       ctx.beginPath();
-      ctx.roundRect(128 - openW / 2, 173 - openH * 0.3, openW, openH, 12);
+      ctx.roundRect(256 - openW / 2, 354 - openH * 0.3, openW, openH, 22);
       ctx.fill();
       ctx.stroke();
 
-      if (openH > 16) {
+      if (openH > 30) {
         ctx.fillStyle = "#ffffff";
-        ctx.fillRect(128 - openW * 0.34, 175 - openH * 0.3, openW * 0.68, 6);
+        ctx.fillRect(256 - openW * 0.34, 358 - openH * 0.3, openW * 0.68, 11);
       }
-    } else if (expr === "laugh" || expr === "happy") {
-      ctx.lineWidth = 8.5;
+      ctx.fillStyle = "#fb7185";
       ctx.beginPath();
-      ctx.arc(128, 155, 29, 0.16 * Math.PI, 0.84 * Math.PI);
+      ctx.ellipse(256, 354 + openH * 0.42, openW * 0.26, Math.max(6, openH * 0.2), 0, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (expr === "laugh" || expr === "happy") {
+      ctx.lineWidth = 16;
+      ctx.beginPath();
+      ctx.arc(256, 322, 56, 0.16 * Math.PI, 0.84 * Math.PI);
       ctx.stroke();
     } else if (expr === "shocked" || expr === "panic") {
-      const rx = expr === "panic" ? 22 : 18;
-      const ry = (expr === "panic" ? 25 : 20) * clamp(0.6 + intensity * 0.4, 0.6, 1.0);
+      const rx = expr === "panic" ? 42 : 34;
+      const ry = (expr === "panic" ? 48 : 38) * clamp(0.6 + intensity * 0.4, 0.6, 1.0);
       ctx.fillStyle = "#27131a";
       ctx.strokeStyle = "#18181b";
-      ctx.lineWidth = 6.5;
+      ctx.lineWidth = 12;
       ctx.beginPath();
-      ctx.ellipse(128, 180, rx, ry, 0, 0, Math.PI * 2);
+      ctx.ellipse(256, 368, rx, ry, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
     } else if (expr === "scared") {
-      ctx.lineWidth = 8;
+      ctx.lineWidth = 15;
       ctx.beginPath();
-      ctx.moveTo(98, 182);
-      ctx.quadraticCurveTo(128, 170, 158, 182);
+      ctx.moveTo(198, 370);
+      ctx.quadraticCurveTo(256, 346, 314, 370);
       ctx.stroke();
     } else if (expr === "suspicious" || expr === "angry") {
-      ctx.lineWidth = 8.5;
+      ctx.lineWidth = 16;
       ctx.beginPath();
-      ctx.moveTo(98, 178);
-      ctx.lineTo(158, 175);
+      ctx.moveTo(198, 362);
+      ctx.lineTo(314, 356);
       ctx.stroke();
     } else if (expr === "curious" || expr === "whisper") {
       ctx.fillStyle = "#18181b";
       ctx.beginPath();
-      ctx.arc(128, 177, 8, 0, Math.PI * 2);
+      ctx.arc(256, 362, 15, 0, Math.PI * 2);
       ctx.fill();
     } else {
-      // Calm natural closed mouth
-      ctx.lineWidth = 8;
+      ctx.lineWidth = 15;
       ctx.beginPath();
-      ctx.arc(128, 158, 24, 0.22 * Math.PI, 0.78 * Math.PI);
+      ctx.arc(256, 326, 46, 0.22 * Math.PI, 0.78 * Math.PI);
       ctx.stroke();
     }
   }
@@ -288,25 +316,27 @@
     const irisPalette = ["#4a2c11", "#6b3e1b", "#244761", "#3b5228", "#582f0e"];
     const irisColor = irisPalette[Math.floor(idSeed * irisPalette.length) % irisPalette.length];
 
-    const skinMat = new THREE.MeshStandardMaterial({ color: config.skin_color || "#f1c27d", roughness: 0.62 });
-    const shirtMat = new THREE.MeshStandardMaterial({ color: config.shirt_color || "#3a86ff", roughness: 0.52 });
-    const pantsMat = new THREE.MeshStandardMaterial({ color: config.pants_color || "#2b2d42", roughness: 0.68 });
-    const shoeMat = new THREE.MeshStandardMaterial({ color: "#18181b", roughness: 0.78 });
-    const soleMat = new THREE.MeshStandardMaterial({ color: "#f8fafc", roughness: 0.6 });
-    const hairMat = new THREE.MeshStandardMaterial({ color: config.hair_color || "#1d1d1f", roughness: 0.74 });
+    const skinColorLinear = new THREE.Color(config.skin_color || "#f1c27d").convertSRGBToLinear();
+    const skinMat = new THREE.MeshStandardMaterial({ color: skinColorLinear, roughness: 0.54 });
+    const shirtMat = new THREE.MeshStandardMaterial({ color: config.shirt_color || "#3a86ff", roughness: 0.48 });
+    const pantsMat = new THREE.MeshStandardMaterial({ color: config.pants_color || "#2b2d42", roughness: 0.64 });
+    const shoeMat = new THREE.MeshStandardMaterial({ color: "#18181b", roughness: 0.72 });
+    const soleMat = new THREE.MeshStandardMaterial({ color: "#f8fafc", roughness: 0.55 });
+    const hairMat = new THREE.MeshStandardMaterial({ color: config.hair_color || "#1d1d1f", roughness: 0.68 });
 
     const shadow = new THREE.Mesh(
-      new THREE.CircleGeometry(0.65, 24),
+      new THREE.CircleGeometry(0.66, 24),
       new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.28, depthWrite: false })
     );
     shadow.rotation.x = -Math.PI / 2;
     shadow.position.y = 0.02;
     root.add(shadow);
 
+    // Smooth Rounded Articulated Legs with Knee Spheres
     function makeArticulatedLeg(xOffset) {
       const hip = new THREE.Group();
       hip.position.set(xOffset, 0.96, 0);
-      const thigh = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.44, 0.44), pantsMat);
+      const thigh = new THREE.Mesh(makeRoundedBox(0.41, 0.46, 0.43, 0.11, 4), pantsMat);
       thigh.position.y = -0.21;
       thigh.castShadow = true;
       hip.add(thigh);
@@ -315,15 +345,15 @@
       knee.position.set(0, -0.42, 0);
       hip.add(knee);
 
-      const shin = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.42, 0.42), pantsMat);
+      const shin = new THREE.Mesh(makeRoundedBox(0.39, 0.44, 0.41, 0.1, 4), pantsMat);
       shin.position.y = -0.21;
       shin.castShadow = true;
       knee.add(shin);
 
-      const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.43, 0.14, 0.54), shoeMat);
+      const shoe = new THREE.Mesh(makeRoundedBox(0.43, 0.16, 0.56, 0.06, 4), shoeMat);
       shoe.position.set(0, -0.45, 0.05);
       shoe.castShadow = true;
-      const sole = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.05, 0.56), soleMat);
+      const sole = new THREE.Mesh(makeRoundedBox(0.45, 0.06, 0.58, 0.02, 3), soleMat);
       sole.position.set(0, -0.52, 0.05);
       knee.add(shoe, sole);
       return { hip, knee };
@@ -337,49 +367,50 @@
     waistPivot.position.set(0, 0.96, 0);
     bodyGroup.add(waistPivot);
 
-    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.96, 1.05, 0.52), shirtMat);
+    const torso = new THREE.Mesh(makeRoundedBox(0.96, 1.06, 0.52, 0.14, 5), shirtMat);
     torso.position.y = 0.52;
     torso.castShadow = true;
     torso.receiveShadow = true;
     waistPivot.add(torso);
 
     const belt = new THREE.Mesh(
-      new THREE.BoxGeometry(0.98, 0.1, 0.54),
+      makeRoundedBox(0.98, 0.11, 0.54, 0.04, 3),
       new THREE.MeshStandardMaterial({ color: "#18181b", roughness: 0.5 })
     );
-    belt.position.y = 0.06;
+    belt.position.y = 0.07;
     waistPivot.add(belt);
 
     const accentMat = new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.55 });
-    const collar = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.12, 0.55), accentMat);
+    const collar = new THREE.Mesh(makeRoundedBox(0.48, 0.12, 0.54, 0.04, 3), accentMat);
     collar.position.set(0, 1.0, 0);
     waistPivot.add(collar);
 
     const outfitVariant = Math.floor(idSeed * 3);
     if (outfitVariant === 0) {
-      const vestMat = new THREE.MeshStandardMaterial({ color: "#1e293b", roughness: 0.65 });
-      for (const vx of [-0.32, 0.32]) {
-        const panel = new THREE.Mesh(new THREE.BoxGeometry(0.32, 1.02, 0.55), vestMat);
+      const vestMat = new THREE.MeshStandardMaterial({ color: "#1e293b", roughness: 0.62 });
+      for (const vx of [-0.31, 0.31]) {
+        const panel = new THREE.Mesh(makeRoundedBox(0.31, 1.0, 0.55, 0.08, 4), vestMat);
         panel.position.set(vx, 0.52, 0);
         waistPivot.add(panel);
       }
     } else if (outfitVariant === 1) {
-      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.18, 0.54), accentMat);
+      const stripe = new THREE.Mesh(makeRoundedBox(0.98, 0.18, 0.54, 0.05, 3), accentMat);
       stripe.position.set(0, 0.62, 0);
       waistPivot.add(stripe);
     } else {
       const pocket = new THREE.Mesh(
-        new THREE.BoxGeometry(0.22, 0.22, 0.04),
+        makeRoundedBox(0.22, 0.22, 0.05, 0.02, 3),
         new THREE.MeshStandardMaterial({ color: "#e2e8f0", roughness: 0.6 })
       );
-      pocket.position.set(0.24, 0.68, 0.27);
+      pocket.position.set(0.24, 0.68, 0.26);
       waistPivot.add(pocket);
     }
 
+    // Smooth Rounded Articulated Arms
     function makeArticulatedArm(xOffset) {
       const shoulder = new THREE.Group();
-      shoulder.position.set(xOffset, 0.96, 0);
-      const sleeve = new THREE.Mesh(new THREE.BoxGeometry(0.33, 0.42, 0.36), shirtMat);
+      shoulder.position.set(xOffset, 0.95, 0);
+      const sleeve = new THREE.Mesh(makeRoundedBox(0.33, 0.44, 0.35, 0.11, 4), shirtMat);
       sleeve.position.y = -0.19;
       sleeve.castShadow = true;
       shoulder.add(sleeve);
@@ -388,111 +419,123 @@
       elbow.position.set(0, -0.38, 0);
       shoulder.add(elbow);
 
-      const forearm = new THREE.Mesh(new THREE.BoxGeometry(0.29, 0.36, 0.31), skinMat);
+      const forearm = new THREE.Mesh(makeRoundedBox(0.28, 0.38, 0.3, 0.1, 4), skinMat);
       forearm.position.y = -0.18;
       forearm.castShadow = true;
-      const hand = new THREE.Mesh(new THREE.BoxGeometry(0.31, 0.16, 0.33), skinMat);
+      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), skinMat);
       hand.position.y = -0.4;
       hand.castShadow = true;
       elbow.add(forearm, hand);
       return { shoulder, elbow };
     }
 
-    const leftArm = makeArticulatedArm(-0.66);
-    const rightArm = makeArticulatedArm(0.66);
+    const leftArm = makeArticulatedArm(-0.65);
+    const rightArm = makeArticulatedArm(0.65);
     waistPivot.add(leftArm.shoulder, rightArm.shoulder);
 
-    const neck = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.16, 0.36), skinMat);
-    neck.position.set(0, 1.06, 0);
+    // Cylindrical Neck + Smooth Rounded 3D Head + Sculpted 3D Nose!
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.2, 0.2, 12), skinMat);
+    neck.position.set(0, 1.07, 0);
     waistPivot.add(neck);
 
     const headPivot = new THREE.Group();
-    headPivot.position.set(0, 1.08, 0);
+    headPivot.position.set(0, 1.1, 0);
     waistPivot.add(headPivot);
 
     const faceCanvas = document.createElement("canvas");
-    faceCanvas.width = 256;
-    faceCanvas.height = 256;
+    faceCanvas.width = 512;
+    faceCanvas.height = 512;
     const faceCtx = faceCanvas.getContext("2d");
 
     const faceTex = new THREE.CanvasTexture(faceCanvas);
     faceTex.encoding = THREE.sRGBEncoding;
-    const faceMat = new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.58 });
+    const faceMat = new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.54 });
 
     const headMaterials = [skinMat, skinMat, skinMat, skinMat, faceMat, skinMat];
-    const headMesh = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.88, 0.88), headMaterials);
+    const headMesh = new THREE.Mesh(makeRoundedBox(0.92, 0.9, 0.88, 0.2, 6), headMaterials);
     headMesh.position.y = 0.45;
     headMesh.castShadow = true;
     headPivot.add(headMesh);
 
-    for (const ex of [-0.49, 0.49]) {
-      const ear = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.22, 0.18), skinMat);
-      ear.position.set(ex, 0.42, 0.02);
+    // Sculpted 3D Nose & Rounded 3D Ears
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), skinMat);
+    nose.scale.set(0.85, 1.05, 1.15);
+    nose.position.set(0, 0.42, 0.45);
+    headPivot.add(nose);
+
+    for (const ex of [-0.47, 0.47]) {
+      const ear = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), skinMat);
+      ear.scale.set(0.55, 1.1, 0.85);
+      ear.position.set(ex, 0.43, 0.02);
       headPivot.add(ear);
     }
 
     if (config.glasses) {
       const frameMat = new THREE.MeshStandardMaterial({ color: "#111827", roughness: 0.3 });
-      for (const gx of [-0.2, 0.2]) {
-        const rim = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.2, 0.05), frameMat);
-        rim.position.set(gx, 0.5, 0.46);
+      for (const gx of [-0.19, 0.19]) {
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.022, 8, 18), frameMat);
+        rim.position.set(gx, 0.5, 0.45);
         headPivot.add(rim);
       }
+      const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.025, 0.03), frameMat);
+      bridge.position.set(0, 0.5, 0.45);
+      headPivot.add(bridge);
     }
 
+    // Sculpted Rounded Hairstyles
     const style = config.hair_style || "short";
     if (style !== "none") {
-      const topHair = new THREE.Mesh(new THREE.BoxGeometry(0.98, 0.24, 0.94), hairMat);
-      topHair.position.set(0, 0.93, 0);
+      const topHair = new THREE.Mesh(makeRoundedBox(0.98, 0.26, 0.94, 0.11, 5), hairMat);
+      topHair.position.set(0, 0.92, 0);
       topHair.castShadow = true;
-      const backHair = new THREE.Mesh(new THREE.BoxGeometry(0.96, 0.65, 0.2), hairMat);
-      backHair.position.set(0, 0.57, -0.42);
+      const backHair = new THREE.Mesh(makeRoundedBox(0.95, 0.65, 0.24, 0.09, 4), hairMat);
+      backHair.position.set(0, 0.57, -0.4);
       headPivot.add(topHair, backHair);
 
       if (style === "spiky") {
         for (let i = -1; i <= 1; i++) {
-          const spike = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.26, 0.24), hairMat);
-          spike.position.set(i * 0.28, 1.08, 0.14);
+          const spike = new THREE.Mesh(makeRoundedBox(0.25, 0.26, 0.26, 0.08, 4), hairMat);
+          spike.position.set(i * 0.27, 1.07, 0.12);
           spike.rotation.z = -i * 0.22;
           headPivot.add(spike);
         }
       } else if (style === "long") {
-        const lS = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.95, 0.72), hairMat);
-        lS.position.set(-0.48, 0.33, -0.08);
-        const rS = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.95, 0.72), hairMat);
-        rS.position.set(0.48, 0.33, -0.08);
-        const bL = new THREE.Mesh(new THREE.BoxGeometry(0.96, 1.05, 0.22), hairMat);
-        bL.position.set(0, 0.23, -0.44);
+        const lS = new THREE.Mesh(makeRoundedBox(0.2, 0.95, 0.72, 0.08, 4), hairMat);
+        lS.position.set(-0.47, 0.33, -0.06);
+        const rS = new THREE.Mesh(makeRoundedBox(0.2, 0.95, 0.72, 0.08, 4), hairMat);
+        rS.position.set(0.47, 0.33, -0.06);
+        const bL = new THREE.Mesh(makeRoundedBox(0.95, 1.05, 0.24, 0.09, 4), hairMat);
+        bL.position.set(0, 0.23, -0.42);
         headPivot.add(lS, rS, bL);
       } else if (style === "ponytail") {
-        const tail = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.72, 0.32), hairMat);
-        tail.position.set(0, 0.52, -0.62);
+        const tail = new THREE.Mesh(makeRoundedBox(0.32, 0.72, 0.32, 0.12, 4), hairMat);
+        tail.position.set(0, 0.52, -0.6);
         tail.rotation.x = 0.32;
         headPivot.add(tail);
       } else if (style === "curly") {
-        for (const [cx, cy, cz] of [[-0.36, 0.95, 0.2], [0.36, 0.95, 0.2], [0, 1.08, 0], [-0.46, 0.72, 0], [0.46, 0.72, 0]]) {
-          const puff = new THREE.Mesh(new THREE.SphereGeometry(0.24, 8, 8), hairMat);
+        for (const [cx, cy, cz] of [[-0.35, 0.95, 0.18], [0.35, 0.95, 0.18], [0, 1.08, 0], [-0.45, 0.72, 0], [0.45, 0.72, 0]]) {
+          const puff = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 10), hairMat);
           puff.position.set(cx, cy, cz);
           headPivot.add(puff);
         }
       } else if (style === "cap") {
         const capColors = ["#e63946", "#2563eb", "#ca8a04", "#059669"];
         const capMat = new THREE.MeshStandardMaterial({ color: capColors[Math.floor(idSeed * capColors.length)], roughness: 0.5 });
-        const crown = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.28, 0.98), capMat);
-        crown.position.set(0, 0.97, 0);
-        const brim = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.08, 0.5), capMat);
-        brim.position.set(0, 0.86, 0.58);
+        const crown = new THREE.Mesh(makeRoundedBox(1.0, 0.28, 0.98, 0.12, 4), capMat);
+        crown.position.set(0, 0.96, 0);
+        const brim = new THREE.Mesh(makeRoundedBox(0.92, 0.08, 0.5, 0.03, 3), capMat);
+        brim.position.set(0, 0.85, 0.56);
         headPivot.add(crown, brim);
       } else if (style === "straw_hat") {
         const strawMat = new THREE.MeshStandardMaterial({ color: "#eab308", roughness: 0.85 });
-        const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.98, 1.02, 0.08, 14), strawMat);
+        const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.98, 1.02, 0.08, 16), strawMat);
         brim.position.set(0, 0.92, 0);
-        const dome = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.62, 0.34, 12), strawMat);
-        dome.position.set(0, 1.1, 0);
+        const dome = new THREE.Mesh(new THREE.SphereGeometry(0.54, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), strawMat);
+        dome.position.set(0, 0.92, 0);
         headPivot.add(brim, dome);
       } else if (style === "bun") {
-        const bun = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.38, 0.42), hairMat);
-        bun.position.set(0, 1.15, -0.15);
+        const bun = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), hairMat);
+        bun.position.set(0, 1.14, -0.15);
         headPivot.add(bun);
       }
     }
@@ -526,7 +569,6 @@
         const dz = endPos[2] - startPos[2];
         const dist = Math.hypot(dx, dz);
 
-        // Walk/run finishes cleanly instead of sliding endlessly; `walk_and_stop` stops halfway through
         const stopPoint = act === "walk_and_stop" ? 0.52 : act === "run" ? 0.82 : 0.88;
         const mProg = smoothstep(0.0, stopPoint, progress);
         root.position.set(
@@ -543,7 +585,6 @@
         root.position.set(startPos[0], startPos[1], startPos[2]);
       }
 
-      // Grounded defensive step-back (0.55u once, then holds firm)
       if (act === "step_back" || act === "startle_jump") {
         const recoilAmt = act === "step_back" ? 0.65 : 0.35;
         const recoil = smoothstep(reactAt, Math.min(1, reactAt + 0.28), progress) * recoilAmt;
@@ -553,7 +594,6 @@
 
       root.rotation.set(0, baseRotY, 0);
 
-      // Reset joints cleanly
       bodyGroup.position.set(0, 0, 0);
       bodyGroup.rotation.set(0, 0, 0);
       bodyGroup.scale.set(1, 1, 1);
@@ -568,13 +608,11 @@
       rightLeg.hip.rotation.set(0, 0, 0);
       rightLeg.knee.rotation.set(0, 0, 0);
 
-      // Natural Relaxed Arm Resting Pose (slight 10-degree elbow bend at sides)
       leftArm.shoulder.rotation.z = 0.06;
       leftArm.elbow.rotation.x = -0.18;
       rightArm.shoulder.rotation.z = -0.06;
       rightArm.elbow.rotation.x = -0.18;
 
-      // Attentive Gaze Computation
       let gazeYaw = 0;
       let gazePitch = 0;
       if (sceneContext && !isMoving) {
@@ -616,18 +654,24 @@
         }
       }
 
-      // Subtle breathing (barely perceptible chest/shoulder life: 0.018u)
       const breath = Math.sin(t * 2.1 + idSeed * 6) * 0.018;
 
-      // Determine effective action: once movement completes, settle into calm posture!
       let effectiveAct = act;
       if ((act === "walk" || act === "walk_and_stop" || act === "talking_walk" || act === "run") && state.move_to && !isMoving) {
         effectiveAct = state.speaking ? "talk" : "idle";
       }
 
-      // --- INTELLIGENT, RESTRAINED ACT-AND-SETTLE CHOREOGRAPHY ---
+      // Exact Speech Window Detection (syncs gesture & lips strictly to the character's spoken line!)
+      let inSpeechWindow = false;
+      if (state.speaking) {
+        if (state.speech_window && state.speech_window.length === 2) {
+          inSpeechWindow = progress >= state.speech_window[0] && progress <= state.speech_window[1];
+        } else {
+          inSpeechWindow = progress > 0.12 && progress < 0.84;
+        }
+      }
+
       if (effectiveAct === "walk" || effectiveAct === "walk_and_stop" || effectiveAct === "talking_walk") {
-        // Grounded natural human stride (no exaggerated high-knees or heavy bouncing)
         const phase = t * 6.4;
         const s = Math.sin(phase);
         const c = Math.cos(phase);
@@ -635,12 +679,10 @@
         leftLeg.knee.rotation.x = Math.max(0, -c) * 0.45;
         rightLeg.hip.rotation.x = -s * 0.46;
         rightLeg.knee.rotation.x = Math.max(0, c) * 0.45;
-
         leftArm.shoulder.rotation.x = -s * 0.34;
         leftArm.elbow.rotation.x = -0.22 - Math.max(0, -s) * 0.2;
         rightArm.shoulder.rotation.x = s * 0.34;
         rightArm.elbow.rotation.x = -0.22 - Math.max(0, s) * 0.2;
-
         waistPivot.rotation.y = s * 0.07;
         bodyGroup.position.y = Math.abs(c) * 0.05;
         headPivot.rotation.y = gazeYaw * 0.65;
@@ -653,64 +695,47 @@
         leftLeg.knee.rotation.x = 0.15 + Math.max(0, -c) * 0.85;
         rightLeg.hip.rotation.x = -s * 0.88;
         rightLeg.knee.rotation.x = 0.15 + Math.max(0, c) * 0.85;
-
         leftArm.shoulder.rotation.x = -s * 0.85;
         leftArm.elbow.rotation.x = -0.82;
         rightArm.shoulder.rotation.x = s * 0.85;
         rightArm.elbow.rotation.x = -0.82;
-
         waistPivot.rotation.x = 0.2;
         waistPivot.rotation.y = s * 0.12;
         bodyGroup.position.y = Math.abs(c) * 0.12;
         headPivot.rotation.x = -0.1;
       } else if (effectiveAct === "talk") {
-        // Restrained conversational acting: ONE modest waist-level hand gesture for ~2.2s, then rests calmly!
-        const gBeat1 = gestureWindow(t, 0.5, 2.8);
-        const gBeat2 = gestureWindow(t, 4.2, 6.2);
-        const handLift = Math.max(gBeat1, gBeat2 * 0.8);
-
+        const gLift = inSpeechWindow ? 0.65 + 0.35 * Math.sin(t * 3.8) : gestureWindow(t, 0.6, 2.8);
         waistPivot.rotation.y = gazeYaw * 0.32;
-        rightArm.shoulder.rotation.x = -0.52 * handLift;
-        rightArm.shoulder.rotation.z = -0.08 - 0.1 * handLift;
-        rightArm.elbow.rotation.x = -0.18 - 0.68 * handLift;
-
-        // Subtle natural nod only during active gesture window
+        rightArm.shoulder.rotation.x = -0.52 * gLift;
+        rightArm.shoulder.rotation.z = -0.08 - 0.1 * gLift;
+        rightArm.elbow.rotation.x = -0.18 - 0.68 * gLift;
         headPivot.rotation.y = gazeYaw * 0.78;
-        headPivot.rotation.x = gazePitch * 0.65 + Math.sin(t * 4.5) * 0.035 * handLift;
+        headPivot.rotation.x = gazePitch * 0.65 + Math.sin(t * 4.5) * 0.03 * gLift;
         bodyGroup.position.y = breath;
       } else if (effectiveAct === "warn") {
-        // Serious, grounded warning: leans slightly forward, raises ONE hand to chest/shoulder height, holds steady!
-        const lift = gestureWindow(t, 0.2, 3.8);
+        const lift = inSpeechWindow ? 0.85 : gestureWindow(t, 0.2, 3.6);
         waistPivot.rotation.x = 0.08 * lift;
         waistPivot.rotation.y = gazeYaw * 0.35;
-
-        rightArm.shoulder.rotation.x = -1.05 * lift;
+        rightArm.shoulder.rotation.x = -1.02 * lift;
         rightArm.shoulder.rotation.z = -0.14;
-        rightArm.elbow.rotation.x = -0.75 * lift - 0.18;
-
+        rightArm.elbow.rotation.x = -0.72 * lift - 0.18;
         headPivot.rotation.y = gazeYaw * 0.82;
         headPivot.rotation.x = gazePitch * 0.65;
         bodyGroup.position.y = breath;
       } else if (effectiveAct === "startle_jump" || effectiveAct === "step_back") {
-        // Realistic human startle/recoil (NO cartoon mid-air jumping!): quick 0.28s flinch, then tense still hold!
         const tense = smoothstep(reactAt, Math.min(1, reactAt + 0.24), progress);
         const flinchDip = gestureWindow(progress, reactAt, Math.min(1, reactAt + 0.26)) * -0.08;
-
         bodyGroup.position.y = flinchDip;
         waistPivot.rotation.x = -0.1 * tense;
         waistPivot.rotation.y = gazeYaw * 0.3;
-
         leftLeg.hip.rotation.x = -0.14 * tense;
         leftLeg.knee.rotation.x = 0.26 * tense;
         rightLeg.hip.rotation.x = 0.1 * tense;
         rightLeg.knee.rotation.x = 0.22 * tense;
-
-        // Hands come up modestly in front of chest defensively and HOLD steady
         leftArm.shoulder.rotation.x = -0.82 * tense;
         leftArm.elbow.rotation.x = -0.88 * tense - 0.18;
         rightArm.shoulder.rotation.x = -0.88 * tense;
         rightArm.elbow.rotation.x = -0.92 * tense - 0.18;
-
         headPivot.rotation.y = gazeYaw * 0.82;
         headPivot.rotation.x = gazePitch * 0.7;
       } else if (effectiveAct === "sit") {
@@ -740,7 +765,6 @@
         headPivot.rotation.y = gazeYaw * 0.8;
         headPivot.rotation.x = gazePitch * 0.6 + 0.1;
       } else if (effectiveAct === "knock_door") {
-        // Knocks 3 times cleanly in the first 1.8 seconds, then waits anxiously!
         const knockActive = t < 1.8 ? 1 : 0;
         const knockTap = knockActive ? Math.max(0, Math.sin(t * 14.0)) * 0.25 : 0;
         const raise = smoothstep(0.0, 0.25, t) * (t < 2.2 ? 1 : 1 - smoothstep(2.2, 2.8, t));
@@ -749,7 +773,6 @@
         rightArm.elbow.rotation.x = -1.05 * raise - 0.18;
         headPivot.rotation.y = gazeYaw * 0.75;
       } else if (effectiveAct === "crouch_hide") {
-        // Settles smoothly into low cover and holds still, making one slow cautious glance
         const crouch = smoothstep(0.0, 0.3, progress);
         bodyGroup.position.y = -0.34 * crouch;
         waistPivot.rotation.x = 0.32 * crouch;
@@ -765,7 +788,6 @@
         headPivot.rotation.y = gazeYaw * 0.6 + glance;
         headPivot.rotation.x = -0.2 * crouch;
       } else if (effectiveAct === "inspect" || effectiveAct === "peek") {
-        // Smooth deliberate lean in to examine object, then holds steady focus
         const lean = smoothstep(0.05, 0.35, progress);
         waistPivot.rotation.x = 0.34 * lean;
         bodyGroup.position.y = -0.1 * lean;
@@ -778,13 +800,11 @@
         headPivot.rotation.x = 0.18 * lean;
         headPivot.rotation.y = gazeYaw * 0.75;
       } else if (effectiveAct === "look_up") {
-        // Deliberate, steady upward gaze (no bobbing)
         const tilt = smoothstep(0.08, 0.48, progress) * -0.74;
         headPivot.rotation.x = tilt;
         waistPivot.rotation.x = tilt * 0.22;
         bodyGroup.position.y = breath;
       } else if (effectiveAct === "point_up") {
-        // Deliberate single-arm point held steady
         const raise = smoothstep(0.08, 0.38, progress);
         headPivot.rotation.x = -0.55 * raise;
         headPivot.rotation.y = gazeYaw * 0.5;
@@ -803,7 +823,6 @@
         headPivot.rotation.y = gazeYaw * 0.7;
         bodyGroup.position.y = breath;
       } else if (effectiveAct === "wave" || effectiveAct === "celebrate") {
-        // Warm, grounded 2-second friendly wave, then relaxes arm down cleanly!
         const waveWin = gestureWindow(t, 0.3, 2.8);
         rightArm.shoulder.rotation.x = -2.15 * waveWin;
         rightArm.shoulder.rotation.z = -0.28 * waveWin + Math.sin(t * 8.0) * 0.22 * waveWin;
@@ -811,7 +830,6 @@
         headPivot.rotation.y = gazeYaw * 0.78;
         bodyGroup.position.y = breath;
       } else if (effectiveAct === "shiver") {
-        // Restrained tense posture: arms crossed protectively close to chest, minimal subtle tension
         waistPivot.rotation.x = 0.12;
         leftArm.shoulder.rotation.x = -0.95;
         leftArm.shoulder.rotation.z = -0.38;
@@ -823,32 +841,25 @@
         headPivot.rotation.x = gazePitch * 0.6;
         bodyGroup.position.x = Math.sin(t * 24.0) * 0.012;
       } else if (effectiveAct === "head_turn") {
-        // ONE deliberate cautious look to the side (1.0s..3.5s), then settles forward—no pendulum oscillation!
         const lookSide = gestureWindow(t, 0.8, 3.6) * 0.52;
         headPivot.rotation.y = gazeYaw * 0.65 + lookSide;
         waistPivot.rotation.y = gazeYaw * 0.25 + lookSide * 0.25;
         bodyGroup.position.y = breath;
       } else {
-        // Calm, attentive listener / grounded idle stance
         bodyGroup.position.y = breath;
         waistPivot.rotation.y = gazeYaw * 0.28;
         headPivot.rotation.y = gazeYaw * 0.78;
         headPivot.rotation.x = gazePitch * 0.65;
       }
 
-      // Live Face Update: Mouth ONLY moves when character explicitly has `speaking: true`
-      // AND within natural spoken phrasing windows (pausing briefly between sentences!)
       const activeExpr = resolveActiveExpression(state, progress);
       let talkOpen = 0;
-      if (state.speaking && progress > 0.08 && progress < 0.86) {
-        const phraseGate = Math.sin(t * 2.2 + idSeed) > -0.35 ? 1 : 0;
-        talkOpen =
-          phraseGate *
-          clamp(
-            0.38 + 0.32 * Math.sin(t * 15.0 + idSeed * 8) + 0.22 * Math.cos(t * 9.7),
-            0,
-            0.9
-          );
+      if (inSpeechWindow) {
+        talkOpen = clamp(
+          0.38 + 0.34 * Math.sin(t * 16.0 + idSeed * 8) + 0.24 * Math.cos(t * 10.3),
+          0,
+          0.92
+        );
       }
 
       let pupilX = clamp(gazeYaw * 1.1, -1, 1);
@@ -880,9 +891,15 @@
       getFocusPoint() {
         return new THREE.Vector3(
           root.position.x,
-          root.position.y + (2.15 + bodyGroup.position.y) * scale,
+          root.position.y + (2.18 + bodyGroup.position.y) * scale,
           root.position.z
         );
+      },
+      getFacingYaw() {
+        let y = root.rotation.y + headPivot.rotation.y;
+        while (y > Math.PI) y -= Math.PI * 2;
+        while (y < -Math.PI) y += Math.PI * 2;
+        return y;
       },
     };
   }

@@ -43,9 +43,8 @@
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputEncoding = THREE.sRGBEncoding;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 1.1;
 
-    // 2D compositing canvas + previous-scene snapshot canvas for true multi-scene transitions!
     const compCanvas = document.createElement("canvas");
     compCanvas.width = renderW;
     compCanvas.height = renderH;
@@ -55,6 +54,17 @@
     currBufCanvas.width = renderW;
     currBufCanvas.height = renderH;
     const currBufCtx = currBufCanvas.getContext("2d", { alpha: false });
+
+    // Downsampled Cinema Bloom & Bokeh Depth-of-Field Buffers
+    const bloomCanvas = document.createElement("canvas");
+    bloomCanvas.width = 270;
+    bloomCanvas.height = 480;
+    const bloomCtx = bloomCanvas.getContext("2d", { alpha: false });
+
+    const dofMaskCanvas = document.createElement("canvas");
+    dofMaskCanvas.width = renderW;
+    dofMaskCanvas.height = renderH;
+    const dofMaskCtx = dofMaskCanvas.getContext("2d");
 
     const prevSceneCanvas = document.createElement("canvas");
     prevSceneCanvas.width = renderW;
@@ -78,11 +88,30 @@
       grad.addColorStop(1, "rgba(0,0,0,0.42)");
       vctx.fillStyle = grad;
       vctx.fillRect(0, 0, w, h);
+
+      // Radial bokeh mask (clear in center where character face sits, blurred toward periphery)
+      dofMaskCanvas.width = w;
+      dofMaskCanvas.height = h;
+      dofMaskCtx.clearRect(0, 0, w, h);
+      const dGrad = dofMaskCtx.createRadialGradient(
+        w * 0.5, h * 0.47, w * 0.24,
+        w * 0.5, h * 0.47, h * 0.52
+      );
+      dGrad.addColorStop(0.0, "rgba(0,0,0,0)");
+      dGrad.addColorStop(0.55, "rgba(0,0,0,0.12)");
+      dGrad.addColorStop(1.0, "rgba(0,0,0,0.88)");
+      dofMaskCtx.fillStyle = dGrad;
+      dofMaskCtx.fillRect(0, 0, w, h);
     }
     bakeVignette(renderW, renderH);
 
+    const dofLayerCanvas = document.createElement("canvas");
+    dofLayerCanvas.width = renderW;
+    dofLayerCanvas.height = renderH;
+    const dofLayerCtx = dofLayerCanvas.getContext("2d");
+
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(48, renderW / renderH, 0.1, 220);
+    const camera = new THREE.PerspectiveCamera(47, renderW / renderH, 0.1, 220);
 
     let storyData = null;
     let town = null;
@@ -100,8 +129,8 @@
       renderW = story.width || 1080;
       renderH = story.height || 1920;
       renderer.setSize(renderW, renderH, false);
-      compCanvas.width = currBufCanvas.width = prevSceneCanvas.width = renderW;
-      compCanvas.height = currBufCanvas.height = prevSceneCanvas.height = renderH;
+      compCanvas.width = currBufCanvas.width = prevSceneCanvas.width = dofLayerCanvas.width = renderW;
+      compCanvas.height = currBufCanvas.height = prevSceneCanvas.height = dofLayerCanvas.height = renderH;
       camera.aspect = renderW / renderH;
       camera.updateProjectionMatrix();
       bakeVignette(renderW, renderH);
@@ -133,7 +162,7 @@
       const indoor = town.isIndoor();
       const progress = Math.max(0, Math.min(1, localT / Math.max(0.1, dur)));
 
-      window.updateCamera(camera, scObj.camera || {}, charactersMap, localT, progress, indoor);
+      window.updateCamera(camera, scObj.camera || {}, charactersMap, localT, progress, indoor, scObj, dur);
 
       const sceneContext = {
         charactersMap,
@@ -160,10 +189,40 @@
       );
       town.updateEnvironment(worldT, localT, activePositions);
 
-      window.updateCamera(camera, scObj.camera || {}, charactersMap, localT, progress, indoor);
+      const camMeta = window.updateCamera(camera, scObj.camera || {}, charactersMap, localT, progress, indoor, scObj, dur);
       renderer.render(scene, camera);
 
+      // 1. Base WebGL render
       outCtx.drawImage(canvas, 0, 0);
+
+      // 2. Shallow Depth-of-Field lens blur on Close-Up / MCU sub-shots!
+      if (camMeta && camMeta.isCloseup) {
+        bloomCtx.filter = "blur(5px)";
+        bloomCtx.drawImage(canvas, 0, 0, bloomCanvas.width, bloomCanvas.height);
+        bloomCtx.filter = "none";
+
+        dofLayerCtx.clearRect(0, 0, renderW, renderH);
+        dofLayerCtx.globalCompositeOperation = "source-over";
+        dofLayerCtx.drawImage(bloomCanvas, 0, 0, renderW, renderH);
+        dofLayerCtx.globalCompositeOperation = "destination-in";
+        dofLayerCtx.drawImage(dofMaskCanvas, 0, 0);
+        dofLayerCtx.globalCompositeOperation = "source-over";
+
+        outCtx.drawImage(dofLayerCanvas, 0, 0);
+      }
+
+      // 3. Soft Cinema Bloom / Halation Glow Pass on bright emissives & sky!
+      bloomCtx.filter = "brightness(1.25) contrast(1.85) blur(11px)";
+      bloomCtx.drawImage(canvas, 0, 0, bloomCanvas.width, bloomCanvas.height);
+      bloomCtx.filter = "none";
+
+      outCtx.save();
+      outCtx.globalCompositeOperation = "screen";
+      outCtx.globalAlpha = 0.26;
+      outCtx.drawImage(bloomCanvas, 0, 0, renderW, renderH);
+      outCtx.restore();
+
+      // 4. Filmic Vignette
       outCtx.drawImage(vigCanvas, 0, 0);
     }
 
@@ -173,7 +232,6 @@
       globalTimeOffset = timeOffsetSec || 0;
       hasPrevSnapshot = false;
 
-      // Capture exact end-frame of previous scene for seamless cinema transitions!
       const tr = currentScene.transition || "cross_dissolve";
       if (sceneIndex > 0 && tr !== "cut" && tr !== "fade" && tr !== "flash") {
         const prevSc = storyData.scenes[sceneIndex - 1];
@@ -182,7 +240,6 @@
         hasPrevSnapshot = true;
       }
 
-      // Now activate current scene
       town.setLocation(currentScene.location || "main_street");
       for (const id of Object.keys(charactersMap)) {
         charactersMap[id].root.visible = false;
@@ -212,14 +269,12 @@
         const p = easeInOutCubic(rawP);
 
         if ((tr === "cross_dissolve" || tr === "wipe_diagonal" || tr === "iris_open") && hasPrevSnapshot) {
-          // Clean, filmic cross-dissolve (avoids cheesy cartoon wipes)
           compCtx.globalAlpha = 1.0;
           compCtx.drawImage(prevSceneCanvas, 0, 0);
           compCtx.globalAlpha = p;
           compCtx.drawImage(currBufCanvas, 0, 0);
           compCtx.globalAlpha = 1.0;
         } else if (tr === "whip_pan" && hasPrevSnapshot) {
-          // Subtle, fast cinema pan-dissolve
           const shift = (1 - p) * 140;
           compCtx.globalAlpha = 1.0;
           compCtx.drawImage(prevSceneCanvas, -(p * 140), 0);
@@ -278,7 +333,7 @@
 
       for (let i = 0; i < totalFrames; i++) {
         window.renderFrame(i / fps, durationSec);
-        const blob = await canvasToJpegBlob(0.88);
+        const blob = await canvasToJpegBlob(0.89);
         batch.push(blob);
 
         if (batch.length >= BATCH_SIZE || i === totalFrames - 1) {

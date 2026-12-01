@@ -87,6 +87,7 @@
       "caption_override": null,
       "camera": {
         "shot": "wide_establishing",
+        "auto_subcuts": true,
         "target": [
           0.0,
           2.8,
@@ -114,7 +115,8 @@
           "move_to": null,
           "look_at": "trisha",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         },
         {
           "id": "trisha",
@@ -131,7 +133,8 @@
           "move_to": null,
           "look_at": "jayson",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         },
         {
           "id": "kuya_dan",
@@ -148,7 +151,8 @@
           "move_to": null,
           "look_at": "jayson",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         }
       ],
       "props": [
@@ -194,6 +198,7 @@
       "caption_override": null,
       "camera": {
         "shot": "two_shot_interaction",
+        "auto_subcuts": true,
         "target": [
           0.0,
           2.2,
@@ -221,7 +226,8 @@
           "move_to": null,
           "look_at": "trisha",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         },
         {
           "id": "trisha",
@@ -238,7 +244,8 @@
           "move_to": null,
           "look_at": "jayson",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         }
       ],
       "props": [],
@@ -260,6 +267,7 @@
       "caption_override": null,
       "camera": {
         "shot": "dolly_track",
+        "auto_subcuts": true,
         "target": [
           0.0,
           2.2,
@@ -291,7 +299,8 @@
           ],
           "look_at": "trisha",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         },
         {
           "id": "trisha",
@@ -312,7 +321,8 @@
           ],
           "look_at": null,
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         }
       ],
       "props": [],
@@ -334,6 +344,7 @@
       "caption_override": null,
       "camera": {
         "shot": "two_shot_interaction",
+        "auto_subcuts": true,
         "target": [
           0.0,
           2.2,
@@ -361,7 +372,8 @@
           "move_to": null,
           "look_at": "jayson",
           "emote": "none",
-          "speaking": true
+          "speaking": true,
+          "speech_window": null
         },
         {
           "id": "jayson",
@@ -378,7 +390,8 @@
           "move_to": null,
           "look_at": "kuya_dan",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         },
         {
           "id": "trisha",
@@ -395,7 +408,8 @@
           "move_to": null,
           "look_at": "kuya_dan",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         }
       ],
       "props": [],
@@ -417,6 +431,7 @@
       "caption_override": null,
       "camera": {
         "shot": "push_in",
+        "auto_subcuts": true,
         "target": [
           0.0,
           2.2,
@@ -444,7 +459,8 @@
           "move_to": null,
           "look_at": "prop",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         }
       ],
       "props": [
@@ -478,6 +494,7 @@
       "caption_override": null,
       "camera": {
         "shot": "two_shot_interaction",
+        "auto_subcuts": true,
         "target": [
           0.0,
           2.2,
@@ -505,7 +522,8 @@
           "move_to": null,
           "look_at": "trisha",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         },
         {
           "id": "trisha",
@@ -522,7 +540,8 @@
           "move_to": null,
           "look_at": "jayson",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         }
       ],
       "props": [],
@@ -544,6 +563,7 @@
       "caption_override": null,
       "camera": {
         "shot": "over_shoulder",
+        "auto_subcuts": true,
         "target": [
           0.0,
           2.2,
@@ -571,7 +591,8 @@
           "move_to": null,
           "look_at": "mayor_echo",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         },
         {
           "id": "mayor_echo",
@@ -588,7 +609,8 @@
           "move_to": null,
           "look_at": "jayson",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         }
       ],
       "props": [],
@@ -610,6 +632,7 @@
       "caption_override": null,
       "camera": {
         "shot": "wide_establishing",
+        "auto_subcuts": true,
         "target": [
           0.0,
           2.6,
@@ -641,7 +664,8 @@
           ],
           "look_at": null,
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         },
         {
           "id": "trisha",
@@ -662,7 +686,8 @@
           ],
           "look_at": null,
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         },
         {
           "id": "kuya_dan",
@@ -679,7 +704,8 @@
           "move_to": null,
           "look_at": null,
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         }
       ],
       "props": [],
@@ -702,6 +728,7 @@
       "caption_override": null,
       "camera": {
         "shot": "two_shot_interaction",
+        "auto_subcuts": true,
         "target": [
           0.0,
           2.2,
@@ -729,7 +756,8 @@
           "move_to": null,
           "look_at": "trisha",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         },
         {
           "id": "trisha",
@@ -746,7 +774,8 @@
           "move_to": null,
           "look_at": "jayson",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         }
       ],
       "props": [
@@ -781,6 +810,7 @@
       "caption_override": null,
       "camera": {
         "shot": "over_shoulder",
+        "auto_subcuts": true,
         "target": [
           0.0,
           2.2,
@@ -808,7 +838,8 @@
           "move_to": null,
           "look_at": "prop",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         },
         {
           "id": "jayson",
@@ -825,7 +856,8 @@
           "move_to": null,
           "look_at": "prop",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         }
       ],
       "props": [
@@ -860,6 +892,7 @@
       "caption_override": null,
       "camera": {
         "shot": "closeup_reaction",
+        "auto_subcuts": true,
         "target": [
           0.0,
           2.2,
@@ -887,7 +920,8 @@
           "move_to": null,
           "look_at": "camera",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         }
       ],
       "props": [
@@ -922,6 +956,7 @@
       "caption_override": null,
       "camera": {
         "shot": "dramatic_tilt_up",
+        "auto_subcuts": true,
         "target": [
           0.0,
           2.2,
@@ -949,7 +984,8 @@
           "move_to": null,
           "look_at": "prop",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         },
         {
           "id": "jayson",
@@ -966,7 +1002,8 @@
           "move_to": null,
           "look_at": "trisha",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         }
       ],
       "props": [
@@ -1012,6 +1049,7 @@
       "caption_override": null,
       "camera": {
         "shot": "closeup_reaction",
+        "auto_subcuts": true,
         "target": [
           0.0,
           2.2,
@@ -1039,7 +1077,8 @@
           "move_to": null,
           "look_at": "camera",
           "emote": "none",
-          "speaking": true
+          "speaking": true,
+          "speech_window": null
         }
       ],
       "props": [
@@ -1074,6 +1113,7 @@
       "caption_override": null,
       "camera": {
         "shot": "dolly_track",
+        "auto_subcuts": true,
         "target": [
           0.0,
           2.2,
@@ -1105,7 +1145,8 @@
           ],
           "look_at": null,
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         }
       ],
       "props": [
@@ -1140,6 +1181,7 @@
       "caption_override": null,
       "camera": {
         "shot": "two_shot_interaction",
+        "auto_subcuts": true,
         "target": [
           0.0,
           2.2,
@@ -1167,7 +1209,8 @@
           "move_to": null,
           "look_at": "prop",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         },
         {
           "id": "jayson",
@@ -1184,7 +1227,8 @@
           "move_to": null,
           "look_at": "prop",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         }
       ],
       "props": [
@@ -1230,6 +1274,7 @@
       "caption_override": null,
       "camera": {
         "shot": "wide_establishing",
+        "auto_subcuts": true,
         "target": [
           0.0,
           2.4,
@@ -1257,7 +1302,8 @@
           "move_to": null,
           "look_at": "prop",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         },
         {
           "id": "trisha",
@@ -1274,7 +1320,8 @@
           "move_to": null,
           "look_at": null,
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         }
       ],
       "props": [],
@@ -1297,6 +1344,7 @@
       "caption_override": null,
       "camera": {
         "shot": "two_shot_interaction",
+        "auto_subcuts": true,
         "target": [
           0.0,
           2.2,
@@ -1324,7 +1372,8 @@
           "move_to": null,
           "look_at": "mayor_echo",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         },
         {
           "id": "mayor_echo",
@@ -1341,7 +1390,8 @@
           "move_to": null,
           "look_at": "jayson",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         }
       ],
       "props": [],
@@ -1363,6 +1413,7 @@
       "caption_override": null,
       "camera": {
         "shot": "closeup_reaction",
+        "auto_subcuts": true,
         "target": [
           0.0,
           2.2,
@@ -1390,7 +1441,8 @@
           "move_to": null,
           "look_at": "camera",
           "emote": "none",
-          "speaking": true
+          "speaking": true,
+          "speech_window": null
         }
       ],
       "props": [],
@@ -1413,6 +1465,7 @@
       "caption_override": null,
       "camera": {
         "shot": "low_angle_sky",
+        "auto_subcuts": true,
         "target": [
           0.0,
           2.2,
@@ -1440,7 +1493,8 @@
           "move_to": null,
           "look_at": "sky",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         },
         {
           "id": "trisha",
@@ -1457,7 +1511,8 @@
           "move_to": null,
           "look_at": null,
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         },
         {
           "id": "kuya_dan",
@@ -1474,7 +1529,8 @@
           "move_to": null,
           "look_at": null,
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         }
       ],
       "props": [
@@ -1509,6 +1565,7 @@
       "caption_override": null,
       "camera": {
         "shot": "closeup_reaction",
+        "auto_subcuts": true,
         "target": [
           0.0,
           2.2,
@@ -1536,7 +1593,8 @@
           "move_to": null,
           "look_at": "camera",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         }
       ],
       "props": [

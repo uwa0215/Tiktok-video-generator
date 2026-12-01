@@ -39,18 +39,18 @@ def build_story_01() -> StoryConfig:
     ]
     scenes = [
         SceneConfig(
-            id="s01_plaza_hook", beat="hook", location="town_plaza", duration=8.2, mood="sunset", fog_density=0.14, transition="cut",
-            narration="Sa bayang ito ng San Roque, bawal na bawal tumingala sa langit pagkatapos ng alas-sais ng gabi. Isang sulyap lang sa itaas, hindi ka na raw makakauwi.",
-            camera=CameraConfig(shot="wide_establishing", target=(0, 2.8, -1.5), distance=20.5, height=9.8),
-            characters=[cs("miguel", (0, 0, 2.8), 180, "curious", act="walk_and_stop", move=(0, 0, -0.8), look="aling_nena"), cs("aling_nena", (-2.9, 0, 0.2), 75, "scared", "neutral", 0.22, "warn", look="miguel", emote="shock", speak=True), cs("paolo", (3.4, 0, 0.8), -85, "suspicious", act="head_turn", look="miguel")],
-            props=[SceneProp(type="clock_tower", position=(0, 0, -10.5), scale=1.05, label="6:00 PM")], sfx=["clock_toll", "whoosh"],
+            id="s01_cold_open", beat="hook", location="dark_alley", duration=8.0, mood="eerie", streetlight_color="#ef4444", fog_density=0.42, transition="cut",
+            narration="'Huwag kang titingala, Tala—nasa tapat na natin ang pulang sinag!' pabulong na babala ni Miguel habang nakayuko sila sa madilim na eskinita.",
+            camera=CameraConfig(shot="two_shot_interaction", target_character="miguel", secondary_character="tala", distance=7.8, height=3.1, shake=0.22),
+            characters=[cs("miguel", (-1.1, 0, -1.2), 75, "panic", act="crouch_hide", look="tala", speak=True), cs("tala", (1.0, 0, -1.3), -75, "panic", act="cover_mouth", look="miguel")],
+            props=[SceneProp(type="red_signal_beam", position=(0, 0, -4.5), scale=1.2, color="#ef4444")], sfx=["heartbeat", "riser"],
         ),
         SceneConfig(
-            id="s02_park_daytime", beat="hook", location="park_bridge", duration=8.4, mood="day", fog_density=0.05, transition="whip_pan",
-            narration="Tuwing umaga sa tulay at parke ng bayan, masigla at payapa ang lahat. Malayang naglalaro si Tala kasama ang kuya niyang si Miguel sa tabi ng ilog.",
-            camera=CameraConfig(shot="orbit", target=(0, 2.2, -1.0), distance=13.5, height=5.5),
-            characters=[cs("tala", (-1.2, 0, 0.8), 65, "happy", act="wave", look="miguel"), cs("miguel", (1.2, 0, 0.8), -65, "happy", act="wave", look="tala"), cs("paolo", (-3.5, 0, 2.2), 45, "neutral", act="idle", look="miguel")],
-            props=[], sfx=["chime"],
+            id="s02_flashback_plaza_rule", beat="hook", location="town_plaza", duration=8.6, mood="sunset", fog_density=0.12, transition="fade",
+            narration="Dalawampu't apat na oras bago mangyari ito... sa bayan ng San Roque, bawal na bawal tumingala sa langit pagkatapos ng alas-sais ng gabi.",
+            camera=CameraConfig(shot="wide_establishing", target=(0, 2.8, -1.5), distance=20.5, height=9.8),
+            characters=[cs("miguel", (0, 0, 2.8), 180, "curious", act="walk_and_stop", move=(0, 0, -0.8), look="aling_nena"), cs("aling_nena", (-2.9, 0, 0.2), 75, "scared", act="idle", look="miguel"), cs("paolo", (3.4, 0, 0.8), -85, "suspicious", act="idle", look="miguel")],
+            props=[SceneProp(type="clock_tower", position=(0, 0, -10.5), scale=1.05, label="6:00 PM")], sfx=["clock_toll", "whoosh"],
         ),
         SceneConfig(
             id="s03_street_curfew_prep", beat="normal_life", location="main_street", duration=8.5, mood="sunset", fog_density=0.14, transition="cross_dissolve",
@@ -137,11 +137,11 @@ def build_story_01() -> StoryConfig:
             props=[SceneProp(type="red_signal_beam", position=(0, 0, 0.5), scale=1.25, color="#ef4444")], sfx=["siren_beep", "footsteps"],
         ),
         SceneConfig(
-            id="s15_alley_crouch_escape", beat="chase", location="dark_alley", duration=8.8, mood="eerie", streetlight_color="#ef4444", fog_density=0.45, transition="whip_pan",
-            narration="Lumiko sila sa makipot na eskinita kung saan sila sinalubong ni Paolo! Nagtago silang tatlo sa likod ng mga kahon habang dumadaan ang sinag!",
-            camera=CameraConfig(shot="orbit", target=(0, 1.8, -1.5), distance=9.8, height=3.8, shake=0.24),
-            characters=[cs("miguel", (-2.0, 0, -1.5), 90, "panic", act="crouch_hide", emote="sweat"), cs("tala", (-1.0, 0, -2.5), 60, "scared", act="crouch_hide"), cs("paolo", (2.2, 0, -1.8), -90, "panic", act="crouch_hide", look="miguel", emote="silence")],
-            props=[SceneProp(type="red_signal_beam", position=(0, 0, -4.5), scale=1.2, color="#ef4444")], sfx=["heartbeat", "whoosh"],
+            id="s15_mirror_loophole", beat="chase", location="dark_alley", duration=9.2, mood="eerie", streetlight_color="#ef4444", fog_density=0.45, transition="cross_dissolve",
+            narration="Doon ginamit ni Miguel ang matalinong paraan! 'Kung bawal tumingala, titingnan ko ang langit sa repleksyon ng basag na salamin at tubig sa lupa!'",
+            camera=CameraConfig(shot="two_shot_interaction", target_character="miguel", secondary_character="paolo", distance=8.2, height=3.3),
+            characters=[cs("miguel", (-1.2, 0, -1.2), 75, "suspicious", act="inspect", look="paolo", speak=True), cs("paolo", (1.4, 0, -1.2), -75, "shocked", act="crouch_hide", look="miguel"), cs("tala", (-0.2, 0, -2.4), 20, "scared", act="crouch_hide")],
+            props=[SceneProp(type="red_signal_beam", position=(0, 0, -4.5), scale=1.2, color="#ef4444")], sfx=["heartbeat", "chime"],
         ),
         SceneConfig(
             id="s16_control_room_discovery", beat="chase", location="control_room", duration=9.2, mood="night", fog_density=0.2, transition="iris_open",

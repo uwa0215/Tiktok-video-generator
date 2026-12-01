@@ -87,6 +87,7 @@
       "caption_override": null,
       "camera": {
         "shot": "wide_establishing",
+        "auto_subcuts": true,
         "target": [
           0.0,
           5.2,
@@ -114,7 +115,8 @@
           "move_to": null,
           "look_at": "bea",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         },
         {
           "id": "bea",
@@ -131,7 +133,8 @@
           "move_to": null,
           "look_at": "don_ramon",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         },
         {
           "id": "kiko",
@@ -148,7 +151,8 @@
           "move_to": null,
           "look_at": "prop",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         }
       ],
       "props": [
@@ -183,6 +187,7 @@
       "caption_override": null,
       "camera": {
         "shot": "high_angle_town",
+        "auto_subcuts": true,
         "target": [
           0.0,
           3.0,
@@ -214,7 +219,8 @@
           ],
           "look_at": null,
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         },
         {
           "id": "lolo_pido",
@@ -231,7 +237,8 @@
           "move_to": null,
           "look_at": "kiko",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         }
       ],
       "props": [
@@ -276,6 +283,7 @@
       "caption_override": null,
       "camera": {
         "shot": "two_shot_interaction",
+        "auto_subcuts": true,
         "target": [
           0.0,
           2.2,
@@ -303,7 +311,8 @@
           "move_to": null,
           "look_at": "lolo_pido",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         },
         {
           "id": "lolo_pido",
@@ -320,7 +329,8 @@
           "move_to": null,
           "look_at": "kiko",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         }
       ],
       "props": [],
@@ -342,6 +352,7 @@
       "caption_override": null,
       "camera": {
         "shot": "two_shot_interaction",
+        "auto_subcuts": true,
         "target": [
           0.0,
           2.2,
@@ -369,7 +380,8 @@
           "move_to": null,
           "look_at": "kiko",
           "emote": "none",
-          "speaking": true
+          "speaking": true,
+          "speech_window": null
         },
         {
           "id": "kiko",
@@ -386,7 +398,8 @@
           "move_to": null,
           "look_at": "don_ramon",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         },
         {
           "id": "bea",
@@ -403,7 +416,8 @@
           "move_to": null,
           "look_at": "kiko",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         }
       ],
       "props": [
@@ -437,6 +451,7 @@
       "caption_override": null,
       "camera": {
         "shot": "two_shot_interaction",
+        "auto_subcuts": true,
         "target": [
           0.0,
           2.2,
@@ -464,7 +479,8 @@
           "move_to": null,
           "look_at": "kiko",
           "emote": "none",
-          "speaking": true
+          "speaking": true,
+          "speech_window": null
         },
         {
           "id": "kiko",
@@ -481,7 +497,8 @@
           "move_to": null,
           "look_at": "lolo_pido",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         }
       ],
       "props": [],
@@ -503,6 +520,7 @@
       "caption_override": null,
       "camera": {
         "shot": "push_in",
+        "auto_subcuts": true,
         "target": [
           0.0,
           2.2,
@@ -530,7 +548,8 @@
           "move_to": null,
           "look_at": "prop",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         }
       ],
       "props": [
@@ -564,6 +583,7 @@
       "caption_override": null,
       "camera": {
         "shot": "two_shot_interaction",
+        "auto_subcuts": true,
         "target": [
           0.0,
           2.2,
@@ -591,7 +611,8 @@
           "move_to": null,
           "look_at": "don_ramon",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         },
         {
           "id": "don_ramon",
@@ -608,7 +629,8 @@
           "move_to": null,
           "look_at": "kiko",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         }
       ],
       "props": [],
@@ -630,6 +652,7 @@
       "caption_override": null,
       "camera": {
         "shot": "low_angle_sky",
+        "auto_subcuts": true,
         "target": [
           0.0,
           3.0,
@@ -661,7 +684,8 @@
           ],
           "look_at": null,
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         },
         {
           "id": "lolo_pido",
@@ -682,7 +706,8 @@
           ],
           "look_at": null,
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         }
       ],
       "props": [
@@ -717,6 +742,7 @@
       "caption_override": null,
       "camera": {
         "shot": "orbit",
+        "auto_subcuts": true,
         "target": [
           0.0,
           2.2,
@@ -744,7 +770,8 @@
           "move_to": null,
           "look_at": "camera",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         }
       ],
       "props": [],
@@ -767,6 +794,7 @@
       "caption_override": null,
       "camera": {
         "shot": "push_in",
+        "auto_subcuts": true,
         "target": [
           0.0,
           2.2,
@@ -794,7 +822,8 @@
           "move_to": null,
           "look_at": "lolo_pido",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         },
         {
           "id": "lolo_pido",
@@ -811,7 +840,8 @@
           "move_to": null,
           "look_at": "kiko",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         }
       ],
       "props": [
@@ -846,6 +876,7 @@
       "caption_override": null,
       "camera": {
         "shot": "two_shot_interaction",
+        "auto_subcuts": true,
         "target": [
           0.0,
           2.2,
@@ -873,7 +904,8 @@
           "move_to": null,
           "look_at": "kiko",
           "emote": "none",
-          "speaking": true
+          "speaking": true,
+          "speech_window": null
         },
         {
           "id": "kiko",
@@ -890,7 +922,8 @@
           "move_to": null,
           "look_at": "bea",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         }
       ],
       "props": [],
@@ -913,6 +946,7 @@
       "caption_override": null,
       "camera": {
         "shot": "dramatic_tilt_up",
+        "auto_subcuts": true,
         "target": [
           0.0,
           2.2,
@@ -940,7 +974,8 @@
           "move_to": null,
           "look_at": "prop",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         }
       ],
       "props": [
@@ -975,6 +1010,7 @@
       "caption_override": null,
       "camera": {
         "shot": "dolly_track",
+        "auto_subcuts": true,
         "target": [
           0.0,
           2.2,
@@ -1006,7 +1042,8 @@
           ],
           "look_at": null,
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         }
       ],
       "props": [],
@@ -1029,6 +1066,7 @@
       "caption_override": null,
       "camera": {
         "shot": "two_shot_interaction",
+        "auto_subcuts": true,
         "target": [
           0.0,
           2.2,
@@ -1056,7 +1094,8 @@
           "move_to": null,
           "look_at": "don_ramon",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         },
         {
           "id": "don_ramon",
@@ -1073,7 +1112,8 @@
           "move_to": null,
           "look_at": "kiko",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         }
       ],
       "props": [
@@ -1108,6 +1148,7 @@
       "caption_override": null,
       "camera": {
         "shot": "orbit",
+        "auto_subcuts": true,
         "target": [
           0.0,
           2.0,
@@ -1135,7 +1176,8 @@
           "move_to": null,
           "look_at": "kiko",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         },
         {
           "id": "bea",
@@ -1152,7 +1194,8 @@
           "move_to": null,
           "look_at": "kiko",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         },
         {
           "id": "kiko",
@@ -1169,7 +1212,8 @@
           "move_to": null,
           "look_at": "don_ramon",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         }
       ],
       "props": [],
@@ -1191,6 +1235,7 @@
       "caption_override": null,
       "camera": {
         "shot": "closeup_reaction",
+        "auto_subcuts": true,
         "target": [
           0.0,
           2.2,
@@ -1218,7 +1263,8 @@
           "move_to": null,
           "look_at": "camera",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         }
       ],
       "props": [
@@ -1253,6 +1299,7 @@
       "caption_override": null,
       "camera": {
         "shot": "two_shot_interaction",
+        "auto_subcuts": true,
         "target": [
           0.0,
           2.2,
@@ -1280,7 +1327,8 @@
           "move_to": null,
           "look_at": "don_ramon",
           "emote": "none",
-          "speaking": true
+          "speaking": true,
+          "speech_window": null
         },
         {
           "id": "don_ramon",
@@ -1297,7 +1345,8 @@
           "move_to": null,
           "look_at": "lolo_pido",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         },
         {
           "id": "kiko",
@@ -1314,7 +1363,8 @@
           "move_to": null,
           "look_at": "don_ramon",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         }
       ],
       "props": [
@@ -1348,6 +1398,7 @@
       "caption_override": null,
       "camera": {
         "shot": "wide_establishing",
+        "auto_subcuts": true,
         "target": [
           0.0,
           2.8,
@@ -1375,7 +1426,8 @@
           "move_to": null,
           "look_at": "bea",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         },
         {
           "id": "bea",
@@ -1392,7 +1444,8 @@
           "move_to": null,
           "look_at": "kiko",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         },
         {
           "id": "don_ramon",
@@ -1409,7 +1462,8 @@
           "move_to": null,
           "look_at": "kiko",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         }
       ],
       "props": [],
@@ -1432,6 +1486,7 @@
       "caption_override": null,
       "camera": {
         "shot": "two_shot_interaction",
+        "auto_subcuts": true,
         "target": [
           0.0,
           2.2,
@@ -1459,7 +1514,8 @@
           "move_to": null,
           "look_at": "kiko",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         },
         {
           "id": "kiko",
@@ -1476,7 +1532,8 @@
           "move_to": null,
           "look_at": "don_ramon",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         }
       ],
       "props": [],
@@ -1498,6 +1555,7 @@
       "caption_override": null,
       "camera": {
         "shot": "closeup_reaction",
+        "auto_subcuts": true,
         "target": [
           0.0,
           2.2,
@@ -1525,7 +1583,8 @@
           "move_to": null,
           "look_at": "camera",
           "emote": "none",
-          "speaking": false
+          "speaking": false,
+          "speech_window": null
         }
       ],
       "props": [

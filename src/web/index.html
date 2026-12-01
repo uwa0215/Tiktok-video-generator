@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Sa Bayang Ito — 3D Tagalog TikTok Story Studio</title>
-  <link rel="stylesheet" href="/static/styles.css?v=3" />
+  <link rel="stylesheet" href="/static/styles.css?v=5" />
 </head>
 <body>
   <header class="topbar">
@@ -99,6 +99,15 @@
           </div>
         </div>
 
+        <details class="ai-key-drawer">
+          <summary>🤖 Optional: Gemini AI Screenwriter Key (for custom AI-written Cold-Open & Loophole scripts)</summary>
+          <input
+            type="password"
+            id="geminiKeyInput"
+            placeholder="Paste optional GEMINI_API_KEY (saved locally in your browser; leave blank for built-in Cold-Open engine)"
+          />
+        </details>
+
         <div class="actions-row">
           <button id="previewScriptBtn" class="btn btn-secondary">📝 Preview / Edit Script</button>
           <button id="generateBtn" class="btn btn-primary">🎬 Generate 3-Min Video</button>
@@ -182,6 +191,6 @@
   </main>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="/static/dashboard.js?v=4"></script>
+  <script src="/static/dashboard.js?v=6"></script>
 </body>
 </html>

@@ -20,8 +20,8 @@ from typing import Any, Optional
 
 import imageio_ffmpeg
 import uvicorn
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -40,6 +40,11 @@ OUTPUT_DIR.mkdir(exist_ok=True)
 app = FastAPI(title="Sa Bayang Ito — 3D Tagalog Story Studio")
 app.mount("/static", StaticFiles(directory=str(WEB_DIR)), name="static")
 app.mount("/videos", StaticFiles(directory=str(OUTPUT_DIR)), name="videos")
+
+
+@app.exception_handler(Exception)
+async def _unhandled_json_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+    return JSONResponse(status_code=500, content={"detail": f"Server error: {exc}"})
 
 # --- Video Duration Probe Cache ---
 _DURATION_CACHE: dict[tuple[str, float, int], float] = {}
@@ -81,6 +86,7 @@ class PreviewStoryboardRequest(BaseModel):
     duration: float = 180.0
     bgm_mood: Optional[str] = None
     house_style: Optional[str] = None
+    gemini_api_key: Optional[str] = None
     save_to_stories: bool = False
 
 
@@ -93,6 +99,7 @@ class GenerateVideoRequest(BaseModel):
     duration: float = 180.0
     bgm_mood: Optional[str] = None
     house_style: Optional[str] = None
+    gemini_api_key: Optional[str] = None
     save_to_stories: bool = True
 
 
@@ -148,6 +155,7 @@ def preview_storyboard(req: PreviewStoryboardRequest) -> dict[str, Any]:
         target_duration=req.duration,
         bgm_override=req.bgm_mood if req.bgm_mood != "auto" else None,
         house_style_override=req.house_style if req.house_style != "auto" else None,
+        gemini_api_key=req.gemini_api_key,
     )
     if req.save_to_stories:
         save_story(story, STORIES_DIR / f"{story.slug}.json")
@@ -183,6 +191,7 @@ def start_generation(req: GenerateVideoRequest) -> dict[str, Any]:
             target_duration=req.duration,
             bgm_override=req.bgm_mood if req.bgm_mood != "auto" else None,
             house_style_override=req.house_style if req.house_style != "auto" else None,
+            gemini_api_key=req.gemini_api_key,
         )
         if req.save_to_stories:
             save_story(story, STORIES_DIR / f"{story.slug}.json")

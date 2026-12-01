@@ -348,6 +348,29 @@ code {
 }
 
 /* BUTTONS */
+.ai-key-drawer {
+  margin-top: 14px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.ai-key-drawer summary {
+  cursor: pointer;
+  user-select: none;
+}
+
+.ai-key-drawer input {
+  margin-top: 8px;
+  width: 100%;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 9px 12px;
+  font-size: 0.85rem;
+  outline: none;
+}
+
 .actions-row {
   display: flex;
   gap: 12px;

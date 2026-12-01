@@ -16,6 +16,7 @@
   const durationSelect = document.getElementById("durationSelect");
   const bgmSelect = document.getElementById("bgmSelect");
   const houseStyleSelect = document.getElementById("houseStyleSelect");
+  const geminiKeyInput = document.getElementById("geminiKeyInput");
   const previewScriptBtn = document.getElementById("previewScriptBtn");
   const generateBtn = document.getElementById("generateBtn");
 
@@ -50,7 +51,22 @@
     toastEl.textContent = msg;
     toastEl.classList.remove("hidden");
     clearTimeout(showToast._t);
-    showToast._t = setTimeout(() => toastEl.classList.add("hidden"), 3200);
+    showToast._t = setTimeout(() => toastEl.classList.add("hidden"), 3800);
+  }
+
+  async function parseApiResponse(res) {
+    const text = await res.text();
+    let data = {};
+    try {
+      data = text ? JSON.parse(text) : {};
+    } catch {
+      throw new Error((text || `HTTP ${res.status}`).slice(0, 180));
+    }
+    if (!res.ok) {
+      const detail = typeof data.detail === "string" ? data.detail : JSON.stringify(data.detail || `Error ${res.status}`);
+      throw new Error(detail);
+    }
+    return data;
   }
 
   // Tab switching
@@ -166,11 +182,11 @@
             duration: Number(durationSelect.value),
             bgm_mood: bgmSelect.value,
             house_style: houseStyleSelect.value,
+            gemini_api_key: geminiKeyInput ? geminiKeyInput.value.trim() : "",
             save_to_stories: false,
           }),
         });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.detail || "Storyboard generation failed");
+        const data = await parseApiResponse(res);
         renderStoryboardEditor(data);
         showToast(`Generated ${data.scenes.length}-scene Tagalog script!`);
       }
@@ -196,6 +212,7 @@
         duration: Number(durationSelect.value),
         bgm_mood: bgmSelect.value,
         house_style: houseStyleSelect.value,
+        gemini_api_key: geminiKeyInput ? geminiKeyInput.value.trim() : "",
         save_to_stories: true,
       };
       const res = await fetch("/api/generate", {
@@ -203,8 +220,7 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.detail || "Could not start render job");
+      const data = await parseApiResponse(res);
 
       showToast("Started 3D Block-Town video generation!");
       loadPresets();
@@ -362,6 +378,13 @@
         watchJob(running.job_id);
       }
     } catch {}
+  }
+
+  if (geminiKeyInput) {
+    geminiKeyInput.value = localStorage.getItem("agy_gemini_key") || "";
+    geminiKeyInput.addEventListener("input", () => {
+      localStorage.setItem("agy_gemini_key", geminiKeyInput.value.trim());
+    });
   }
 
   loadPresets();

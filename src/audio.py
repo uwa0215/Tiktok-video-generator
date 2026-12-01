@@ -1,4 +1,4 @@
-"""Tagalog TTS voiceover, word timing, procedural BGM & SFX, and 3-minute audio mastering."""
+"""Multi-Voice Tagalog TTS Cast, Word-Level Karaoke Timing, Dark-Piano/Strings BGM & Foley."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ import edge_tts
 import imageio_ffmpeg
 import numpy as np
 
-from src.story_schema import StoryConfig
+from src.story_schema import CharacterConfig, SceneConfig, StoryConfig
 
 SAMPLE_RATE = 44100
 ProgressCallback = Optional[Callable[[float, str], None]]
@@ -26,6 +26,7 @@ class CaptionChunk:
     start: float
     end: float
     highlight: bool = False
+    words: list[tuple[str, float, float]] = dataclasses.field(default_factory=list)
 
 
 @dataclasses.dataclass
@@ -36,14 +37,115 @@ class AudioBuildResult:
     total_duration: float
 
 
+def _select_character_voice_profile(
+    char_cfg: Optional[CharacterConfig], narrator_voice: str
+) -> tuple[str, str, str]:
+    """Return (voice_name, rate, pitch) tailored to a specific cast member."""
+    if char_cfg is None:
+        alt = (
+            "fil-PH-BlessicaNeural"
+            if "Angelo" in narrator_voice
+            else "fil-PH-AngeloNeural"
+        )
+        return (alt, "+4%", "+0Hz")
+
+    name_l = char_cfg.name.lower()
+    cid_l = char_cfg.id.lower()
+
+    # 1. Young Child
+    if char_cfg.scale < 0.88 or any(
+        k in cid_l or k in name_l
+        for k in ["kid", "tala", "junjun", "toto", "baste", "pipoy", "kulit", "bata"]
+    ):
+        return ("fil-PH-BlessicaNeural", "+8%", "+15Hz")
+
+    # 2. Female Adult / Elder Woman
+    is_female = char_cfg.hair_style in ("long", "ponytail", "bun") or any(
+        k in name_l or k in cid_l
+        for k in [
+            "aling",
+            "lola",
+            "lara",
+            "bea",
+            "trisha",
+            "nena",
+            "minda",
+            "ising",
+            "cheska",
+            "yna",
+            "mika",
+            "nadine",
+            "sofia",
+            "camille",
+            "gwen",
+            "kyla",
+            "aira",
+            "friend",
+        ]
+    )
+    if is_female:
+        if "aling" in name_l or "lola" in name_l:
+            return ("fil-PH-BlessicaNeural", "+0%", "-5Hz")
+        return ("fil-PH-BlessicaNeural", "+5%", "+3Hz")
+
+    # 3. Older Male / Elder / Villain / Authority
+    if any(
+        k in name_l or k in cid_l
+        for k in ["mang", "lolo", "don ", "kapitan", "mayor", "tito", "kuya", "elder"]
+    ):
+        return ("fil-PH-AngeloNeural", "-4%", "-12Hz")
+
+    # 4. Young Male Protagonist (distinct brighter energy vs calm narrator)
+    return ("fil-PH-AngeloNeural", "+8%", "+6Hz")
+
+
+def _split_scene_segments(
+    sc: SceneConfig,
+    cast_map: dict[str, CharacterConfig],
+    narrator_voice: str,
+    narrator_rate: str,
+) -> list[tuple[str, str, str, str, bool]]:
+    """Split scene narration into [(text, voice, rate, pitch, is_character_quote), ...]."""
+    text = sc.narration.strip()
+    speaker_state = next((c for c in sc.characters if c.speaking), None)
+    speaker_cfg = cast_map.get(speaker_state.id) if speaker_state else None
+    char_voice, char_rate, char_pitch = _select_character_voice_profile(
+        speaker_cfg, narrator_voice
+    )
+
+    # Match single-quoted Tagalog dialogue ('...') while ignoring apostrophes inside words (e.g., isa't, singkwenta'y)
+    pattern = re.compile(r"(?<![A-Za-z])'([^']{4,})'(?![A-Za-z])|\"([^\"]{4,})\"")
+    segments: list[tuple[str, str, str, str, bool]] = []
+    last_end = 0
+
+    for m in pattern.finditer(text):
+        before = text[last_end : m.start()].strip()
+        if before:
+            segments.append((before, narrator_voice, narrator_rate, "+0Hz", False))
+        quote_body = (m.group(1) or m.group(2) or "").strip()
+        if quote_body:
+            segments.append((quote_body, char_voice, char_rate, char_pitch, True))
+        last_end = m.end()
+
+    tail = text[last_end:].strip()
+    if tail:
+        segments.append((tail, narrator_voice, narrator_rate, "+0Hz", False))
+
+    if not segments:
+        segments.append((text, narrator_voice, narrator_rate, "+0Hz", False))
+    return segments
+
+
 async def _synthesize_edge_tts(
-    text: str, voice: str, rate: str, mp3_path: Path
+    text: str, voice: str, rate: str, pitch: str, mp3_path: Path
 ) -> list[tuple[str, float, float]]:
     """Synthesize Tagalog speech with edge-tts and collect word boundary timings."""
     last_err: Optional[Exception] = None
     for attempt in range(3):
         try:
-            communicate = edge_tts.Communicate(text=text, voice=voice, rate=rate)
+            communicate = edge_tts.Communicate(
+                text=text, voice=voice, rate=rate, pitch=pitch
+            )
             word_timings: list[tuple[str, float, float]] = []
             with open(mp3_path, "wb") as f:
                 async for chunk in communicate.stream():
@@ -62,36 +164,7 @@ async def _synthesize_edge_tts(
     raise RuntimeError(f"edge-tts failed after retries: {last_err}")
 
 
-async def _synthesize_all_scenes_async(
-    scenes_narration: list[tuple[int, str, Path]],
-    voice: str,
-    rate: str,
-    on_progress: ProgressCallback = None,
-) -> dict[int, list[tuple[str, float, float]]]:
-    """Synthesize multiple Tagalog scenes concurrently with polite concurrency limit."""
-    sem = asyncio.Semaphore(4)
-    results: dict[int, list[tuple[str, float, float]]] = {}
-    done_count = 0
-    total = len(scenes_narration)
-
-    async def _worker(idx: int, narration: str, mp3_path: Path) -> None:
-        nonlocal done_count
-        async with sem:
-            timings = await _synthesize_edge_tts(narration, voice, rate, mp3_path)
-            results[idx] = timings
-            done_count += 1
-            if on_progress:
-                on_progress(
-                    done_count / max(1, total) * 0.78,
-                    f"Synthesized Tagalog TTS ({voice}) — Scene {done_count}/{total}",
-                )
-
-    await asyncio.gather(*(_worker(i, text, mp3) for i, text, mp3 in scenes_narration))
-    return results
-
-
 def _mp3_to_pcm(mp3_path: Path, wav_path: Path) -> np.ndarray:
-    """Decode MP3 to mono float32 PCM at 44100Hz using bundled FFmpeg."""
     ffmpeg_exe = imageio_ffmpeg.get_ffmpeg_exe()
     subprocess.run(
         [
@@ -114,43 +187,66 @@ def _mp3_to_pcm(mp3_path: Path, wav_path: Path) -> np.ndarray:
     )
     with wave.open(str(wav_path), "rb") as wf:
         raw = wf.readframes(wf.getnframes())
-    samples = np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
-    return samples
+    return np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
 
 
-def _build_caption_chunks(
-    text: str,
-    word_timings: list[tuple[str, float, float]],
-    scene_offset: float,
-    vo_delay: float,
-    vo_duration: float,
-    is_emphasis_beat: bool,
-) -> list[CaptionChunk]:
-    """Group Tagalog narration into punchy 2-4 word timed caption chunks."""
+async def _synthesize_all_segments_async(
+    seg_jobs: list[tuple[str, str, str, str, str, Path]],
+    on_progress: ProgressCallback = None,
+) -> dict[str, list[tuple[str, float, float]]]:
+    sem = asyncio.Semaphore(4)
+    results: dict[str, list[tuple[str, float, float]]] = {}
+    done_count = 0
+    total = len(seg_jobs)
+
+    async def _worker(key: str, txt: str, v: str, r: str, p: str, mp3: Path) -> None:
+        nonlocal done_count
+        async with sem:
+            timings = await _synthesize_edge_tts(txt, v, r, p, mp3)
+            results[key] = timings
+            done_count += 1
+            if on_progress:
+                on_progress(
+                    done_count / max(1, total) * 0.78,
+                    f"Synthesizing Multi-Voice Cast TTS ({done_count}/{total} segments)",
+                )
+
+    await asyncio.gather(*(_worker(*job) for job in seg_jobs))
+    return results
+
+
+def _estimate_word_timings(
+    text: str, start_offset: float, duration: float
+) -> list[tuple[str, float, float]]:
     words = [w for w in text.strip().split() if w]
     if not words:
         return []
+    weights = [
+        max(2, len(re.sub(r"[^\w]", "", w))) + (3 if w[-1:] in ".,!?" else 0)
+        for w in words
+    ]
+    total_w = sum(weights) or 1
+    cursor = start_offset
+    out: list[tuple[str, float, float]] = []
+    for w, weight in zip(words, weights):
+        dur = (weight / total_w) * max(0.25, duration)
+        out.append((w, cursor, cursor + dur))
+        cursor += dur
+    return out
 
-    timed_words: list[tuple[str, float, float]] = []
-    if len(word_timings) >= max(2, len(words) // 2):
-        for w, s, e in word_timings:
-            timed_words.append((w, scene_offset + vo_delay + s, scene_offset + vo_delay + e))
-    else:
-        weights = [
-            max(2, len(re.sub(r"[^\w]", "", w))) + (3 if w[-1:] in ".,!?" else 0)
-            for w in words
-        ]
-        total_w = sum(weights) or 1
-        cursor = scene_offset + vo_delay
-        for w, weight in zip(words, weights):
-            dur = (weight / total_w) * max(0.4, vo_duration)
-            timed_words.append((w, cursor, cursor + dur))
-            cursor += dur
+
+def _build_caption_chunks(
+    timed_words: list[tuple[str, float, float]],
+    is_emphasis_beat: bool,
+) -> list[CaptionChunk]:
+    """Group word-timed Tagalog narration into 2-3 word karaoke chunks."""
+    if not timed_words:
+        return []
 
     chunks: list[CaptionChunk] = []
     buf: list[tuple[str, float, float]] = []
 
-    def flush():
+    def flush() -> None:
         if not buf:
             return
         chunk_text = " ".join(item[0] for item in buf)
@@ -166,72 +262,153 @@ def _build_caption_chunks(
                 "red",
                 "patakaran",
                 "sikreto",
-                "hatinggabi",
                 "delikado",
                 "katotohanan",
+                "salamin",
             ]
         )
         chunks.append(
             CaptionChunk(
                 text=chunk_text,
                 start=buf[0][1],
-                end=max(buf[-1][2], buf[0][1] + 0.35),
+                end=max(buf[-1][2], buf[0][1] + 0.32),
                 highlight=highlight,
+                words=list(buf),
             )
         )
         buf.clear()
 
     for item in timed_words:
         buf.append(item)
-        ends_clause = item[0][-1:] in ",.!?:;"
+        ends_clause = item[0][-1:] in ",.!?:;'\""
         if len(buf) >= 3 or (ends_clause and len(buf) >= 2):
             flush()
     flush()
-
     return chunks
 
 
-# --- Procedural BGM & SFX Synthesis (Royalty-Free, Zero External Assets) ---
+# --- Cinematic Dark-Piano, Warm Cello Strings & Hall Reverb Soundtrack ---
+
+def _apply_hall_reverb(signal: np.ndarray, wet: float = 0.28) -> np.ndarray:
+    """Multi-tap feedback hall reverb + gentle warmth low-pass for lush cinema score."""
+    n = len(signal)
+    wet_buf = np.zeros(n, dtype=np.float32)
+    taps = [(int(0.031 * SAMPLE_RATE), 0.42), (int(0.047 * SAMPLE_RATE), 0.34), (int(0.071 * SAMPLE_RATE), 0.26), (int(0.113 * SAMPLE_RATE), 0.18)]
+    for delay, gain in taps:
+        if delay < n:
+            wet_buf[delay:] += signal[:-delay] * gain
+    # Second reflection pass
+    d2 = int(0.089 * SAMPLE_RATE)
+    if d2 < n:
+        wet_buf[d2:] += wet_buf[:-d2] * 0.32
+    # Warmth low-pass filter on reverb tail
+    kernel = np.ones(12, dtype=np.float32) / 12.0
+    wet_smooth = np.convolve(wet_buf, kernel, mode="same")
+    return signal * (1.0 - wet) + wet_smooth * wet
+
+
+def _piano_note(freq: float, dur_sec: float, velocity: float = 0.7) -> np.ndarray:
+    """Synthesize a warm acoustic felt-piano note with string harmonics and hammer transient."""
+    n = int(dur_sec * SAMPLE_RATE)
+    t = np.arange(n, dtype=np.float32) / SAMPLE_RATE
+    attack = np.minimum(1.0, t / 0.008)
+    tone = np.zeros(n, dtype=np.float32)
+    harmonics = [(1, 1.0, 2.1), (2, 0.42, 3.2), (3, 0.18, 4.5), (4, 0.08, 6.0), (5, 0.035, 8.0)]
+    for h_num, amp, decay in harmonics:
+        inharm_f = freq * h_num * np.sqrt(1.0 + 0.00035 * (h_num ** 2))
+        if inharm_f < SAMPLE_RATE * 0.42:
+            tone += amp * np.sin(2.0 * np.pi * inharm_f * t) * np.exp(-t * decay)
+    # Soft felt-hammer thump
+    hammer = 0.08 * np.sin(2.0 * np.pi * 140.0 * t) * np.exp(-t * 65.0)
+    return (tone + hammer) * attack * velocity
+
 
 def _generate_bgm(mood: str, total_duration: float) -> np.ndarray:
     n = int(total_duration * SAMPLE_RATE) + SAMPLE_RATE
     t = np.arange(n, dtype=np.float32) / SAMPLE_RATE
     out = np.zeros(n, dtype=np.float32)
 
+    # Rich 4-chord cinema progressions: [(bass_hz, [arpeggio_notes_hz]), ...]
     if mood == "quirky":
-        notes = [261.63, 329.63, 392.00, 440.00, 392.00, 329.63, 293.66, 349.23]
-        step = 0.34
-        pad_freqs = [130.81, 196.00]
+        prog = [
+            (130.81, [261.63, 329.63, 392.00, 523.25]),
+            (98.00, [246.94, 293.66, 392.00, 493.88]),
+            (110.00, [220.00, 261.63, 329.63, 440.00]),
+            (87.31, [261.63, 349.23, 440.00, 523.25]),
+        ]
+        bar_sec = 2.4
     elif mood == "tense":
-        notes = [146.83, 146.83, 155.56, 146.83, 130.81, 146.83, 174.61, 164.81]
-        step = 0.28
-        pad_freqs = [73.42, 110.00]
+        prog = [
+            (73.42, [293.66, 349.23, 440.00, 466.16]),
+            (58.27, [233.08, 293.66, 349.23, 440.00]),
+            (65.41, [261.63, 311.13, 392.00, 466.16]),
+            (55.00, [220.00, 277.18, 329.63, 415.30]),
+        ]
+        bar_sec = 2.2
     elif mood == "eerie":
-        notes = [220.00, 233.08, 293.66, 220.00, 196.00, 233.08, 207.65, 174.61]
-        step = 0.55
-        pad_freqs = [65.41, 98.00, 138.59]
+        prog = [
+            (55.00, [220.00, 261.63, 329.63, 311.13]),
+            (43.65, [174.61, 220.00, 261.63, 329.63]),
+            (73.42, [220.00, 293.66, 349.23, 440.00]),
+            (41.20, [164.81, 207.65, 246.94, 329.63]),
+        ]
+        bar_sec = 2.8
     else:  # mysterious
-        notes = [220.00, 261.63, 329.63, 392.00, 329.63, 261.63, 246.94, 293.66]
-        step = 0.42
-        pad_freqs = [110.00, 164.81]
+        prog = [
+            (65.41, [261.63, 311.13, 392.00, 523.25]),
+            (51.91, [207.65, 261.63, 311.13, 415.30]),
+            (58.27, [233.08, 293.66, 349.23, 466.16]),
+            (49.00, [196.00, 246.94, 293.66, 392.00]),
+        ]
+        bar_sec = 2.6
 
-    for f in pad_freqs:
-        out += 0.14 * np.sin(2.0 * np.pi * f * t) * (0.75 + 0.25 * np.sin(2.0 * np.pi * 0.22 * t))
+    bar_samples = int(bar_sec * SAMPLE_RATE)
+    num_bars = (n // bar_samples) + 1
 
-    step_samples = int(step * SAMPLE_RATE)
-    num_steps = n // step_samples
-    for i in range(num_steps):
-        # Subtle octave variation across acts to keep 3-minute BGM dynamic!
-        octave_mul = 1.5 if (i // 32) % 3 == 2 else 1.0
-        f = notes[i % len(notes)] * octave_mul
-        s0 = i * step_samples
-        s1 = min(n, s0 + step_samples)
-        lt = np.arange(s1 - s0, dtype=np.float32) / SAMPLE_RATE
-        env = np.exp(-lt * 6.5) * np.minimum(1.0, lt * 120.0)
-        tone = 0.22 * (np.sin(2.0 * np.pi * f * lt) + 0.35 * np.sin(4.0 * np.pi * f * lt))
-        out[s0:s1] += tone * env
+    for b in range(num_bars):
+        bass_f, arp = prog[b % len(prog)]
+        b0 = b * bar_samples
+        if b0 >= n:
+            break
+        b1 = min(n, b0 + bar_samples)
+        bt = np.arange(b1 - b0, dtype=np.float32) / SAMPLE_RATE
 
-    fade = min(int(1.0 * SAMPLE_RATE), n // 4)
+        # Warm bowed cello + sub-bass swell
+        swell = np.sin(np.pi * np.minimum(1.0, bt / bar_sec)) ** 0.75
+        cello = (
+            0.20 * np.sin(2.0 * np.pi * bass_f * bt)
+            + 0.14 * np.sin(2.0 * np.pi * (bass_f * 2.002) * bt)
+            + 0.08 * np.sin(2.0 * np.pi * (bass_f * 3.0) * bt)
+        ) * swell
+        out[b0:b1] += cello
+
+        # Expressive dark-piano arpeggio notes across the bar
+        sub_steps = 4
+        step_s = bar_sec / sub_steps
+        for k in range(sub_steps):
+            note_f = arp[(k + (b % 2)) % len(arp)]
+            if (b // 8) % 2 == 1 and k == 3:
+                note_f *= 1.5
+            ns0 = b0 + int(k * step_s * SAMPLE_RATE)
+            if ns0 >= n:
+                break
+            vel = 0.24 if k == 0 else 0.17
+            p_wave = _piano_note(note_f, step_s * 1.65, velocity=vel)
+            ns1 = min(n, ns0 + len(p_wave))
+            out[ns0:ns1] += p_wave[: ns1 - ns0]
+
+        # Subtle suspense clock-tick pulse on tense/eerie moods
+        if mood in ("tense", "eerie"):
+            for tick_i in range(4):
+                ts0 = b0 + int(tick_i * (bar_sec / 4.0) * SAMPLE_RATE)
+                ts1 = min(n, ts0 + int(0.03 * SAMPLE_RATE))
+                if ts1 > ts0:
+                    tt = np.arange(ts1 - ts0, dtype=np.float32) / SAMPLE_RATE
+                    tick_f = 1350.0 if tick_i % 2 == 0 else 1050.0
+                    out[ts0:ts1] += 0.05 * np.sin(2.0 * np.pi * tick_f * tt) * np.exp(-tt * 140.0)
+
+    out = _apply_hall_reverb(out, wet=0.34)
+    fade = min(int(1.2 * SAMPLE_RATE), n // 4)
     out[:fade] *= np.linspace(0.0, 1.0, fade, dtype=np.float32)
     out[-fade:] *= np.linspace(1.0, 0.0, fade, dtype=np.float32)
     return out
@@ -241,93 +418,91 @@ def _generate_sfx(kind: str) -> np.ndarray:
     rng = np.random.default_rng(abs(hash(kind)) % 100000)
 
     if kind == "whoosh":
-        dur = 0.48
+        dur = 0.44
         t = np.linspace(0, dur, int(dur * SAMPLE_RATE), dtype=np.float32)
         noise = rng.normal(0, 1, t.shape).astype(np.float32)
-        kernel = np.ones(18, dtype=np.float32) / 18.0
-        filtered = np.convolve(noise, kernel, mode="same")
-        env = np.maximum(0.0, np.sin(np.pi * t / dur)) ** 1.6
-        return filtered * env * 0.55
+        filtered = np.convolve(noise, np.ones(24, dtype=np.float32) / 24.0, mode="same")
+        env = np.maximum(0.0, np.sin(np.pi * t / dur)) ** 1.8
+        return filtered * env * 0.42
 
     if kind == "vine_boom":
-        dur = 1.15
+        # Deep cinematic sub-bass impact ("Braam / Sub-drop")
+        dur = 1.35
         t = np.linspace(0, dur, int(dur * SAMPLE_RATE), dtype=np.float32)
-        freq = 92.0 * np.exp(-t * 2.2) + 34.0
+        freq = 84.0 * np.exp(-t * 2.4) + 31.0
         phase = 2.0 * np.pi * np.cumsum(freq) / SAMPLE_RATE
-        env = np.exp(-t * 3.1) * np.minimum(1.0, t * 200.0)
-        return np.tanh(np.sin(phase) * 2.2) * env * 0.85
+        env = np.exp(-t * 2.7) * np.minimum(1.0, t * 180.0)
+        return np.tanh(np.sin(phase) * 1.9) * env * 0.78
 
     if kind == "heartbeat":
-        dur = 1.3
+        dur = 1.35
         t = np.linspace(0, dur, int(dur * SAMPLE_RATE), dtype=np.float32)
         out = np.zeros_like(t)
-        for beat_t, amp in [(0.05, 0.75), (0.30, 0.55), (0.75, 0.75), (1.00, 0.55)]:
+        for beat_t, amp in [(0.05, 0.72), (0.31, 0.52), (0.78, 0.72), (1.04, 0.52)]:
             dt = np.maximum(0.0, t - beat_t)
             mask = t >= beat_t
-            pulse = np.sin(2.0 * np.pi * 55.0 * dt) * np.exp(-dt * 18.0) * amp
+            pulse = np.sin(2.0 * np.pi * 52.0 * dt) * np.exp(-dt * 18.0) * amp
             out[mask] += pulse[mask]
         return out
 
     if kind == "siren_beep":
-        dur = 0.75
+        dur = 0.8
         t = np.linspace(0, dur, int(dur * SAMPLE_RATE), dtype=np.float32)
-        beep = np.sin(2.0 * np.pi * 880.0 * t) * (np.sin(2.0 * np.pi * 5.0 * t) > 0)
-        env = np.exp(-t * 1.4)
-        return beep * env * 0.42
+        beep = (np.sin(2.0 * np.pi * 740.0 * t) + 0.3 * np.sin(2.0 * np.pi * 1480.0 * t)) * (
+            np.sin(2.0 * np.pi * 4.5 * t) > 0
+        )
+        return beep * np.exp(-t * 1.5) * 0.34
 
     if kind == "gasp_sting":
-        dur = 0.9
+        dur = 1.05
         t = np.linspace(0, dur, int(dur * SAMPLE_RATE), dtype=np.float32)
         chord = (
-            np.sin(2.0 * np.pi * 587.33 * t)
-            + np.sin(2.0 * np.pi * 622.25 * t)
-            + np.sin(2.0 * np.pi * 830.61 * t)
+            np.sin(2.0 * np.pi * 523.25 * t)
+            + np.sin(2.0 * np.pi * 554.37 * t)
+            + np.sin(2.0 * np.pi * 739.99 * t)
         ) / 3.0
-        env = np.exp(-t * 3.8) * np.minimum(1.0, t * 140.0)
-        return chord * env * 0.55
+        env = np.exp(-t * 3.2) * np.minimum(1.0, t * 90.0)
+        return _apply_hall_reverb(chord * env * 0.48, wet=0.45)
 
     if kind == "thunder":
-        dur = 1.6
+        dur = 1.8
         t = np.linspace(0, dur, int(dur * SAMPLE_RATE), dtype=np.float32)
         noise = rng.normal(0, 1, t.shape).astype(np.float32)
-        kernel = np.ones(45, dtype=np.float32) / 45.0
-        rumble = np.convolve(noise, kernel, mode="same")
-        env = np.exp(-t * 1.8) * np.minimum(1.0, t * 40.0)
-        return rumble * env * 1.1
+        crack = np.convolve(noise, np.ones(8, dtype=np.float32) / 8.0, mode="same") * np.exp(-t * 14.0)
+        rumble = np.convolve(noise, np.ones(55, dtype=np.float32) / 55.0, mode="same") * np.exp(-t * 1.6)
+        return (crack * 0.55 + rumble * 1.05) * np.minimum(1.0, t * 60.0)
 
     if kind == "chime":
-        dur = 0.85
-        t = np.linspace(0, dur, int(dur * SAMPLE_RATE), dtype=np.float32)
-        tone = np.sin(2.0 * np.pi * 1046.5 * t) + 0.5 * np.sin(2.0 * np.pi * 1567.98 * t)
-        return tone * np.exp(-t * 4.5) * 0.38
+        return _apply_hall_reverb(_piano_note(783.99, 1.1, velocity=0.45), wet=0.4)
 
     if kind == "riser":
-        dur = 1.6
+        dur = 1.65
         t = np.linspace(0, dur, int(dur * SAMPLE_RATE), dtype=np.float32)
-        freq = 120.0 + (t / dur) ** 2 * 520.0
+        freq = 110.0 + (t / dur) ** 2.2 * 440.0
         phase = 2.0 * np.pi * np.cumsum(freq) / SAMPLE_RATE
-        env = (t / dur) ** 1.4 * np.minimum(1.0, (dur - t) * 25.0)
-        return np.sin(phase) * env * 0.42
+        env = (t / dur) ** 1.5 * np.minimum(1.0, (dur - t) * 25.0)
+        return np.sin(phase) * env * 0.36
 
     if kind == "clock_toll":
-        dur = 1.5
+        dur = 1.8
         t = np.linspace(0, dur, int(dur * SAMPLE_RATE), dtype=np.float32)
         bell = (
-            np.sin(2.0 * np.pi * 220.0 * t)
-            + 0.55 * np.sin(2.0 * np.pi * 440.0 * t)
-            + 0.25 * np.sin(2.0 * np.pi * 659.25 * t)
+            np.sin(2.0 * np.pi * 196.0 * t) * np.exp(-t * 1.6)
+            + 0.5 * np.sin(2.0 * np.pi * 392.0 * t) * np.exp(-t * 2.4)
+            + 0.25 * np.sin(2.0 * np.pi * 587.33 * t) * np.exp(-t * 3.5)
         )
-        return bell * np.exp(-t * 2.1) * 0.45
+        return _apply_hall_reverb(bell * 0.44, wet=0.4)
 
     if kind == "footsteps":
-        dur = 1.2
+        dur = 1.25
         t = np.linspace(0, dur, int(dur * SAMPLE_RATE), dtype=np.float32)
         out = np.zeros_like(t)
-        for st in [0.1, 0.42, 0.74, 1.04]:
+        for st in [0.1, 0.44, 0.78, 1.08]:
             dt = np.maximum(0.0, t - st)
-            mask = (t >= st) & (t < st + 0.08)
-            thud = np.sin(2.0 * np.pi * 110.0 * dt) * np.exp(-dt * 45.0) * 0.35
-            out[mask] += thud[mask]
+            mask = (t >= st) & (t < st + 0.09)
+            gravel = rng.normal(0, 0.18, t.shape).astype(np.float32) * np.exp(-dt * 55.0)
+            thud = np.sin(2.0 * np.pi * 95.0 * dt) * np.exp(-dt * 42.0) * 0.32
+            out[mask] += thud[mask] + gravel[mask]
         return out
 
     return np.zeros(int(0.2 * SAMPLE_RATE), dtype=np.float32)
@@ -340,96 +515,156 @@ def build_story_audio(
     target_duration_override: Optional[float] = None,
     on_progress: ProgressCallback = None,
 ) -> AudioBuildResult:
-    """Generate Tagalog TTS concurrently, calibrate ~3-min scene pacing, and master audio."""
+    """Synthesize multi-voice Tagalog narration + character dialogue, compute exact speech windows & karaoke captions, and master cinema audio."""
     work_dir.mkdir(parents=True, exist_ok=True)
-    voice = voice_override or story.voice
+    narrator_voice = voice_override or story.voice
     target_dur = (
         target_duration_override
         if target_duration_override is not None
         else story.target_duration
     )
+    cast_map = {c.id: c for c in story.cast}
 
-    jobs: list[tuple[int, str, Path]] = []
+    # 1. Split every scene into Narrator vs. Character-Voice segments
+    scene_seg_plans: list[list[tuple[str, str, str, str, str, Path, bool]]] = []
+    flat_jobs: list[tuple[str, str, str, str, str, Path]] = []
+
     for idx, sc in enumerate(story.scenes):
-        mp3_path = work_dir / f"scene_{idx:02d}_vo.mp3"
-        jobs.append((idx, sc.narration, mp3_path))
+        segs = _split_scene_segments(sc, cast_map, narrator_voice, story.voice_rate)
+        plan = []
+        for s_i, (seg_txt, v, r, p, is_quote) in enumerate(segs):
+            key = f"{idx:02d}_{s_i:02d}"
+            mp3_path = work_dir / f"seg_{key}.mp3"
+            plan.append((key, seg_txt, v, r, p, mp3_path, is_quote))
+            flat_jobs.append((key, seg_txt, v, r, p, mp3_path))
+        scene_seg_plans.append(plan)
 
-    print(f"  [TTS] Synthesizing {len(jobs)} Tagalog scenes concurrently with {voice}...")
+    print(
+        f"  [TTS] Synthesizing {len(flat_jobs)} Multi-Voice segments across {len(story.scenes)} scenes...",
+        flush=True,
+    )
     try:
         timings_map = asyncio.run(
-            _synthesize_all_scenes_async(jobs, voice, story.voice_rate, on_progress=on_progress)
+            _synthesize_all_segments_async(flat_jobs, on_progress=on_progress)
         )
     except Exception as exc:
         raise RuntimeError(
-            f"Tagalog TTS failed with voice '{voice}': {exc}. "
-            "Check internet access for edge-tts or see README.md for offline TTS fallbacks."
+            f"Tagalog TTS failed: {exc}. Check internet access for edge-tts."
         ) from exc
 
+    # 2. Stitch per-scene PCMs & track exact character speech windows!
     vo_clips: list[np.ndarray] = []
-    word_timings_list: list[list[tuple[str, float, float]]] = []
+    scene_rel_words: list[list[tuple[str, float, float]]] = []
+    scene_quote_spans: list[Optional[tuple[float, float]]] = []
     scene_durations: list[float] = []
     vo_delays: list[float] = []
 
     base_delay = 0.22
     base_tail = 0.42
+    pause_samples = int(0.18 * SAMPLE_RATE)
+    pause_pcm = np.zeros(pause_samples, dtype=np.float32)
 
-    for idx, sc in enumerate(story.scenes):
-        mp3_path = work_dir / f"scene_{idx:02d}_vo.mp3"
-        wav_path = work_dir / f"scene_{idx:02d}_vo.wav"
-        pcm = _mp3_to_pcm(mp3_path, wav_path)
-        vo_dur = len(pcm) / SAMPLE_RATE
+    for idx, (sc, plan) in enumerate(zip(story.scenes, scene_seg_plans)):
+        parts_pcm: list[np.ndarray] = []
+        rel_words: list[tuple[str, float, float]] = []
+        quote_span: Optional[tuple[float, float]] = None
+        local_cursor = 0.0
+
+        for s_i, (key, seg_txt, _v, _r, _p, mp3_path, is_quote) in enumerate(plan):
+            wav_path = work_dir / f"seg_{key}.wav"
+            seg_pcm = _mp3_to_pcm(mp3_path, wav_path)
+            seg_dur = len(seg_pcm) / SAMPLE_RATE
+
+            if s_i > 0:
+                parts_pcm.append(pause_pcm)
+                local_cursor += 0.18
+
+            raw_wt = timings_map.get(key, [])
+            if len(raw_wt) >= max(1, len(seg_txt.split()) // 2):
+                for w_txt, ws, we in raw_wt:
+                    rel_words.append((w_txt, local_cursor + ws, local_cursor + we))
+            else:
+                rel_words.extend(_estimate_word_timings(seg_txt, local_cursor, seg_dur))
+
+            if is_quote:
+                q_start = local_cursor
+                q_end = local_cursor + seg_dur
+                quote_span = (
+                    (min(quote_span[0], q_start), max(quote_span[1], q_end))
+                    if quote_span
+                    else (q_start, q_end)
+                )
+
+            parts_pcm.append(seg_pcm)
+            local_cursor += seg_dur
+
+        full_scene_pcm = np.concatenate(parts_pcm) if parts_pcm else np.zeros(4410, dtype=np.float32)
+        vo_dur = len(full_scene_pcm) / SAMPLE_RATE
         min_dur = max(sc.duration, vo_dur + base_delay + base_tail)
-        vo_clips.append(pcm)
-        word_timings_list.append(timings_map.get(idx, []))
+
+        vo_clips.append(full_scene_pcm)
+        scene_rel_words.append(rel_words)
+        scene_quote_spans.append(quote_span)
         scene_durations.append(round(min_dur, 3))
         vo_delays.append(base_delay)
 
-    # Calibrate dramatic pacing so 3-minute stories hit target_duration smoothly
+    # 3. Calibrate target duration smoothly
     raw_total = sum(scene_durations)
     if target_dur and target_dur > raw_total and len(scene_durations) > 0:
         shortfall = target_dur - raw_total
-        # Cap extra breathing pause to at most 2.2s per scene so pacing stays lively
-        max_extra = len(scene_durations) * 2.2
-        extra_total = min(shortfall, max_extra)
+        extra_total = min(shortfall, len(scene_durations) * 2.2)
         per_scene_extra = extra_total / len(scene_durations)
         for i in range(len(scene_durations)):
-            # Split extra visual beat between intro establish (35%) and outro hold (65%)
             vo_delays[i] = round(base_delay + per_scene_extra * 0.35, 3)
             scene_durations[i] = round(scene_durations[i] + per_scene_extra, 3)
+
+    # 4. Populate exact `speech_window` ratios onto StoryConfig characters for exact lip-sync!
+    for idx, (sc, q_span, dur, v_delay) in enumerate(
+        zip(story.scenes, scene_quote_spans, scene_durations, vo_delays)
+    ):
+        for ch_state in sc.characters:
+            if ch_state.speaking and q_span is not None and dur > 0.1:
+                r0 = max(0.0, min(0.98, (v_delay + q_span[0]) / dur))
+                r1 = max(r0 + 0.04, min(1.0, (v_delay + q_span[1]) / dur))
+                ch_state.speech_window = (round(r0, 3), round(r1, 3))
 
     total_duration = sum(scene_durations)
     total_samples = int(round(total_duration * SAMPLE_RATE))
 
     if on_progress:
-        on_progress(0.86, f"Mixing Tagalog voiceover, {story.bgm_mood} BGM & SFX ({total_duration:.1f}s)...")
+        on_progress(0.86, f"Mastering multi-voice mix, dark-piano BGM & foley ({total_duration:.1f}s)...")
 
     voice_track = np.zeros(total_samples, dtype=np.float32)
     sfx_track = np.zeros(total_samples, dtype=np.float32)
     captions: list[CaptionChunk] = []
 
     cursor_sec = 0.0
-    for idx, (sc, pcm, timings, dur, v_delay) in enumerate(
-        zip(story.scenes, vo_clips, word_timings_list, scene_durations, vo_delays)
+    for idx, (sc, pcm, rel_words, dur, v_delay) in enumerate(
+        zip(story.scenes, vo_clips, scene_rel_words, scene_durations, vo_delays)
     ):
         start_idx = int(round((cursor_sec + v_delay) * SAMPLE_RATE))
         end_idx = min(total_samples, start_idx + len(pcm))
         if end_idx > start_idx:
             voice_track[start_idx:end_idx] += pcm[: end_idx - start_idx]
 
-        caption_text = sc.caption_override or sc.narration
-        scene_captions = _build_caption_chunks(
-            text=caption_text,
-            word_timings=timings if not sc.caption_override else [],
-            scene_offset=cursor_sec,
-            vo_delay=v_delay,
-            vo_duration=len(pcm) / SAMPLE_RATE,
-            is_emphasis_beat=(sc.beat in ("hook", "escalation", "climax")),
+        abs_words = [
+            (w, cursor_sec + v_delay + ws, cursor_sec + v_delay + we)
+            for w, ws, we in rel_words
+        ]
+        if sc.caption_override:
+            abs_words = _estimate_word_timings(
+                sc.caption_override, cursor_sec + v_delay, len(pcm) / SAMPLE_RATE
+            )
+
+        captions.extend(
+            _build_caption_chunks(
+                abs_words, is_emphasis_beat=(sc.beat in ("hook", "escalation", "climax"))
+            )
         )
-        captions.extend(scene_captions)
 
         for sfx_i, sfx_kind in enumerate(sc.sfx):
             sfx_wave = _generate_sfx(sfx_kind)
-            sfx_offset = cursor_sec + (0.05 if sfx_i == 0 else 0.55 * sfx_i)
+            sfx_offset = cursor_sec + (0.04 if sfx_i == 0 else 0.55 * sfx_i)
             s0 = int(round(sfx_offset * SAMPLE_RATE))
             s1 = min(total_samples, s0 + len(sfx_wave))
             if s1 > s0:
@@ -442,14 +677,16 @@ def build_story_audio(
         voice_track = voice_track * (0.88 / vo_peak)
 
     bgm_track = _generate_bgm(story.bgm_mood, total_duration)[:total_samples]
-    vo_env = np.convolve(np.abs(voice_track), np.ones(4410, dtype=np.float32) / 4410.0, mode="same")
-    duck = np.where(vo_env > 0.025, 0.15, 0.30).astype(np.float32)
+    vo_env = np.convolve(
+        np.abs(voice_track), np.ones(6615, dtype=np.float32) / 6615.0, mode="same"
+    )
+    duck = np.where(vo_env > 0.02, 0.22, 0.42).astype(np.float32)
     bgm_ducked = bgm_track * duck
 
     mixed = np.nan_to_num(
-        voice_track + bgm_ducked + sfx_track * 0.48, nan=0.0, posinf=1.0, neginf=-1.0
+        voice_track + bgm_ducked + sfx_track * 0.46, nan=0.0, posinf=1.0, neginf=-1.0
     )
-    mixed = np.tanh(mixed * 1.05) * 0.94
+    mixed = np.tanh(mixed * 1.06) * 0.94
 
     master_wav = work_dir / "master_audio.wav"
     pcm16 = np.clip(mixed * 32767.0, -32768, 32767).astype(np.int16)
@@ -461,7 +698,7 @@ def build_story_audio(
         wf.writeframes(stereo.tobytes())
 
     if on_progress:
-        on_progress(1.0, f"Master audio ready ({total_duration:.1f}s, {len(captions)} captions).")
+        on_progress(1.0, f"Master audio ready ({total_duration:.1f}s, {len(captions)} karaoke chunks).")
 
     return AudioBuildResult(
         master_wav=master_wav,
