@@ -222,7 +222,55 @@
       outCtx.drawImage(bloomCanvas, 0, 0, renderW, renderH);
       outCtx.restore();
 
-      // 4. Filmic Vignette
+      // 4. Live Cinema Weather & Mood Atmosphere (Rain, Eerie Embers/Mist, Golden Dust Motes)
+      outCtx.save();
+      if (scObj.mood === "storm" && !indoor) {
+        outCtx.strokeStyle = "rgba(186, 230, 253, 0.28)";
+        outCtx.lineWidth = 2.2;
+        outCtx.beginPath();
+        for (let i = 0; i < 56; i++) {
+          const seed = (i * 73.13) % 1;
+          const speed = 1750 + (i % 5) * 240;
+          const rx = ((seed * 1320 - worldT * 260) % 1280 + 1280) % 1280 - 100;
+          const ry = ((i * 197 + worldT * speed) % 2100) - 90;
+          outCtx.moveTo(rx, ry);
+          outCtx.lineTo(rx - 14, ry + 78);
+        }
+        outCtx.stroke();
+      } else if (scObj.mood === "eerie" || scObj.mood === "red_alert") {
+        // Subtle ground mist at bottom + drifting eerie embers
+        const mistGrad = outCtx.createLinearGradient(0, renderH * 0.78, 0, renderH);
+        mistGrad.addColorStop(0, "rgba(15, 23, 42, 0)");
+        mistGrad.addColorStop(
+          1,
+          scObj.mood === "red_alert" ? "rgba(127, 29, 29, 0.22)" : "rgba(49, 46, 129, 0.22)"
+        );
+        outCtx.fillStyle = mistGrad;
+        outCtx.fillRect(0, renderH * 0.78, renderW, renderH * 0.22);
+
+        const emberCol = scObj.mood === "red_alert" ? "rgba(251, 113, 133, 0.42)" : "rgba(192, 132, 252, 0.38)";
+        outCtx.fillStyle = emberCol;
+        for (let i = 0; i < 22; i++) {
+          const ex = ((i * 163.7 + Math.sin(worldT * 0.9 + i) * 48) % renderW + renderW) % renderW;
+          const ey = renderH - (((i * 211.3 + worldT * (55 + (i % 4) * 18)) % (renderH + 80)) - 40);
+          const er = 2.2 + (i % 3) * 1.4;
+          outCtx.beginPath();
+          outCtx.arc(ex, ey, er, 0, Math.PI * 2);
+          outCtx.fill();
+        }
+      } else if (scObj.mood === "sunset" || scObj.mood === "warm_indoor") {
+        outCtx.fillStyle = "rgba(254, 240, 138, 0.20)";
+        for (let i = 0; i < 16; i++) {
+          const mx = ((i * 181.5 + Math.sin(worldT * 0.6 + i) * 35) % renderW + renderW) % renderW;
+          const my = ((i * 239.1 + Math.cos(worldT * 0.45 + i * 2) * 45 + worldT * 18) % renderH + renderH) % renderH;
+          outCtx.beginPath();
+          outCtx.arc(mx, my, 2.0 + (i % 3) * 1.1, 0, Math.PI * 2);
+          outCtx.fill();
+        }
+      }
+      outCtx.restore();
+
+      // 5. Filmic Vignette
       outCtx.drawImage(vigCanvas, 0, 0);
     }
 

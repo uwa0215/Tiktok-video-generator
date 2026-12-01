@@ -860,6 +860,12 @@
           0,
           0.92
         );
+        // Natural Filipino conversational head cadence while speaking (subtle syllable nod & tilt)
+        headPivot.rotation.x += Math.sin(t * 5.4 + idSeed * 4) * 0.048;
+        headPivot.rotation.z += Math.sin(t * 2.9 + idSeed * 6) * 0.032;
+      } else if (!isMoving && state.look_at && state.look_at !== "sky" && state.look_at !== "prop") {
+        // Subtle attentive listener micro-nod so listening characters feel alive & engaged
+        headPivot.rotation.x += Math.sin(t * 1.8 + idSeed * 5) * 0.024;
       }
 
       let pupilX = clamp(gazeYaw * 1.1, -1, 1);

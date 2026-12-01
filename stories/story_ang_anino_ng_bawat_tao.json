@@ -1,0 +1,1690 @@
+{
+  "slug": "story_ang_anino_ng_bawat_tao",
+  "title": "Sa Bayang Ito (Monte Verde): ang anino ng bawat tao ay may sariling buhay",
+  "rule": "ang anino ng bawat tao ay may sariling buhay pagsapit ng hatinggabi",
+  "voice": "gtl-pinay-kwento",
+  "voice_rate": "+4%",
+  "bgm_mood": "eerie",
+  "target_duration": 180.0,
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "town": {
+    "seed": 30825,
+    "biome": "metro_city",
+    "house_style": "quiet_barrio",
+    "house_height_mode": "varied",
+    "road_layout": "main_street",
+    "streetlight_color": "#ff9e64",
+    "has_cars": true,
+    "has_trees": true,
+    "palette": [
+      "#ef4444",
+      "#3b82f6",
+      "#eab308",
+      "#10b981",
+      "#8b5cf6",
+      "#f97316"
+    ]
+  },
+  "cast": [
+    {
+      "id": "lead",
+      "name": "Cedric",
+      "shirt_color": "#0d9488",
+      "pants_color": "#3f3f46",
+      "skin_color": "#e8b88a",
+      "hair_color": "#1f2937",
+      "hair_style": "spiky",
+      "glasses": false,
+      "scale": 1.0
+    },
+    {
+      "id": "friend",
+      "name": "Cheska",
+      "shirt_color": "#7c3aed",
+      "pants_color": "#312e81",
+      "skin_color": "#e0ac69",
+      "hair_color": "#18181b",
+      "hair_style": "long",
+      "glasses": false,
+      "scale": 1.0
+    },
+    {
+      "id": "elder",
+      "name": "Tito Nestor",
+      "shirt_color": "#0891b2",
+      "pants_color": "#27272a",
+      "skin_color": "#e0ac69",
+      "hair_color": "#6b7280",
+      "hair_style": "short",
+      "glasses": false,
+      "scale": 1.0
+    },
+    {
+      "id": "kid",
+      "name": "Lino",
+      "shirt_color": "#d97706",
+      "pants_color": "#3f3f46",
+      "skin_color": "#e8b88a",
+      "hair_color": "#18181b",
+      "hair_style": "cap",
+      "glasses": false,
+      "scale": 0.8
+    }
+  ],
+  "scenes": [
+    {
+      "id": "s01_cold_open",
+      "beat": "hook",
+      "location": "dark_alley",
+      "duration": 8.0,
+      "mood": "eerie",
+      "streetlight_color": "#c084fc",
+      "fog_density": 0.45,
+      "sky_anomaly": "none",
+      "narration": "'Patayin mo ang flashlight mo, Lino—gumagalaw na ang sarili mong anino sa pader!' garalgal na bulong ni Cedric habang nagsisiksikan sila sa madilim na eskinita.",
+      "caption_override": null,
+      "camera": {
+        "shot": "two_shot_interaction",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "lead",
+        "secondary_character": "kid",
+        "distance": 7.8,
+        "height": 3.1,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "lead",
+          "position": [
+            -1.2,
+            0.0,
+            -1.2
+          ],
+          "rotation_y": 75.0,
+          "expression": "panic",
+          "start_expression": "scared",
+          "reaction_at": 0.22,
+          "action": "crouch_hide",
+          "move_to": null,
+          "look_at": "kid",
+          "emote": "none",
+          "speaking": true,
+          "speech_window": null
+        },
+        {
+          "id": "kid",
+          "position": [
+            1.0,
+            0.0,
+            -1.4
+          ],
+          "rotation_y": -75.0,
+          "expression": "panic",
+          "start_expression": "shocked",
+          "reaction_at": 0.3,
+          "action": "cover_mouth",
+          "move_to": null,
+          "look_at": "lead",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [
+        {
+          "type": "red_signal_beam",
+          "position": [
+            0.0,
+            0.0,
+            -4.5
+          ],
+          "scale": 1.2,
+          "color": "#c084fc",
+          "label": null
+        }
+      ],
+      "sfx": [
+        "heartbeat",
+        "riser"
+      ],
+      "transition": "cut"
+    },
+    {
+      "id": "s02_flashback_rule",
+      "beat": "hook",
+      "location": "town_plaza",
+      "duration": 8.8,
+      "mood": "sunset",
+      "streetlight_color": null,
+      "fog_density": 0.12,
+      "sky_anomaly": "none",
+      "narration": "Dalawampu't apat na oras bago ang gabing iyon, tila normal na baryo lang ang Monte Verde. Ngunit may kilabot na katotohanan dito: ang anino ng bawat tao ay may sariling buhay pagsapit ng hatinggabi.",
+      "caption_override": null,
+      "camera": {
+        "shot": "wide_establishing",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.8,
+          -2.0
+        ],
+        "target_character": null,
+        "secondary_character": null,
+        "distance": 20.0,
+        "height": 9.5,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "lead",
+          "position": [
+            0.0,
+            0.0,
+            2.8
+          ],
+          "rotation_y": 180.0,
+          "expression": "curious",
+          "start_expression": "neutral",
+          "reaction_at": 0.3,
+          "action": "walk_and_stop",
+          "move_to": [
+            0.0,
+            0.0,
+            -0.5
+          ],
+          "look_at": "friend",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        },
+        {
+          "id": "friend",
+          "position": [
+            -2.8,
+            0.0,
+            0.2
+          ],
+          "rotation_y": 75.0,
+          "expression": "scared",
+          "start_expression": null,
+          "reaction_at": 0.28,
+          "action": "idle",
+          "move_to": null,
+          "look_at": "lead",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        },
+        {
+          "id": "elder",
+          "position": [
+            3.4,
+            0.0,
+            0.8
+          ],
+          "rotation_y": -85.0,
+          "expression": "suspicious",
+          "start_expression": null,
+          "reaction_at": 0.28,
+          "action": "idle",
+          "move_to": null,
+          "look_at": "lead",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [
+        {
+          "type": "glowing_shadow",
+          "position": [
+            0.0,
+            0.0,
+            -9.5
+          ],
+          "scale": 1.1,
+          "color": null,
+          "label": "12:00 AM"
+        }
+      ],
+      "sfx": [
+        "whoosh",
+        "clock_toll"
+      ],
+      "transition": "fade"
+    },
+    {
+      "id": "s03_personal_stakes_bridge",
+      "beat": "normal_life",
+      "location": "park_bridge",
+      "duration": 8.8,
+      "mood": "day",
+      "streetlight_color": null,
+      "fog_density": 0.06,
+      "sky_anomaly": "none",
+      "narration": "Isang taon na kasing nawawala ang kuya ni Cedric, pero tuwing hatinggabi ay nakikita pa rin nilang naglalakad nang mag-isa ang anino nito sa tapat ng plasa.",
+      "caption_override": null,
+      "camera": {
+        "shot": "two_shot_interaction",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "lead",
+        "secondary_character": "friend",
+        "distance": 8.6,
+        "height": 3.4,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "lead",
+          "position": [
+            -1.1,
+            0.0,
+            0.6
+          ],
+          "rotation_y": 70.0,
+          "expression": "suspicious",
+          "start_expression": "neutral",
+          "reaction_at": 0.28,
+          "action": "idle",
+          "move_to": null,
+          "look_at": "friend",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        },
+        {
+          "id": "friend",
+          "position": [
+            1.2,
+            0.0,
+            0.6
+          ],
+          "rotation_y": -70.0,
+          "expression": "scared",
+          "start_expression": "curious",
+          "reaction_at": 0.35,
+          "action": "idle",
+          "move_to": null,
+          "look_at": "lead",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "chime"
+      ],
+      "transition": "cross_dissolve"
+    },
+    {
+      "id": "s04_house_argument",
+      "beat": "normal_life",
+      "location": "house_interior",
+      "duration": 9.4,
+      "mood": "warm_indoor",
+      "streetlight_color": null,
+      "fog_density": 0.05,
+      "sky_anomaly": "none",
+      "narration": "Pagpasok sa bahay, ikinandado agad ni Cheska ang pinto. 'Cedric, takpan mo ang lahat ng siwang ng ilaw!' Ngunit matigas na sumagot si Cedric, 'Paano kung buhay pa si Kuya at hinihingi niya ang tulong natin?'",
+      "caption_override": null,
+      "camera": {
+        "shot": "two_shot_interaction",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "friend",
+        "secondary_character": "lead",
+        "distance": 8.2,
+        "height": 3.4,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "friend",
+          "position": [
+            1.4,
+            0.0,
+            1.0
+          ],
+          "rotation_y": -75.0,
+          "expression": "panic",
+          "start_expression": "scared",
+          "reaction_at": 0.25,
+          "action": "warn",
+          "move_to": null,
+          "look_at": "lead",
+          "emote": "none",
+          "speaking": true,
+          "speech_window": null
+        },
+        {
+          "id": "lead",
+          "position": [
+            -1.4,
+            0.0,
+            1.0
+          ],
+          "rotation_y": 75.0,
+          "expression": "angry",
+          "start_expression": "curious",
+          "reaction_at": 0.45,
+          "action": "talk",
+          "move_to": null,
+          "look_at": "friend",
+          "emote": "none",
+          "speaking": true,
+          "speech_window": null
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "whoosh"
+      ],
+      "transition": "cross_dissolve"
+    },
+    {
+      "id": "s05_elder_story_indoor",
+      "beat": "lore",
+      "location": "house_interior",
+      "duration": 9.2,
+      "mood": "warm_indoor",
+      "streetlight_color": null,
+      "fog_density": 0.08,
+      "sky_anomaly": "none",
+      "narration": "Bumuntong-hininga si Tito Nestor at nagsalita nang mahina: 'Kapag nahawakan ka ng sarili mong anino pagsapit ng alas-dose, magpapalit kayo ng pwesto—siya ang mabubuhay sa araw, at ikaw ang makukulong sa semento!'",
+      "caption_override": null,
+      "camera": {
+        "shot": "two_shot_interaction",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "elder",
+        "secondary_character": "lead",
+        "distance": 8.5,
+        "height": 3.5,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "elder",
+          "position": [
+            1.6,
+            0.0,
+            0.8
+          ],
+          "rotation_y": -80.0,
+          "expression": "scared",
+          "start_expression": "neutral",
+          "reaction_at": 0.25,
+          "action": "talk",
+          "move_to": null,
+          "look_at": "lead",
+          "emote": "none",
+          "speaking": true,
+          "speech_window": null
+        },
+        {
+          "id": "lead",
+          "position": [
+            -1.5,
+            0.0,
+            0.8
+          ],
+          "rotation_y": 80.0,
+          "expression": "shocked",
+          "start_expression": "curious",
+          "reaction_at": 0.4,
+          "action": "idle",
+          "move_to": null,
+          "look_at": "elder",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        },
+        {
+          "id": "kid",
+          "position": [
+            -4.0,
+            0.0,
+            -3.5
+          ],
+          "rotation_y": 20.0,
+          "expression": "scared",
+          "start_expression": null,
+          "reaction_at": 0.28,
+          "action": "sit",
+          "move_to": null,
+          "look_at": "elder",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "clock_toll"
+      ],
+      "transition": "cut"
+    },
+    {
+      "id": "s06_rooftop_clue",
+      "beat": "lore",
+      "location": "rooftop",
+      "duration": 8.8,
+      "mood": "sunset",
+      "streetlight_color": null,
+      "fog_density": 0.16,
+      "sky_anomaly": "none",
+      "narration": "Mula sa bubong, napansin ni Cedric sa teleskopyo na lahat ng humihiwalay na anino sa kalsada ay iisa lang ang pinupuntahan—ang lumang balon sa likod ng plasa!",
+      "caption_override": null,
+      "camera": {
+        "shot": "orbit",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "lead",
+        "secondary_character": null,
+        "distance": 9.0,
+        "height": 3.5,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "lead",
+          "position": [
+            0.0,
+            0.0,
+            0.5
+          ],
+          "rotation_y": 170.0,
+          "expression": "shocked",
+          "start_expression": "curious",
+          "reaction_at": 0.32,
+          "action": "inspect",
+          "move_to": null,
+          "look_at": "prop",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [
+        {
+          "type": "telescope",
+          "position": [
+            0.0,
+            0.0,
+            -1.8
+          ],
+          "scale": 1.1,
+          "color": null,
+          "label": null
+        }
+      ],
+      "sfx": [
+        "riser"
+      ],
+      "transition": "cross_dissolve"
+    },
+    {
+      "id": "s07_kid_at_bridge",
+      "beat": "lore",
+      "location": "park_bridge",
+      "duration": 9.0,
+      "mood": "sunset",
+      "streetlight_color": null,
+      "fog_density": 0.18,
+      "sky_anomaly": "none",
+      "narration": "Sa may tulay, inabot ng batang si Lino ang isang basag na lente. 'Kuya Cedric, nakita ko po ang anino ni Tito Nestor kaninang tanghali... humihingi ito ng tulong kahit nakangiti naman si Tito Nestor!'",
+      "caption_override": null,
+      "camera": {
+        "shot": "two_shot_interaction",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "kid",
+        "secondary_character": "lead",
+        "distance": 8.0,
+        "height": 3.2,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "kid",
+          "position": [
+            -1.1,
+            0.0,
+            0.8
+          ],
+          "rotation_y": 75.0,
+          "expression": "scared",
+          "start_expression": "curious",
+          "reaction_at": 0.3,
+          "action": "talk",
+          "move_to": null,
+          "look_at": "lead",
+          "emote": "none",
+          "speaking": true,
+          "speech_window": null
+        },
+        {
+          "id": "lead",
+          "position": [
+            1.2,
+            0.0,
+            0.8
+          ],
+          "rotation_y": -75.0,
+          "expression": "shocked",
+          "start_expression": "curious",
+          "reaction_at": 0.42,
+          "action": "kneel",
+          "move_to": null,
+          "look_at": "kid",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [
+        {
+          "type": "glowing_key",
+          "position": [
+            0.0,
+            0.2,
+            0.8
+          ],
+          "scale": 0.82,
+          "color": null,
+          "label": null
+        }
+      ],
+      "sfx": [
+        "chime"
+      ],
+      "transition": "cross_dissolve"
+    },
+    {
+      "id": "s08_curfew_rush",
+      "beat": "temptation",
+      "location": "main_street",
+      "duration": 8.6,
+      "mood": "sunset",
+      "streetlight_color": null,
+      "fog_density": 0.24,
+      "sky_anomaly": "none",
+      "narration": "Nang sumapit ang alas-onse singkwenta'y singko ng gabi, nagtakbuhan na sa loob ng bahay ang buong Monte Verde upang magpatay ng ilaw bago tumunog ang kampana!",
+      "caption_override": null,
+      "camera": {
+        "shot": "wide_establishing",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.5,
+          -2.0
+        ],
+        "target_character": null,
+        "secondary_character": null,
+        "distance": 19.0,
+        "height": 8.8,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "friend",
+          "position": [
+            -2.8,
+            0.0,
+            2.0
+          ],
+          "rotation_y": 180.0,
+          "expression": "panic",
+          "start_expression": null,
+          "reaction_at": 0.28,
+          "action": "run",
+          "move_to": [
+            -4.5,
+            0.0,
+            -5.5
+          ],
+          "look_at": null,
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        },
+        {
+          "id": "elder",
+          "position": [
+            3.0,
+            0.0,
+            1.5
+          ],
+          "rotation_y": 180.0,
+          "expression": "scared",
+          "start_expression": null,
+          "reaction_at": 0.28,
+          "action": "run",
+          "move_to": [
+            4.8,
+            0.0,
+            -5.0
+          ],
+          "look_at": null,
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        },
+        {
+          "id": "lead",
+          "position": [
+            0.0,
+            0.0,
+            2.4
+          ],
+          "rotation_y": 0.0,
+          "expression": "suspicious",
+          "start_expression": "curious",
+          "reaction_at": 0.3,
+          "action": "head_turn",
+          "move_to": null,
+          "look_at": "camera",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "footsteps",
+        "clock_toll"
+      ],
+      "transition": "cross_dissolve"
+    },
+    {
+      "id": "s09_alley_investigation",
+      "beat": "temptation",
+      "location": "dark_alley",
+      "duration": 8.8,
+      "mood": "night",
+      "streetlight_color": null,
+      "fog_density": 0.3,
+      "sky_anomaly": "none",
+      "narration": "Ngunit sa halip na magtago, sinundan ni Cedric sa makipot na eskinita ang nag-iisang aninong may suot na kwintas ng kanyang nawawalang kapatid.",
+      "caption_override": null,
+      "camera": {
+        "shot": "dolly_track",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "lead",
+        "secondary_character": null,
+        "distance": 8.6,
+        "height": 3.4,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "lead",
+          "position": [
+            0.0,
+            0.0,
+            3.2
+          ],
+          "rotation_y": 180.0,
+          "expression": "suspicious",
+          "start_expression": "curious",
+          "reaction_at": 0.35,
+          "action": "walk_and_stop",
+          "move_to": [
+            0.0,
+            0.0,
+            -1.4
+          ],
+          "look_at": null,
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [
+        {
+          "type": "spotlight",
+          "position": [
+            0.0,
+            0.0,
+            -1.8
+          ],
+          "scale": 1.0,
+          "color": "#c084fc",
+          "label": null
+        }
+      ],
+      "sfx": [
+        "footsteps",
+        "heartbeat"
+      ],
+      "transition": "cross_dissolve"
+    },
+    {
+      "id": "s10_friend_catches_up",
+      "beat": "temptation",
+      "location": "dark_alley",
+      "duration": 9.2,
+      "mood": "night",
+      "streetlight_color": null,
+      "fog_density": 0.32,
+      "sky_anomaly": "none",
+      "narration": "Hinabol siya ni Cheska at hinila sa balikat! 'Cedric, tatlong segundo na lang bago mag-hatinggabi!' Sigaw naman ni Cedric, 'Teka lang—tignan mo kung saan pumapasok ang mga anino!'",
+      "caption_override": null,
+      "camera": {
+        "shot": "two_shot_interaction",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "friend",
+        "secondary_character": "lead",
+        "distance": 8.0,
+        "height": 3.3,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "friend",
+          "position": [
+            -1.4,
+            0.0,
+            0.8
+          ],
+          "rotation_y": 80.0,
+          "expression": "panic",
+          "start_expression": "scared",
+          "reaction_at": 0.2,
+          "action": "warn",
+          "move_to": null,
+          "look_at": "lead",
+          "emote": "none",
+          "speaking": true,
+          "speech_window": null
+        },
+        {
+          "id": "lead",
+          "position": [
+            1.2,
+            0.0,
+            0.8
+          ],
+          "rotation_y": -80.0,
+          "expression": "angry",
+          "start_expression": "shocked",
+          "reaction_at": 0.45,
+          "action": "talk",
+          "move_to": null,
+          "look_at": "friend",
+          "emote": "none",
+          "speaking": true,
+          "speech_window": null
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "heartbeat"
+      ],
+      "transition": "cut"
+    },
+    {
+      "id": "s11_kid_trapped_plaza",
+      "beat": "temptation",
+      "location": "town_plaza",
+      "duration": 9.0,
+      "mood": "night",
+      "streetlight_color": null,
+      "fog_density": 0.36,
+      "sky_anomaly": "none",
+      "narration": "Biglang umalingawngaw ang iyak sa plasa! Naiwan pala sa labas ang batang si Lino, at dahan-dahan nang bumabangon mula sa semento ang sarili niyang maitim na anino!",
+      "caption_override": null,
+      "camera": {
+        "shot": "two_shot_interaction",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "kid",
+        "secondary_character": "lead",
+        "distance": 8.6,
+        "height": 3.4,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "kid",
+          "position": [
+            -1.0,
+            0.0,
+            0.4
+          ],
+          "rotation_y": 65.0,
+          "expression": "panic",
+          "start_expression": "scared",
+          "reaction_at": 0.2,
+          "action": "kneel",
+          "move_to": null,
+          "look_at": "lead",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        },
+        {
+          "id": "lead",
+          "position": [
+            1.5,
+            0.0,
+            1.2
+          ],
+          "rotation_y": -75.0,
+          "expression": "shocked",
+          "start_expression": "curious",
+          "reaction_at": 0.25,
+          "action": "startle_jump",
+          "move_to": null,
+          "look_at": "kid",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        },
+        {
+          "id": "friend",
+          "position": [
+            2.8,
+            0.0,
+            1.6
+          ],
+          "rotation_y": -80.0,
+          "expression": "panic",
+          "start_expression": null,
+          "reaction_at": 0.28,
+          "action": "cover_mouth",
+          "move_to": null,
+          "look_at": "kid",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "gasp_sting",
+        "heartbeat"
+      ],
+      "transition": "cross_dissolve"
+    },
+    {
+      "id": "s12_phenomenon_erupts",
+      "beat": "escalation",
+      "location": "town_plaza",
+      "duration": 8.8,
+      "mood": "eerie",
+      "streetlight_color": "#c084fc",
+      "fog_density": 0.46,
+      "sky_anomaly": "red_moon",
+      "narration": "Tumunog ang kampana ng hatinggabi! Nagkulay-ube ang buwan, at sabay-sabay na humiwalay sa lupa ang daan-daang aninong may nagbabagang mga mata!",
+      "caption_override": null,
+      "camera": {
+        "shot": "low_angle_sky",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "lead",
+        "secondary_character": null,
+        "distance": 9.5,
+        "height": 2.2,
+        "shake": 0.28
+      },
+      "characters": [
+        {
+          "id": "lead",
+          "position": [
+            0.0,
+            0.0,
+            1.5
+          ],
+          "rotation_y": 180.0,
+          "expression": "panic",
+          "start_expression": "shocked",
+          "reaction_at": 0.2,
+          "action": "look_up",
+          "move_to": null,
+          "look_at": "sky",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        },
+        {
+          "id": "kid",
+          "position": [
+            -1.2,
+            0.0,
+            0.8
+          ],
+          "rotation_y": 0.0,
+          "expression": "panic",
+          "start_expression": null,
+          "reaction_at": 0.28,
+          "action": "cover_mouth",
+          "move_to": null,
+          "look_at": null,
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [
+        {
+          "type": "glowing_shadow",
+          "position": [
+            0.0,
+            0.0,
+            -8.5
+          ],
+          "scale": 1.3,
+          "color": "#c084fc",
+          "label": "12:00 AM"
+        }
+      ],
+      "sfx": [
+        "siren_beep",
+        "riser",
+        "thunder"
+      ],
+      "transition": "flash"
+    },
+    {
+      "id": "s13_brave_rescue",
+      "beat": "escalation",
+      "location": "town_plaza",
+      "duration": 8.8,
+      "mood": "eerie",
+      "streetlight_color": "#c084fc",
+      "fog_density": 0.48,
+      "sky_anomaly": "red_moon",
+      "narration": "Walang pag-aatubiling tumakbo si Cedric sa gitna ng plasa upang agawin si Lino bago pa ito tuluyang mahila ng sariling anino pailalim sa sahig!",
+      "caption_override": null,
+      "camera": {
+        "shot": "dolly_track",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "lead",
+        "secondary_character": null,
+        "distance": 8.5,
+        "height": 3.4,
+        "shake": 0.22
+      },
+      "characters": [
+        {
+          "id": "lead",
+          "position": [
+            0.0,
+            0.0,
+            2.8
+          ],
+          "rotation_y": 180.0,
+          "expression": "angry",
+          "start_expression": null,
+          "reaction_at": 0.28,
+          "action": "run",
+          "move_to": [
+            0.0,
+            0.0,
+            -1.8
+          ],
+          "look_at": null,
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        },
+        {
+          "id": "kid",
+          "position": [
+            0.0,
+            0.0,
+            -2.4
+          ],
+          "rotation_y": 0.0,
+          "expression": "scared",
+          "start_expression": null,
+          "reaction_at": 0.28,
+          "action": "kneel",
+          "move_to": null,
+          "look_at": "lead",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        },
+        {
+          "id": "friend",
+          "position": [
+            -3.4,
+            0.0,
+            2.2
+          ],
+          "rotation_y": 80.0,
+          "expression": "panic",
+          "start_expression": null,
+          "reaction_at": 0.28,
+          "action": "cover_mouth",
+          "move_to": null,
+          "look_at": "lead",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "footsteps",
+        "heartbeat"
+      ],
+      "transition": "cut"
+    },
+    {
+      "id": "s14_rule_violated",
+      "beat": "escalation",
+      "location": "main_street",
+      "duration": 9.0,
+      "mood": "eerie",
+      "streetlight_color": "#c084fc",
+      "fog_density": 0.52,
+      "sky_anomaly": "red_moon",
+      "narration": "Ngunit nang madaanan sila ng sinag ng poste, biglang humaba ang anino ni Cedric at mahigpit na hinawakan ang kanyang bukung-bukong!",
+      "caption_override": null,
+      "camera": {
+        "shot": "dramatic_tilt_up",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "lead",
+        "secondary_character": null,
+        "distance": 9.2,
+        "height": 2.6,
+        "shake": 0.34
+      },
+      "characters": [
+        {
+          "id": "lead",
+          "position": [
+            0.0,
+            0.0,
+            0.8
+          ],
+          "rotation_y": 180.0,
+          "expression": "panic",
+          "start_expression": "shocked",
+          "reaction_at": 0.18,
+          "action": "startle_jump",
+          "move_to": null,
+          "look_at": "prop",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        },
+        {
+          "id": "kid",
+          "position": [
+            -1.2,
+            0.0,
+            1.0
+          ],
+          "rotation_y": 180.0,
+          "expression": "panic",
+          "start_expression": null,
+          "reaction_at": 0.28,
+          "action": "cover_mouth",
+          "move_to": null,
+          "look_at": "prop",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [
+        {
+          "type": "glowing_shadow",
+          "position": [
+            0.0,
+            0.0,
+            -4.8
+          ],
+          "scale": 1.45,
+          "color": "#c084fc",
+          "label": null
+        },
+        {
+          "type": "spotlight",
+          "position": [
+            0.0,
+            0.0,
+            0.8
+          ],
+          "scale": 1.25,
+          "color": "#c084fc",
+          "label": null
+        }
+      ],
+      "sfx": [
+        "vine_boom",
+        "gasp_sting"
+      ],
+      "transition": "flash"
+    },
+    {
+      "id": "s15_intense_closeup",
+      "beat": "escalation",
+      "location": "main_street",
+      "duration": 8.8,
+      "mood": "eerie",
+      "streetlight_color": "#c084fc",
+      "fog_density": 0.55,
+      "sky_anomaly": "red_moon",
+      "narration": "Nanlamig ang buong katawan ni Cedric nang ngumisi ang sarili niyang anino—at nagsalita ito gamit ang eksaktong boses niya!",
+      "caption_override": null,
+      "camera": {
+        "shot": "closeup_reaction",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "lead",
+        "secondary_character": null,
+        "distance": 5.2,
+        "height": 2.6,
+        "shake": 0.34
+      },
+      "characters": [
+        {
+          "id": "lead",
+          "position": [
+            0.0,
+            0.0,
+            0.5
+          ],
+          "rotation_y": 0.0,
+          "expression": "panic",
+          "start_expression": "shocked",
+          "reaction_at": 0.24,
+          "action": "step_back",
+          "move_to": null,
+          "look_at": "camera",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [
+        {
+          "type": "spotlight",
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": 1.3,
+          "color": "#c084fc",
+          "label": null
+        }
+      ],
+      "sfx": [
+        "heartbeat",
+        "riser"
+      ],
+      "transition": "cut"
+    },
+    {
+      "id": "s16_loophole_outsmart",
+      "beat": "chase",
+      "location": "dark_alley",
+      "duration": 9.5,
+      "mood": "eerie",
+      "streetlight_color": "#c084fc",
+      "fog_density": 0.42,
+      "sky_anomaly": "none",
+      "narration": "Biglang naalala ni Cedric ang batas ng liwanag! 'Walang mabubuong anino kung ganap na madilim ang paligid!' Agad na binato ni Cheska ang pangunahing fuse box ng mga poste: 'Ngayon na, Cedric, takbo!'",
+      "caption_override": null,
+      "camera": {
+        "shot": "two_shot_interaction",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "lead",
+        "secondary_character": "friend",
+        "distance": 8.2,
+        "height": 3.3,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "lead",
+          "position": [
+            -1.2,
+            0.0,
+            -1.0
+          ],
+          "rotation_y": 75.0,
+          "expression": "angry",
+          "start_expression": "suspicious",
+          "reaction_at": 0.22,
+          "action": "talk",
+          "move_to": null,
+          "look_at": "friend",
+          "emote": "none",
+          "speaking": true,
+          "speech_window": null
+        },
+        {
+          "id": "friend",
+          "position": [
+            1.2,
+            0.0,
+            -1.0
+          ],
+          "rotation_y": -75.0,
+          "expression": "talking",
+          "start_expression": "shocked",
+          "reaction_at": 0.52,
+          "action": "warn",
+          "move_to": null,
+          "look_at": "lead",
+          "emote": "none",
+          "speaking": true,
+          "speech_window": null
+        },
+        {
+          "id": "kid",
+          "position": [
+            0.0,
+            0.0,
+            -2.3
+          ],
+          "rotation_y": 0.0,
+          "expression": "curious",
+          "start_expression": null,
+          "reaction_at": 0.28,
+          "action": "crouch_hide",
+          "move_to": null,
+          "look_at": null,
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [
+        {
+          "type": "glowing_key",
+          "position": [
+            0.0,
+            0.4,
+            -1.5
+          ],
+          "scale": 0.9,
+          "color": null,
+          "label": null
+        }
+      ],
+      "sfx": [
+        "riser",
+        "chime"
+      ],
+      "transition": "cross_dissolve"
+    },
+    {
+      "id": "s17_secret_chamber_reveal",
+      "beat": "chase",
+      "location": "underground_vault",
+      "duration": 9.4,
+      "mood": "night",
+      "streetlight_color": null,
+      "fog_density": 0.18,
+      "sky_anomaly": "none",
+      "narration": "Nang mamatay ang lahat ng ilaw, naglaho ang humahabol na anino—at nabuksan nila ang lihim na lagusan sa ilalim ng Monte Verde, kung saan nakatayo si Tito Nestor sa harap ng daan-daang higanteng salamin!",
+      "caption_override": null,
+      "camera": {
+        "shot": "two_shot_interaction",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "lead",
+        "secondary_character": "elder",
+        "distance": 8.6,
+        "height": 3.6,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "lead",
+          "position": [
+            -1.6,
+            0.0,
+            1.2
+          ],
+          "rotation_y": 70.0,
+          "expression": "shocked",
+          "start_expression": "curious",
+          "reaction_at": 0.22,
+          "action": "point_up",
+          "move_to": null,
+          "look_at": "elder",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        },
+        {
+          "id": "elder",
+          "position": [
+            1.8,
+            0.0,
+            1.0
+          ],
+          "rotation_y": -80.0,
+          "expression": "shocked",
+          "start_expression": "suspicious",
+          "reaction_at": 0.28,
+          "action": "startle_jump",
+          "move_to": null,
+          "look_at": "lead",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        },
+        {
+          "id": "friend",
+          "position": [
+            -2.8,
+            0.0,
+            2.0
+          ],
+          "rotation_y": 60.0,
+          "expression": "shocked",
+          "start_expression": null,
+          "reaction_at": 0.28,
+          "action": "cover_mouth",
+          "move_to": null,
+          "look_at": "elder",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "vine_boom",
+        "chime"
+      ],
+      "transition": "cross_dissolve"
+    },
+    {
+      "id": "s18_truth_confession",
+      "beat": "chase",
+      "location": "underground_vault",
+      "duration": 9.6,
+      "mood": "night",
+      "streetlight_color": null,
+      "fog_density": 0.15,
+      "sky_anomaly": "none",
+      "narration": "Napaatras si Tito Nestor nang makita sila: 'Kalahati ng mga nakatira sa ibabaw ng Monte Verde ngayon ay mga anino na lang! At ang mga tunay ninyong kapamilya... ay narito sa loob ng salamin at naghihintay makalaya!'",
+      "caption_override": null,
+      "camera": {
+        "shot": "closeup_reaction",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "elder",
+        "secondary_character": null,
+        "distance": 5.4,
+        "height": 2.6,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "elder",
+          "position": [
+            0.0,
+            0.0,
+            0.6
+          ],
+          "rotation_y": 0.0,
+          "expression": "scared",
+          "start_expression": "shocked",
+          "reaction_at": 0.25,
+          "action": "kneel",
+          "move_to": null,
+          "look_at": "camera",
+          "emote": "none",
+          "speaking": true,
+          "speech_window": null
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "riser",
+        "heartbeat"
+      ],
+      "transition": "cut"
+    },
+    {
+      "id": "s19_rooftop_awakening",
+      "beat": "climax",
+      "location": "rooftop",
+      "duration": 9.2,
+      "mood": "eerie",
+      "streetlight_color": "#c084fc",
+      "fog_density": 0.42,
+      "sky_anomaly": "red_moon",
+      "narration": "Mula sa likod ng salamin, kumatok ang tunay na kuya ni Cedric at itinuro ang gintong susi na magpapalaya sa lahat—ngunit muling lumiwanag ang pulang buwan sa bubong!",
+      "caption_override": null,
+      "camera": {
+        "shot": "low_angle_sky",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "lead",
+        "secondary_character": null,
+        "distance": 8.8,
+        "height": 2.2,
+        "shake": 0.35
+      },
+      "characters": [
+        {
+          "id": "lead",
+          "position": [
+            0.0,
+            0.0,
+            0.8
+          ],
+          "rotation_y": 180.0,
+          "expression": "angry",
+          "start_expression": null,
+          "reaction_at": 0.28,
+          "action": "point_up",
+          "move_to": null,
+          "look_at": "sky",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        },
+        {
+          "id": "friend",
+          "position": [
+            -2.2,
+            0.0,
+            1.5
+          ],
+          "rotation_y": 165.0,
+          "expression": "panic",
+          "start_expression": null,
+          "reaction_at": 0.28,
+          "action": "step_back",
+          "move_to": null,
+          "look_at": "sky",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        },
+        {
+          "id": "kid",
+          "position": [
+            2.0,
+            0.0,
+            1.6
+          ],
+          "rotation_y": -165.0,
+          "expression": "scared",
+          "start_expression": null,
+          "reaction_at": 0.28,
+          "action": "look_up",
+          "move_to": null,
+          "look_at": "sky",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [
+        {
+          "type": "glowing_key",
+          "position": [
+            0.0,
+            0.6,
+            -0.8
+          ],
+          "scale": 1.1,
+          "color": null,
+          "label": null
+        }
+      ],
+      "sfx": [
+        "thunder",
+        "vine_boom"
+      ],
+      "transition": "flash"
+    },
+    {
+      "id": "s20_cliffhanger_outro",
+      "beat": "outro",
+      "location": "rooftop",
+      "duration": 9.6,
+      "mood": "sunset",
+      "streetlight_color": null,
+      "fog_density": 0.2,
+      "sky_anomaly": "none",
+      "narration": "Hawak na ngayon ni Cedric ang susing magbubukas sa mga salamin, pero kapag binasag niya ito, lalabas din ang libo-libong ligaw na anino! Kung ikaw si Cedric, bubuksan mo ba ito? I-comment mo at abangan ang Part 2!",
+      "caption_override": null,
+      "camera": {
+        "shot": "closeup_reaction",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "lead",
+        "secondary_character": null,
+        "distance": 5.3,
+        "height": 2.6,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "lead",
+          "position": [
+            0.0,
+            0.0,
+            0.4
+          ],
+          "rotation_y": 0.0,
+          "expression": "suspicious",
+          "start_expression": "shocked",
+          "reaction_at": 0.32,
+          "action": "idle",
+          "move_to": null,
+          "look_at": "camera",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [
+        {
+          "type": "spotlight",
+          "position": [
+            0.0,
+            0.0,
+            0.4
+          ],
+          "scale": 1.2,
+          "color": "#c084fc",
+          "label": null
+        }
+      ],
+      "sfx": [
+        "gasp_sting",
+        "chime"
+      ],
+      "transition": "fade"
+    }
+  ]
+}

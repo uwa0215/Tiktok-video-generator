@@ -321,12 +321,12 @@ def _split_scene_segments(
     sc: SceneConfig,
     cast_map: dict[str, CharacterConfig],
     narrator_prof: dict[str, Any],
-) -> list[tuple[str, dict[str, Any], bool]]:
-    """Split scene narration into [(display_text, voice_spec, is_character_quote), ...]."""
+) -> list[tuple[str, dict[str, Any], Optional[str]]]:
+    """Split scene narration into [(display_text, voice_spec, speaker_char_id_or_None), ...]."""
     text = sc.narration.strip()
-    speaker_state = next((c for c in sc.characters if c.speaking), None)
-    speaker_cfg = cast_map.get(speaker_state.id) if speaker_state else None
-    char_spec = _select_character_voice_spec(speaker_cfg, narrator_prof)
+    speakers = [c for c in sc.characters if c.speaking]
+    if not speakers and sc.characters:
+        speakers = [sc.characters[0]]
 
     t_mult, p_mult = _beat_prosody_multipliers(sc.beat, is_quote=False)
     beat_narrator = dict(narrator_prof)
@@ -334,24 +334,29 @@ def _split_scene_segments(
     beat_narrator["rb_pitch"] = round(narrator_prof["rb_pitch"] * p_mult, 3)
 
     pattern = re.compile(r"(?<![A-Za-z])'([^']{4,})'(?![A-Za-z])|\"([^\"]{4,})\"")
-    segments: list[tuple[str, dict[str, Any], bool]] = []
+    segments: list[tuple[str, dict[str, Any], Optional[str]]] = []
     last_end = 0
+    quote_idx = 0
 
     for m in pattern.finditer(text):
         before = text[last_end : m.start()].strip()
         if before:
-            segments.append((before, beat_narrator, False))
+            segments.append((before, beat_narrator, None))
         quote_body = (m.group(1) or m.group(2) or "").strip()
         if quote_body:
-            segments.append((quote_body, char_spec, True))
+            sp_state = speakers[min(quote_idx, len(speakers) - 1)] if speakers else None
+            sp_cfg = cast_map.get(sp_state.id) if sp_state else None
+            char_spec = _select_character_voice_spec(sp_cfg, narrator_prof)
+            segments.append((quote_body, char_spec, sp_state.id if sp_state else None))
+            quote_idx += 1
         last_end = m.end()
 
     tail = text[last_end:].strip()
     if tail:
-        segments.append((tail, beat_narrator, False))
+        segments.append((tail, beat_narrator, None))
 
     if not segments:
-        segments.append((text, beat_narrator, False))
+        segments.append((text, beat_narrator, None))
     return segments
 
 
@@ -951,6 +956,69 @@ def _generate_sfx(kind: str) -> np.ndarray:
     return np.zeros(int(0.2 * SAMPLE_RATE), dtype=np.float32)
 
 
+def _generate_scene_ambience(location: str, mood: str, dur_sec: float, seed_idx: int = 0) -> np.ndarray:
+    """Synthesize subtle real-world environmental ambience per scene (rain, night kuliglig, barrio breeze, room hum)."""
+    n = max(1, int(round(dur_sec * SAMPLE_RATE)))
+    t = np.arange(n, dtype=np.float32) / SAMPLE_RATE
+    rng = np.random.default_rng(1000 + seed_idx * 37)
+    amb = np.zeros(n, dtype=np.float32)
+    is_indoor = location in ("house_interior", "control_room", "underground_vault")
+
+    if mood == "storm" and not is_indoor:
+        # Realistic pattering rain + wind bed
+        white = rng.normal(0, 1, n).astype(np.float32)
+        rain_bed = np.convolve(white, np.ones(14, dtype=np.float32) / 14.0, mode="same") * 0.045
+        wind = np.convolve(white, np.ones(120, dtype=np.float32) / 120.0, mode="same") * (
+            0.035 + 0.015 * np.sin(2.0 * np.pi * 0.22 * t)
+        )
+        amb += rain_bed + wind
+    elif is_indoor:
+        if location in ("control_room", "underground_vault"):
+            # Subtle subterranean electrical / machinery room tone
+            amb += (0.018 * np.sin(2.0 * np.pi * 60.0 * t) + 0.010 * np.sin(2.0 * np.pi * 120.0 * t))
+        else:
+            # Warm wooden house room tone + faint wall-clock tick every second
+            for sec_i in range(int(dur_sec)):
+                i0 = int((sec_i + 0.2) * SAMPLE_RATE)
+                i1 = min(n, i0 + int(0.018 * SAMPLE_RATE))
+                if i1 > i0:
+                    dt = np.arange(i1 - i0, dtype=np.float32) / SAMPLE_RATE
+                    f_tick = 1650.0 if sec_i % 2 == 0 else 1320.0
+                    amb[i0:i1] += 0.022 * np.sin(2.0 * np.pi * f_tick * dt) * np.exp(-dt * 190.0)
+    elif mood in ("night", "eerie", "red_alert"):
+        # Authentic Philippine night crickets (kuliglig) + night air
+        white = rng.normal(0, 1, n).astype(np.float32)
+        breeze = np.convolve(white, np.ones(140, dtype=np.float32) / 140.0, mode="same") * 0.024
+        chirp_gate = np.maximum(0.0, np.sin(2.0 * np.pi * 0.65 * t + seed_idx)) ** 4.0
+        pulse = np.maximum(0.0, np.sin(2.0 * np.pi * 19.0 * t))
+        kuliglig = (
+            0.016
+            * (np.sin(2.0 * np.pi * 4180.0 * t) + 0.5 * np.sin(2.0 * np.pi * 4235.0 * t))
+            * pulse
+            * chirp_gate
+        )
+        amb += breeze + kuliglig
+    else:
+        # Daytime / golden-hour barrio breeze + occasional distant bird chirp
+        white = rng.normal(0, 1, n).astype(np.float32)
+        amb += np.convolve(white, np.ones(150, dtype=np.float32) / 150.0, mode="same") * 0.02
+        for bt in [1.1, 4.3, 7.2]:
+            i0 = int(bt * SAMPLE_RATE)
+            i1 = min(n, i0 + int(0.16 * SAMPLE_RATE))
+            if i1 > i0:
+                dt = np.arange(i1 - i0, dtype=np.float32) / SAMPLE_RATE
+                freq_sweep = 2500.0 + 750.0 * np.sin(2.0 * np.pi * 9.0 * dt)
+                phase = 2.0 * np.pi * np.cumsum(freq_sweep) / SAMPLE_RATE
+                env = np.sin(np.pi * dt / 0.16) ** 1.4
+                amb[i0:i1] += 0.018 * np.sin(phase) * env
+
+    fade = min(int(0.15 * SAMPLE_RATE), n // 4)
+    if fade > 2:
+        amb[:fade] *= np.linspace(0.0, 1.0, fade, dtype=np.float32)
+        amb[-fade:] *= np.linspace(1.0, 0.0, fade, dtype=np.float32)
+    return amb
+
+
 def build_story_audio(
     story: StoryConfig,
     work_dir: Path,
@@ -970,18 +1038,18 @@ def build_story_audio(
     )
     cast_map = {c.id: c for c in story.cast}
 
-    # 1. Split every scene into Narrator vs. Character-Voice segments
-    scene_seg_plans: list[list[tuple[str, str, dict[str, Any], Path, bool]]] = []
+    # 1. Split every scene into Narrator vs. Multi-Character Dialogue segments
+    scene_seg_plans: list[list[tuple[str, str, dict[str, Any], Path, Optional[str]]]] = []
     flat_jobs: list[tuple[str, str, dict[str, Any], Path]] = []
 
     for idx, sc in enumerate(story.scenes):
         segs = _split_scene_segments(sc, cast_map, narrator_prof)
         plan = []
-        for s_i, (seg_txt, spec, is_quote) in enumerate(segs):
+        for s_i, (seg_txt, spec, sp_char_id) in enumerate(segs):
             key = f"{idx:02d}_{s_i:02d}"
             ext = ".wav" if spec.get("engine") == "gemini_tts" else ".mp3"
             raw_path = work_dir / f"seg_{key}{ext}"
-            plan.append((key, seg_txt, spec, raw_path, is_quote))
+            plan.append((key, seg_txt, spec, raw_path, sp_char_id))
             flat_jobs.append((key, seg_txt, spec, raw_path))
         scene_seg_plans.append(plan)
 
@@ -1000,10 +1068,10 @@ def build_story_audio(
             f"Filipino TTS synthesis failed: {exc}. Check internet access."
         ) from exc
 
-    # 2. Master per-scene PCMs with studio vocal EQ & track exact character speech windows!
+    # 2. Master per-scene PCMs with studio vocal EQ & track per-character speech windows!
     vo_clips: list[np.ndarray] = []
     scene_rel_words: list[list[tuple[str, float, float]]] = []
-    scene_quote_spans: list[Optional[tuple[float, float]]] = []
+    scene_char_spans: list[dict[str, tuple[float, float]]] = []
     scene_durations: list[float] = []
     vo_delays: list[float] = []
 
@@ -1015,10 +1083,10 @@ def build_story_audio(
     for idx, (sc, plan) in enumerate(zip(story.scenes, scene_seg_plans)):
         parts_pcm: list[np.ndarray] = []
         rel_words: list[tuple[str, float, float]] = []
-        quote_span: Optional[tuple[float, float]] = None
+        char_spans: dict[str, tuple[float, float]] = {}
         local_cursor = 0.0
 
-        for s_i, (key, seg_txt, spec, raw_path, is_quote) in enumerate(plan):
+        for s_i, (key, seg_txt, spec, raw_path, sp_char_id) in enumerate(plan):
             wav_path = work_dir / f"seg_{key}_master.wav"
             seg_pcm = _master_voice_to_pcm(raw_path, wav_path, spec)
             seg_dur = len(seg_pcm) / SAMPLE_RATE
@@ -1036,13 +1104,12 @@ def build_story_audio(
             else:
                 rel_words.extend(_estimate_word_timings(seg_txt, local_cursor, seg_dur))
 
-            if is_quote:
+            if sp_char_id:
                 q_start = local_cursor
                 q_end = local_cursor + seg_dur
-                quote_span = (
-                    (min(quote_span[0], q_start), max(quote_span[1], q_end))
-                    if quote_span
-                    else (q_start, q_end)
+                prev = char_spans.get(sp_char_id)
+                char_spans[sp_char_id] = (
+                    (min(prev[0], q_start), max(prev[1], q_end)) if prev else (q_start, q_end)
                 )
 
             parts_pcm.append(seg_pcm)
@@ -1054,7 +1121,7 @@ def build_story_audio(
 
         vo_clips.append(full_scene_pcm)
         scene_rel_words.append(rel_words)
-        scene_quote_spans.append(quote_span)
+        scene_char_spans.append(char_spans)
         scene_durations.append(round(min_dur, 3))
         vo_delays.append(base_delay)
 
@@ -1068,30 +1135,41 @@ def build_story_audio(
             vo_delays[i] = round(base_delay + per_scene_extra * 0.35, 3)
             scene_durations[i] = round(scene_durations[i] + per_scene_extra, 3)
 
-    # 4. Populate exact `speech_window` ratios onto StoryConfig characters for exact lip-sync!
-    for idx, (sc, q_span, dur, v_delay) in enumerate(
-        zip(story.scenes, scene_quote_spans, scene_durations, vo_delays)
+    # 4. Populate exact per-character `speech_window` ratios onto StoryConfig characters!
+    for idx, (sc, c_spans, dur, v_delay) in enumerate(
+        zip(story.scenes, scene_char_spans, scene_durations, vo_delays)
     ):
+        fallback_span = next(iter(c_spans.values()), None)
         for ch_state in sc.characters:
-            if ch_state.speaking and q_span is not None and dur > 0.1:
-                r0 = max(0.0, min(0.98, (v_delay + q_span[0]) / dur))
-                r1 = max(r0 + 0.04, min(1.0, (v_delay + q_span[1]) / dur))
-                ch_state.speech_window = (round(r0, 3), round(r1, 3))
+            if ch_state.speaking and dur > 0.1:
+                sp = c_spans.get(ch_state.id, fallback_span)
+                if sp is not None:
+                    r0 = max(0.0, min(0.98, (v_delay + sp[0]) / dur))
+                    r1 = max(r0 + 0.04, min(1.0, (v_delay + sp[1]) / dur))
+                    ch_state.speech_window = (round(r0, 3), round(r1, 3))
 
     total_duration = sum(scene_durations)
     total_samples = int(round(total_duration * SAMPLE_RATE))
 
     if on_progress:
-        on_progress(0.86, f"Mastering multi-voice mix, dark-piano BGM & foley ({total_duration:.1f}s)...")
+        on_progress(0.86, f"Mastering multi-voice drama mix, ambience & cinema score ({total_duration:.1f}s)...")
 
     voice_track = np.zeros(total_samples, dtype=np.float32)
     sfx_track = np.zeros(total_samples, dtype=np.float32)
+    amb_track = np.zeros(total_samples, dtype=np.float32)
     captions: list[CaptionChunk] = []
 
     cursor_sec = 0.0
     for idx, (sc, pcm, rel_words, dur, v_delay) in enumerate(
         zip(story.scenes, vo_clips, scene_rel_words, scene_durations, vo_delays)
     ):
+        sc_start = int(round(cursor_sec * SAMPLE_RATE))
+        sc_end = min(total_samples, int(round((cursor_sec + dur) * SAMPLE_RATE)))
+        if sc_end > sc_start:
+            amb_wave = _generate_scene_ambience(sc.location, sc.mood, dur, seed_idx=idx)
+            amb_len = min(sc_end - sc_start, len(amb_wave))
+            amb_track[sc_start : sc_start + amb_len] += amb_wave[:amb_len]
+
         start_idx = int(round((cursor_sec + v_delay) * SAMPLE_RATE))
         end_idx = min(total_samples, start_idx + len(pcm))
         if end_idx > start_idx:
@@ -1130,11 +1208,14 @@ def build_story_audio(
     vo_env = np.convolve(
         np.abs(voice_track), np.ones(6615, dtype=np.float32) / 6615.0, mode="same"
     )
-    duck = np.where(vo_env > 0.02, 0.22, 0.42).astype(np.float32)
+    duck = np.where(vo_env > 0.02, 0.21, 0.42).astype(np.float32)
     bgm_ducked = bgm_track * duck
 
     mixed = np.nan_to_num(
-        voice_track + bgm_ducked + sfx_track * 0.46, nan=0.0, posinf=1.0, neginf=-1.0
+        voice_track + bgm_ducked + amb_track + sfx_track * 0.46,
+        nan=0.0,
+        posinf=1.0,
+        neginf=-1.0,
     )
     mixed = np.tanh(mixed * 1.06) * 0.94
 

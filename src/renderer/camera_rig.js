@@ -125,6 +125,32 @@
     const activePrimaryId = frontSpeaker ? frontSpeaker.id : leadId;
     const frontListener = chars.find((c) => c.id !== activePrimaryId && isCharacterFrontViable(c));
 
+    // Audio-driven Shot-Reverse-Shot: if a front-facing character is actively speaking their quote after establishing beat, cut directly to them!
+    if (progress >= 0.24) {
+      const liveSpeakerIdx = chars.findIndex(
+        (c) =>
+          c.speaking &&
+          c.speech_window &&
+          c.speech_window.length === 2 &&
+          progress >= c.speech_window[0] - 0.015 &&
+          progress <= c.speech_window[1] + 0.02 &&
+          isCharacterFrontViable(c)
+      );
+      if (liveSpeakerIdx >= 0) {
+        const sp = chars[liveSpeakerIdx];
+        const w0 = sp.speech_window[0];
+        const w1 = Math.max(w0 + 0.05, sp.speech_window[1]);
+        return {
+          shot: "mcu_character",
+          subProgress: clamp((progress - w0) / (w1 - w0), 0, 1),
+          focusCharId: sp.id,
+          secondCharId: null,
+          distScale: 0.6,
+          angleSide: liveSpeakerIdx % 2 === 0 ? 0.22 : -0.22,
+        };
+      }
+    }
+
     // 3 crisp cinema beats per ~9s scene (~3.0s per shot!)
     if (progress < 0.34) {
       // Beat 1: Scene's establishing / two-shot geography
