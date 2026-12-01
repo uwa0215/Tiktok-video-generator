@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="tl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sa Bayang Ito — 3D Tagalog TikTok Story Studio</title>
+  <link rel="stylesheet" href="/static/styles.css?v=3" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo-cube">🏘️</div>
+      <div>
+        <h1>Sa Bayang Ito <span class="badge-accent">3D Studio</span></h1>
+        <p>Reusable Tagalog Animated Story Generator • 9:16 Vertical (1080×1920 @ 30fps)</p>
+      </div>
+    </div>
+    <div class="topbar-specs">
+      <span class="spec-pill"><span class="dot-live"></span> Default: 3:00 Mini-Movie (20 Scenes)</span>
+      <span class="spec-pill">Filipino Neural TTS</span>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- LEFT COLUMN: CREATOR & STORYBOARD -->
+    <section class="creator-col">
+      <div class="panel">
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="rule" id="tabRuleBtn">✨ Bagong Kwento (From Rule)</button>
+          <button class="tab-btn" data-tab="presets" id="tabPresetsBtn">📚 Saved & Preset Stories (<span id="presetCount">3</span>)</button>
+        </div>
+
+        <!-- TAB 1: FROM RULE -->
+        <div class="tab-pane active" id="pane-rule">
+          <label class="field-label" for="ruleInput">Patakaran o Misteryo ng Bayan ("Sa bayang ito...")</label>
+          <div class="rule-box">
+            <span class="rule-prefix">Sa bayang ito,</span>
+            <textarea
+              id="ruleInput"
+              rows="3"
+              placeholder="hal. ang anino ng bawat tao ay may sariling buhay pagsapit ng hatinggabi"
+            >ang anino ng bawat tao ay may sariling buhay pagsapit ng hatinggabi</textarea>
+          </div>
+
+          <div class="chips-wrap">
+            <span class="chips-label">Viral Premise Ideas:</span>
+            <button class="chip" data-rule="ang anino ng bawat tao ay may sariling buhay pagsapit ng hatinggabi">👤 Buhay na Anino</button>
+            <button class="chip" data-rule="bawal na bawal ngumiti kapag umuulan ng asul na ulan">🌧️ Asul na Ulan</button>
+            <button class="chip" data-rule="lahat ng tao ay may lumulutang na numero sa ulo na nagsasabi kung ilang kasinungalingan na ang nasabi nila">🔢 Numero sa Ulo</button>
+            <button class="chip" data-rule="tuwing hatinggabi ay nagpapalit ng mukha ang mga tao at ang mga manika sa tindahan">🪆 Tindahan ng Manika</button>
+          </div>
+        </div>
+
+        <!-- TAB 2: PRESET STORIES -->
+        <div class="tab-pane" id="pane-presets">
+          <p class="hint-text">Pumili ng kumpletong 20-scene (3-minute) Tagalog story config mula sa <code>stories/</code>:</p>
+          <div id="presetList" class="preset-grid"></div>
+        </div>
+
+        <!-- STUDIO CONTROLS -->
+        <div class="settings-grid">
+          <div class="field">
+            <label for="voiceSelect">Filipino Voiceover (TTS)</label>
+            <select id="voiceSelect">
+              <option value="fil-PH-AngeloNeural">🎙️ Angelo (Male Dramatic Storyteller)</option>
+              <option value="fil-PH-BlessicaNeural">🎙️ Blessica (Female Expressive Storyteller)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="durationSelect">Target Video Length</label>
+            <select id="durationSelect">
+              <option value="180" selected>⏱️ 3:00 Full Mini-Movie (~180s • 20 Scenes)</option>
+              <option value="60">⏱️ 1:00 Mid-Form Story (~60s • 8 Scenes)</option>
+              <option value="30">⏱️ 0:30 Quick Hook (~30s • 4 Scenes)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="bgmSelect">Background Music Mood</label>
+            <select id="bgmSelect">
+              <option value="auto">🎵 Auto-Match Story Theme</option>
+              <option value="eerie">👻 Eerie / Horror</option>
+              <option value="tense">🚨 Tense / Thriller</option>
+              <option value="mysterious">🔮 Mysterious</option>
+              <option value="quirky">🎪 Quirky / Irony</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="houseStyleSelect">3D Block-Town Architecture</label>
+            <select id="houseStyleSelect">
+              <option value="auto">🏘️ Auto-Match Story Theme</option>
+              <option value="colorful_suburb">🌈 Colorful Suburb</option>
+              <option value="tiered_wealth">🏙️ Skyscrapers vs. Tiny Kubo</option>
+              <option value="dense_street">🏮 Dense Town Street</option>
+              <option value="quiet_barrio">🌴 Quiet Barrio</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="actions-row">
+          <button id="previewScriptBtn" class="btn btn-secondary">📝 Preview / Edit Script</button>
+          <button id="generateBtn" class="btn btn-primary">🎬 Generate 3-Min Video</button>
+        </div>
+      </div>
+
+      <!-- LIVE GENERATION PROGRESS PANEL -->
+      <div id="jobPanel" class="panel job-panel hidden">
+        <div class="job-header">
+          <div>
+            <span id="jobStageBadge" class="stage-badge">1/4 Storyboard</span>
+            <h3 id="jobTitle">Generating Story Video...</h3>
+          </div>
+          <div class="job-stats">
+            <span id="jobPercent">0%</span>
+            <span id="jobElapsed" class="muted">0.0s</span>
+          </div>
+        </div>
+        <div class="progress-track">
+          <div id="jobProgressBar" class="progress-fill" style="width: 2%"></div>
+        </div>
+        <p id="jobMessage" class="job-message">Preparing pipeline...</p>
+        <details class="logs-drawer">
+          <summary>View Live Pipeline Logs</summary>
+          <pre id="jobLogs" class="logs-box"></pre>
+        </details>
+      </div>
+
+      <!-- INTERACTIVE STORYBOARD EDITOR -->
+      <div id="storyboardPanel" class="panel hidden">
+        <div class="sb-header">
+          <div>
+            <h3 id="sbTitle">Storyboard Preview</h3>
+            <p id="sbMeta" class="muted">20 scenes • ~3:00 target duration • Editable Tagalog narration</p>
+          </div>
+          <button id="renderEditedBtn" class="btn btn-accent">🚀 Render Edited Storyboard</button>
+        </div>
+        <div id="scenesContainer" class="scenes-list"></div>
+      </div>
+    </section>
+
+    <!-- RIGHT COLUMN: 9:16 TIKTOK PLAYER & VIDEO GALLERY -->
+    <aside class="preview-col">
+      <div class="panel player-panel">
+        <div class="player-top">
+          <div>
+            <h3 id="activeVideoTitle">TikTok Preview Player</h3>
+            <p id="activeVideoMeta" class="muted">Pumili o mag-generate ng video para mapanood bago i-upload</p>
+          </div>
+        </div>
+
+        <div class="phone-shell">
+          <video id="videoPlayer" controls playsinline preload="metadata"></video>
+
+          <div id="emptyPlayerState" class="empty-player">
+            <div class="empty-icon">📱</div>
+            <p>Select a video below or click <strong>Generate 3-Min Video</strong></p>
+          </div>
+        </div>
+
+        <div class="post-caption-box">
+          <span class="muted">Suggested TikTok Post Description (paste when uploading):</span>
+          <p id="postCaptionText">Sa bayang ito... Panoorin hanggang dulo! 😱🏘️ #sabayangito #kwentongtiktok #pinoyanimation #tagalogstory #fyp</p>
+        </div>
+
+        <div class="player-actions">
+          <a id="downloadVideoBtn" class="btn btn-primary btn-full disabled" href="#" download>⬇️ Download MP4 for TikTok</a>
+          <button id="copyCaptionBtn" class="btn btn-secondary" title="Copy post description & hashtags">📋 Copy Post Text</button>
+        </div>
+      </div>
+
+      <!-- GENERATED VIDEO LIBRARY -->
+      <div class="panel gallery-panel">
+        <div class="gallery-header">
+          <h3>📂 Rendered Videos (<code>output/</code>)</h3>
+          <button id="refreshVideosBtn" class="btn-icon" title="Refresh video list">↻</button>
+        </div>
+        <div id="videoGallery" class="video-list"></div>
+      </div>
+    </aside>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/static/dashboard.js?v=4"></script>
+</body>
+</html>

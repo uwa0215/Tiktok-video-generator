@@ -1,0 +1,1551 @@
+{
+  "slug": "story_02_taas_ng_bahay",
+  "title": "Sa Bayang Ito (Villa Alta): Taas ng Bahay Mo, Sukatan ng Yaman Mo",
+  "rule": "kung gaano ka kayaman, ganoon din kataas ang bahay mo",
+  "voice": "fil-PH-BlessicaNeural",
+  "voice_rate": "+4%",
+  "bgm_mood": "quirky",
+  "target_duration": 180.0,
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "town": {
+    "seed": 202,
+    "biome": "metro_city",
+    "house_style": "tiered_wealth",
+    "house_height_mode": "tiered_extreme",
+    "road_layout": "main_street",
+    "streetlight_color": "#ffe066",
+    "has_cars": true,
+    "has_trees": true,
+    "palette": [
+      "#fbbf24",
+      "#38bdf8",
+      "#f472b6",
+      "#34d399",
+      "#a78bfa",
+      "#fb7185"
+    ]
+  },
+  "cast": [
+    {
+      "id": "kiko",
+      "name": "Kiko",
+      "shirt_color": "#0d9488",
+      "pants_color": "#334155",
+      "skin_color": "#e0ac69",
+      "hair_color": "#18181b",
+      "hair_style": "straw_hat",
+      "glasses": false,
+      "scale": 1.0
+    },
+    {
+      "id": "don_ramon",
+      "name": "Don Ramon",
+      "shirt_color": "#d97706",
+      "pants_color": "#1e293b",
+      "skin_color": "#f1c27d",
+      "hair_color": "#475569",
+      "hair_style": "short",
+      "glasses": true,
+      "scale": 1.08
+    },
+    {
+      "id": "bea",
+      "name": "Bea",
+      "shirt_color": "#db2777",
+      "pants_color": "#3b0764",
+      "skin_color": "#f5d0a9",
+      "hair_color": "#27140d",
+      "hair_style": "ponytail",
+      "glasses": false,
+      "scale": 1.0
+    },
+    {
+      "id": "lolo_pido",
+      "name": "Lolo Pido",
+      "shirt_color": "#4f46e5",
+      "pants_color": "#1f2937",
+      "skin_color": "#c68642",
+      "hair_color": "#e5e7eb",
+      "hair_style": "cap",
+      "glasses": false,
+      "scale": 1.0
+    }
+  ],
+  "scenes": [
+    {
+      "id": "s01_metro_hook",
+      "beat": "hook",
+      "location": "main_street",
+      "duration": 8.2,
+      "mood": "day",
+      "streetlight_color": null,
+      "fog_density": 0.05,
+      "sky_anomaly": "none",
+      "narration": "Sa bayang ito ng Villa Alta, kung gaano ka kayaman, ganoon din kataas ang bahay mo! Bawat piso sa bangko mo, kusang nagpapataas sa gusali mo!",
+      "caption_override": null,
+      "camera": {
+        "shot": "wide_establishing",
+        "target": [
+          0.0,
+          5.2,
+          -3.5
+        ],
+        "target_character": null,
+        "secondary_character": null,
+        "distance": 23.0,
+        "height": 11.5,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "don_ramon",
+          "position": [
+            2.8,
+            0.0,
+            1.5
+          ],
+          "rotation_y": -35.0,
+          "expression": "laugh",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "wave",
+          "move_to": null,
+          "look_at": "bea",
+          "emote": "none",
+          "speaking": false
+        },
+        {
+          "id": "bea",
+          "position": [
+            -2.8,
+            0.0,
+            1.2
+          ],
+          "rotation_y": 40.0,
+          "expression": "happy",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "idle",
+          "move_to": null,
+          "look_at": "don_ramon",
+          "emote": "none",
+          "speaking": false
+        },
+        {
+          "id": "kiko",
+          "position": [
+            0.0,
+            0.0,
+            3.2
+          ],
+          "rotation_y": 180.0,
+          "expression": "curious",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "look_up",
+          "move_to": null,
+          "look_at": "prop",
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [
+        {
+          "type": "gold_tower",
+          "position": [
+            0.0,
+            0.0,
+            -13.0
+          ],
+          "scale": 1.1,
+          "color": null,
+          "label": "VIP 100F"
+        }
+      ],
+      "sfx": [
+        "chime",
+        "whoosh"
+      ],
+      "transition": "cut"
+    },
+    {
+      "id": "s02_plaza_contrast",
+      "beat": "hook",
+      "location": "town_plaza",
+      "duration": 8.4,
+      "mood": "day",
+      "streetlight_color": null,
+      "fog_density": 0.05,
+      "sky_anomaly": "none",
+      "narration": "Kaya sa paligid ng plasa, nagtataasan ang makikintab na tore ng mga bilyonaryo, habang ang mahihirap ay nakatira sa maliliit na kubo sa gilid.",
+      "caption_override": null,
+      "camera": {
+        "shot": "high_angle_town",
+        "target": [
+          0.0,
+          3.0,
+          -2.0
+        ],
+        "target_character": null,
+        "secondary_character": null,
+        "distance": 21.0,
+        "height": 11.0,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "kiko",
+          "position": [
+            -1.5,
+            0.0,
+            2.5
+          ],
+          "rotation_y": 180.0,
+          "expression": "neutral",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "walk_and_stop",
+          "move_to": [
+            -1.5,
+            0.0,
+            -1.5
+          ],
+          "look_at": null,
+          "emote": "none",
+          "speaking": false
+        },
+        {
+          "id": "lolo_pido",
+          "position": [
+            2.2,
+            0.0,
+            -1.0
+          ],
+          "rotation_y": -90.0,
+          "expression": "happy",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "wave",
+          "move_to": null,
+          "look_at": "kiko",
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [
+        {
+          "type": "gold_tower",
+          "position": [
+            6.5,
+            0.0,
+            -10.0
+          ],
+          "scale": 0.95,
+          "color": null,
+          "label": "BILYONARYO"
+        },
+        {
+          "type": "tiny_shack",
+          "position": [
+            -4.5,
+            0.0,
+            -2.0
+          ],
+          "scale": 1.0,
+          "color": null,
+          "label": null
+        }
+      ],
+      "sfx": [
+        "footsteps"
+      ],
+      "transition": "cross_dissolve"
+    },
+    {
+      "id": "s03_kiko_interior",
+      "beat": "normal_life",
+      "location": "house_interior",
+      "duration": 8.6,
+      "mood": "warm_indoor",
+      "streetlight_color": null,
+      "fog_density": 0.05,
+      "sky_anomaly": "none",
+      "narration": "Sa loob ng maliit ngunit malinis na bahay ni Kiko, masaya silang naghahapunan ni Lolo Pido kahit isang palapag lang ang kanilang bubong.",
+      "caption_override": null,
+      "camera": {
+        "shot": "two_shot_interaction",
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "kiko",
+        "secondary_character": "lolo_pido",
+        "distance": 8.2,
+        "height": 3.4,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "kiko",
+          "position": [
+            -1.3,
+            0.0,
+            1.0
+          ],
+          "rotation_y": 75.0,
+          "expression": "happy",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "idle",
+          "move_to": null,
+          "look_at": "lolo_pido",
+          "emote": "none",
+          "speaking": false
+        },
+        {
+          "id": "lolo_pido",
+          "position": [
+            1.4,
+            0.0,
+            1.0
+          ],
+          "rotation_y": -75.0,
+          "expression": "happy",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "idle",
+          "move_to": null,
+          "look_at": "kiko",
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "chime"
+      ],
+      "transition": "cross_dissolve"
+    },
+    {
+      "id": "s04_don_ramon_mocks",
+      "beat": "normal_life",
+      "location": "main_street",
+      "duration": 9.0,
+      "mood": "day",
+      "streetlight_color": null,
+      "fog_density": 0.06,
+      "sky_anomaly": "none",
+      "narration": "Pero tuwing dadaan sa tapat nila si Don Ramon, lagi silang hinahamak nito! 'Hoy Kiko! Baka liparin na ng hangin iyang maliit mong kubo!'",
+      "caption_override": null,
+      "camera": {
+        "shot": "two_shot_interaction",
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "don_ramon",
+        "secondary_character": "kiko",
+        "distance": 9.0,
+        "height": 3.6,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "don_ramon",
+          "position": [
+            1.6,
+            0.0,
+            1.4
+          ],
+          "rotation_y": -75.0,
+          "expression": "laugh",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "talk",
+          "move_to": null,
+          "look_at": "kiko",
+          "emote": "none",
+          "speaking": true
+        },
+        {
+          "id": "kiko",
+          "position": [
+            -1.5,
+            0.0,
+            1.4
+          ],
+          "rotation_y": 75.0,
+          "expression": "suspicious",
+          "start_expression": "neutral",
+          "reaction_at": 0.35,
+          "action": "idle",
+          "move_to": null,
+          "look_at": "don_ramon",
+          "emote": "none",
+          "speaking": false
+        },
+        {
+          "id": "bea",
+          "position": [
+            3.2,
+            0.0,
+            0.5
+          ],
+          "rotation_y": -90.0,
+          "expression": "laugh",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "wave",
+          "move_to": null,
+          "look_at": "kiko",
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [
+        {
+          "type": "tiny_shack",
+          "position": [
+            -3.8,
+            0.0,
+            -1.8
+          ],
+          "scale": 1.0,
+          "color": null,
+          "label": null
+        }
+      ],
+      "sfx": [
+        "whoosh"
+      ],
+      "transition": "cross_dissolve"
+    },
+    {
+      "id": "s05_bridge_lolo_wisdom",
+      "beat": "lore",
+      "location": "park_bridge",
+      "duration": 9.0,
+      "mood": "sunset",
+      "streetlight_color": null,
+      "fog_density": 0.12,
+      "sky_anomaly": "none",
+      "narration": "Habang naglalakad sa tulay, ngumiti lang si Lolo Pido: 'Apo, hayaan mo silang magpataasan sa ulap. Ang tunay na yaman ay nasa lalim ng pundasyon.'",
+      "caption_override": null,
+      "camera": {
+        "shot": "two_shot_interaction",
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "lolo_pido",
+        "secondary_character": "kiko",
+        "distance": 8.6,
+        "height": 3.5,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "lolo_pido",
+          "position": [
+            -1.2,
+            0.0,
+            0.8
+          ],
+          "rotation_y": 75.0,
+          "expression": "happy",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "talk",
+          "move_to": null,
+          "look_at": "kiko",
+          "emote": "none",
+          "speaking": true
+        },
+        {
+          "id": "kiko",
+          "position": [
+            1.2,
+            0.0,
+            0.8
+          ],
+          "rotation_y": -75.0,
+          "expression": "curious",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "head_turn",
+          "move_to": null,
+          "look_at": "lolo_pido",
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "chime"
+      ],
+      "transition": "cross_dissolve"
+    },
+    {
+      "id": "s06_alley_foundation_cracks",
+      "beat": "lore",
+      "location": "dark_alley",
+      "duration": 8.8,
+      "mood": "sunset",
+      "streetlight_color": null,
+      "fog_density": 0.16,
+      "sky_anomaly": "none",
+      "narration": "Isang hapon sa eskinita sa likod ng gintong tore ni Don Ramon, nakita ni Kiko ang malalaking bitak sa mahinang pundasyon ng gusali!",
+      "caption_override": null,
+      "camera": {
+        "shot": "push_in",
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "kiko",
+        "secondary_character": null,
+        "distance": 8.5,
+        "height": 3.4,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "kiko",
+          "position": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "rotation_y": 175.0,
+          "expression": "shocked",
+          "start_expression": "curious",
+          "reaction_at": 0.25,
+          "action": "inspect",
+          "move_to": null,
+          "look_at": "prop",
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [
+        {
+          "type": "warning_sign",
+          "position": [
+            0.0,
+            0.0,
+            -3.8
+          ],
+          "scale": 1.0,
+          "color": "#ef4444",
+          "label": "CRACKED!"
+        }
+      ],
+      "sfx": [
+        "riser"
+      ],
+      "transition": "cross_dissolve"
+    },
+    {
+      "id": "s07_plaza_warning_rejected",
+      "beat": "lore",
+      "location": "town_plaza",
+      "duration": 9.0,
+      "mood": "sunset",
+      "streetlight_color": null,
+      "fog_density": 0.18,
+      "sky_anomaly": "none",
+      "narration": "Agad na nagbabala si Kiko sa plasa tungkol sa panganib ng pagguho, ngunit pinagtawanan lang siya ni Don Ramon at nagdagdag pa ng sampung palapag!",
+      "caption_override": null,
+      "camera": {
+        "shot": "two_shot_interaction",
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "kiko",
+        "secondary_character": "don_ramon",
+        "distance": 9.0,
+        "height": 3.6,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "kiko",
+          "position": [
+            -1.5,
+            0.0,
+            1.2
+          ],
+          "rotation_y": 75.0,
+          "expression": "scared",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "idle",
+          "move_to": null,
+          "look_at": "don_ramon",
+          "emote": "none",
+          "speaking": false
+        },
+        {
+          "id": "don_ramon",
+          "position": [
+            1.6,
+            0.0,
+            1.2
+          ],
+          "rotation_y": -75.0,
+          "expression": "angry",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "idle",
+          "move_to": null,
+          "look_at": "kiko",
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "vine_boom"
+      ],
+      "transition": "cross_dissolve"
+    },
+    {
+      "id": "s08_storm_approaches",
+      "beat": "temptation",
+      "location": "main_street",
+      "duration": 8.6,
+      "mood": "night",
+      "streetlight_color": null,
+      "fog_density": 0.28,
+      "sky_anomaly": "none",
+      "narration": "Pagsapit ng gabi, dumilim ang buong kalangitan at humihip ang nakakabinging hangin. Isang dambuhalang bagyo ang tumama sa Villa Alta!",
+      "caption_override": null,
+      "camera": {
+        "shot": "low_angle_sky",
+        "target": [
+          0.0,
+          3.0,
+          -4.0
+        ],
+        "target_character": null,
+        "secondary_character": null,
+        "distance": 14.0,
+        "height": 2.5,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "bea",
+          "position": [
+            -2.5,
+            0.0,
+            2.0
+          ],
+          "rotation_y": 180.0,
+          "expression": "scared",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "run",
+          "move_to": [
+            -4.2,
+            0.0,
+            -4.5
+          ],
+          "look_at": null,
+          "emote": "none",
+          "speaking": false
+        },
+        {
+          "id": "lolo_pido",
+          "position": [
+            2.0,
+            0.0,
+            1.5
+          ],
+          "rotation_y": 180.0,
+          "expression": "scared",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "walk",
+          "move_to": [
+            2.0,
+            0.0,
+            -2.5
+          ],
+          "look_at": null,
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [
+        {
+          "type": "warning_sign",
+          "position": [
+            3.5,
+            0.0,
+            -1.5
+          ],
+          "scale": 1.0,
+          "color": "#ef4444",
+          "label": "BAGYO!"
+        }
+      ],
+      "sfx": [
+        "thunder",
+        "whoosh"
+      ],
+      "transition": "cross_dissolve"
+    },
+    {
+      "id": "s09_rooftop_arrogance",
+      "beat": "temptation",
+      "location": "rooftop",
+      "duration": 8.6,
+      "mood": "storm",
+      "streetlight_color": null,
+      "fog_density": 0.32,
+      "sky_anomaly": "storm_flash",
+      "narration": "Sa tuktok ng kanyang mataas na bubong, nagtatawa pa si Don Ramon—hanggang sa biglang yumanig nang malakas ang kinatatayuan niya!",
+      "caption_override": null,
+      "camera": {
+        "shot": "orbit",
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "don_ramon",
+        "secondary_character": null,
+        "distance": 9.2,
+        "height": 3.4,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "don_ramon",
+          "position": [
+            0.0,
+            0.0,
+            0.6
+          ],
+          "rotation_y": 0.0,
+          "expression": "panic",
+          "start_expression": "laugh",
+          "reaction_at": 0.35,
+          "action": "startle_jump",
+          "move_to": null,
+          "look_at": "camera",
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "thunder",
+        "vine_boom"
+      ],
+      "transition": "cross_dissolve"
+    },
+    {
+      "id": "s10_home_trapdoor",
+      "beat": "temptation",
+      "location": "house_interior",
+      "duration": 8.8,
+      "mood": "warm_indoor",
+      "streetlight_color": null,
+      "fog_density": 0.08,
+      "sky_anomaly": "none",
+      "narration": "Samantala sa loob ng bahay ni Kiko, iniangat niya ang alpombra sa sahig at binuksan ang isang lihim na bakal na pinto pababa sa malalim na bato!",
+      "caption_override": null,
+      "camera": {
+        "shot": "push_in",
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "kiko",
+        "secondary_character": null,
+        "distance": 7.8,
+        "height": 3.2,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "kiko",
+          "position": [
+            -0.9,
+            0.0,
+            1.0
+          ],
+          "rotation_y": 55.0,
+          "expression": "curious",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "inspect",
+          "move_to": null,
+          "look_at": "lolo_pido",
+          "emote": "none",
+          "speaking": false
+        },
+        {
+          "id": "lolo_pido",
+          "position": [
+            1.3,
+            0.0,
+            1.0
+          ],
+          "rotation_y": -65.0,
+          "expression": "happy",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "wave",
+          "move_to": null,
+          "look_at": "kiko",
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [
+        {
+          "type": "glowing_key",
+          "position": [
+            0.0,
+            0.3,
+            0.5
+          ],
+          "scale": 0.85,
+          "color": null,
+          "label": null
+        }
+      ],
+      "sfx": [
+        "clock_toll",
+        "riser"
+      ],
+      "transition": "cross_dissolve"
+    },
+    {
+      "id": "s11_bea_knocks_door",
+      "beat": "temptation",
+      "location": "house_interior",
+      "duration": 8.8,
+      "mood": "warm_indoor",
+      "streetlight_color": null,
+      "fog_density": 0.1,
+      "sky_anomaly": "none",
+      "narration": "Biglang kumatok nang malakas si Bea sa pinto ni Kiko, nanginginig at humihingi ng saklolo! 'Kiko, tulungan mo kami, guguho na ang tore ni Don Ramon!'",
+      "caption_override": null,
+      "camera": {
+        "shot": "two_shot_interaction",
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "bea",
+        "secondary_character": "kiko",
+        "distance": 8.2,
+        "height": 3.4,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "bea",
+          "position": [
+            -2.2,
+            0.0,
+            1.0
+          ],
+          "rotation_y": 80.0,
+          "expression": "panic",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "knock_door",
+          "move_to": null,
+          "look_at": "kiko",
+          "emote": "none",
+          "speaking": true
+        },
+        {
+          "id": "kiko",
+          "position": [
+            1.2,
+            0.0,
+            1.0
+          ],
+          "rotation_y": -80.0,
+          "expression": "shocked",
+          "start_expression": "neutral",
+          "reaction_at": 0.22,
+          "action": "startle_jump",
+          "move_to": null,
+          "look_at": "bea",
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "heartbeat",
+        "thunder"
+      ],
+      "transition": "cut"
+    },
+    {
+      "id": "s12_towers_sway_storm",
+      "beat": "escalation",
+      "location": "main_street",
+      "duration": 9.0,
+      "mood": "storm",
+      "streetlight_color": null,
+      "fog_density": 0.42,
+      "sky_anomaly": "storm_flash",
+      "narration": "Sa labas, humagupit ang matinding kidlat at hangin! Ang nagtataasang mansyon sa kalsada ay umuuga nang parang papel sa gitna ng unos!",
+      "caption_override": null,
+      "camera": {
+        "shot": "dramatic_tilt_up",
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "don_ramon",
+        "secondary_character": null,
+        "distance": 11.0,
+        "height": 3.0,
+        "shake": 0.42
+      },
+      "characters": [
+        {
+          "id": "don_ramon",
+          "position": [
+            1.5,
+            0.0,
+            1.5
+          ],
+          "rotation_y": 160.0,
+          "expression": "panic",
+          "start_expression": "shocked",
+          "reaction_at": 0.2,
+          "action": "startle_jump",
+          "move_to": null,
+          "look_at": "prop",
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [
+        {
+          "type": "gold_tower",
+          "position": [
+            0.0,
+            0.0,
+            -11.0
+          ],
+          "scale": 1.15,
+          "color": null,
+          "label": "DANGER!"
+        }
+      ],
+      "sfx": [
+        "thunder",
+        "vine_boom"
+      ],
+      "transition": "flash"
+    },
+    {
+      "id": "s13_don_ramon_runs_alley",
+      "beat": "escalation",
+      "location": "dark_alley",
+      "duration": 8.8,
+      "mood": "storm",
+      "streetlight_color": null,
+      "fog_density": 0.44,
+      "sky_anomaly": "storm_flash",
+      "narration": "Tumatakbong lumikas si Don Ramon sa basang eskinita habang bumabagsak ang mga pader ng mayayaman! Wala ni isang mansyon ang ligtas na matuluyan!",
+      "caption_override": null,
+      "camera": {
+        "shot": "dolly_track",
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "don_ramon",
+        "secondary_character": null,
+        "distance": 8.6,
+        "height": 3.4,
+        "shake": 0.35
+      },
+      "characters": [
+        {
+          "id": "don_ramon",
+          "position": [
+            0.0,
+            0.0,
+            3.0
+          ],
+          "rotation_y": 180.0,
+          "expression": "panic",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "run",
+          "move_to": [
+            0.0,
+            0.0,
+            -3.2
+          ],
+          "look_at": null,
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "footsteps",
+        "thunder"
+      ],
+      "transition": "cross_dissolve"
+    },
+    {
+      "id": "s14_kiko_rescues_rival",
+      "beat": "escalation",
+      "location": "main_street",
+      "duration": 8.8,
+      "mood": "storm",
+      "streetlight_color": null,
+      "fog_density": 0.4,
+      "sky_anomaly": "storm_flash",
+      "narration": "Kahit minaliit siya nito noon, lumabas si Kiko sa ulan at inalalayan si Don Ramon papasok sa kanyang munting tahanan!",
+      "caption_override": null,
+      "camera": {
+        "shot": "two_shot_interaction",
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "kiko",
+        "secondary_character": "don_ramon",
+        "distance": 8.6,
+        "height": 3.4,
+        "shake": 0.25
+      },
+      "characters": [
+        {
+          "id": "kiko",
+          "position": [
+            -1.2,
+            0.0,
+            1.2
+          ],
+          "rotation_y": 75.0,
+          "expression": "angry",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "idle",
+          "move_to": null,
+          "look_at": "don_ramon",
+          "emote": "none",
+          "speaking": false
+        },
+        {
+          "id": "don_ramon",
+          "position": [
+            1.5,
+            0.0,
+            1.2
+          ],
+          "rotation_y": -75.0,
+          "expression": "panic",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "step_back",
+          "move_to": null,
+          "look_at": "kiko",
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [
+        {
+          "type": "tiny_shack",
+          "position": [
+            -3.6,
+            0.0,
+            -1.8
+          ],
+          "scale": 1.05,
+          "color": null,
+          "label": null
+        }
+      ],
+      "sfx": [
+        "heartbeat",
+        "whoosh"
+      ],
+      "transition": "cross_dissolve"
+    },
+    {
+      "id": "s15_descending_stairs",
+      "beat": "chase",
+      "location": "house_interior",
+      "duration": 8.8,
+      "mood": "warm_indoor",
+      "streetlight_color": null,
+      "fog_density": 0.1,
+      "sky_anomaly": "none",
+      "narration": "Pagpasok sa kubo, pinababa sila ni Kiko sa tagong hagdanan sa ilalim ng sahig kung saan payapa at hindi naririnig ang bagyo!",
+      "caption_override": null,
+      "camera": {
+        "shot": "orbit",
+        "target": [
+          0.0,
+          2.0,
+          0.0
+        ],
+        "target_character": null,
+        "secondary_character": null,
+        "distance": 9.0,
+        "height": 3.6,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "don_ramon",
+          "position": [
+            1.4,
+            0.0,
+            1.0
+          ],
+          "rotation_y": -70.0,
+          "expression": "shocked",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "head_turn",
+          "move_to": null,
+          "look_at": "kiko",
+          "emote": "none",
+          "speaking": false
+        },
+        {
+          "id": "bea",
+          "position": [
+            -1.6,
+            0.0,
+            1.2
+          ],
+          "rotation_y": 60.0,
+          "expression": "curious",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "peek",
+          "move_to": null,
+          "look_at": "kiko",
+          "emote": "none",
+          "speaking": false
+        },
+        {
+          "id": "kiko",
+          "position": [
+            0.0,
+            0.0,
+            -0.8
+          ],
+          "rotation_y": 0.0,
+          "expression": "happy",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "wave",
+          "move_to": null,
+          "look_at": "don_ramon",
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "footsteps"
+      ],
+      "transition": "cross_dissolve"
+    },
+    {
+      "id": "s16_golden_vault_reveal",
+      "beat": "chase",
+      "location": "underground_vault",
+      "duration": 9.4,
+      "mood": "night",
+      "streetlight_color": null,
+      "fog_density": 0.14,
+      "sky_anomaly": "none",
+      "narration": "Nang marating nila ang ilalim ng lupa, nalaglag ang panga ni Don Ramon! Isang dambuhalang bulwagang puno ng ginto at sinaunang haligi ang tumambad sa kanila!",
+      "caption_override": null,
+      "camera": {
+        "shot": "closeup_reaction",
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "don_ramon",
+        "secondary_character": null,
+        "distance": 5.5,
+        "height": 2.7,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "don_ramon",
+          "position": [
+            0.0,
+            0.0,
+            0.6
+          ],
+          "rotation_y": 0.0,
+          "expression": "shocked",
+          "start_expression": "neutral",
+          "reaction_at": 0.18,
+          "action": "startle_jump",
+          "move_to": null,
+          "look_at": "camera",
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [
+        {
+          "type": "treasure_chest",
+          "position": [
+            0.0,
+            0.0,
+            -2.5
+          ],
+          "scale": 1.2,
+          "color": null,
+          "label": null
+        }
+      ],
+      "sfx": [
+        "vine_boom",
+        "chime"
+      ],
+      "transition": "cross_dissolve"
+    },
+    {
+      "id": "s17_vault_explanation",
+      "beat": "chase",
+      "location": "underground_vault",
+      "duration": 9.4,
+      "mood": "night",
+      "streetlight_color": null,
+      "fog_density": 0.12,
+      "sky_anomaly": "none",
+      "narration": "Paliwanag ni Lolo Pido sa loob ng gintong silid: 'Kami ang tunay na nagtatag ng Villa Alta. Sa ilalim kami nagtayo para magsilbing matibay na silungan ng bayan!'",
+      "caption_override": null,
+      "camera": {
+        "shot": "two_shot_interaction",
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "lolo_pido",
+        "secondary_character": "don_ramon",
+        "distance": 8.6,
+        "height": 3.5,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "lolo_pido",
+          "position": [
+            -1.4,
+            0.0,
+            1.2
+          ],
+          "rotation_y": 75.0,
+          "expression": "happy",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "talk",
+          "move_to": null,
+          "look_at": "don_ramon",
+          "emote": "none",
+          "speaking": true
+        },
+        {
+          "id": "don_ramon",
+          "position": [
+            1.5,
+            0.0,
+            1.2
+          ],
+          "rotation_y": -75.0,
+          "expression": "scared",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "cover_mouth",
+          "move_to": null,
+          "look_at": "lolo_pido",
+          "emote": "none",
+          "speaking": false
+        },
+        {
+          "id": "kiko",
+          "position": [
+            -2.8,
+            0.0,
+            1.8
+          ],
+          "rotation_y": 55.0,
+          "expression": "happy",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "idle",
+          "move_to": null,
+          "look_at": "don_ramon",
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [
+        {
+          "type": "treasure_chest",
+          "position": [
+            0.0,
+            0.0,
+            -3.2
+          ],
+          "scale": 1.15,
+          "color": null,
+          "label": null
+        }
+      ],
+      "sfx": [
+        "chime"
+      ],
+      "transition": "cut"
+    },
+    {
+      "id": "s18_plaza_sunrise",
+      "beat": "climax",
+      "location": "town_plaza",
+      "duration": 9.0,
+      "mood": "sunset",
+      "streetlight_color": null,
+      "fog_density": 0.1,
+      "sky_anomaly": "none",
+      "narration": "Kinabukasan sa plasa, sumikat ang maaliwalas na araw. Gumuho ang mga palalong tore, ngunit ligtas ang lahat ng taong kinupkop ni Kiko!",
+      "caption_override": null,
+      "camera": {
+        "shot": "wide_establishing",
+        "target": [
+          0.0,
+          2.8,
+          -2.0
+        ],
+        "target_character": null,
+        "secondary_character": null,
+        "distance": 19.5,
+        "height": 9.2,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "kiko",
+          "position": [
+            -1.0,
+            0.0,
+            2.0
+          ],
+          "rotation_y": 40.0,
+          "expression": "happy",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "wave",
+          "move_to": null,
+          "look_at": "bea",
+          "emote": "none",
+          "speaking": false
+        },
+        {
+          "id": "bea",
+          "position": [
+            1.2,
+            0.0,
+            2.0
+          ],
+          "rotation_y": -40.0,
+          "expression": "happy",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "wave",
+          "move_to": null,
+          "look_at": "kiko",
+          "emote": "none",
+          "speaking": false
+        },
+        {
+          "id": "don_ramon",
+          "position": [
+            3.2,
+            0.0,
+            0.8
+          ],
+          "rotation_y": -90.0,
+          "expression": "scared",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "idle",
+          "move_to": null,
+          "look_at": "kiko",
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "whoosh",
+        "chime"
+      ],
+      "transition": "fade"
+    },
+    {
+      "id": "s19_don_ramon_kneels",
+      "beat": "climax",
+      "location": "town_plaza",
+      "duration": 9.0,
+      "mood": "sunset",
+      "streetlight_color": null,
+      "fog_density": 0.08,
+      "sky_anomaly": "none",
+      "narration": "Sa harap ng buong bayan, lumuhod si Don Ramon at humingi ng tawad kay Kiko. Natutunan niyang hindi nasusukat sa yabang ang tunay na halaga ng tao.",
+      "caption_override": null,
+      "camera": {
+        "shot": "two_shot_interaction",
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "kiko",
+        "secondary_character": "don_ramon",
+        "distance": 8.4,
+        "height": 3.4,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "don_ramon",
+          "position": [
+            1.4,
+            0.0,
+            1.2
+          ],
+          "rotation_y": -75.0,
+          "expression": "whisper",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "kneel",
+          "move_to": null,
+          "look_at": "kiko",
+          "emote": "none",
+          "speaking": false
+        },
+        {
+          "id": "kiko",
+          "position": [
+            -1.3,
+            0.0,
+            1.2
+          ],
+          "rotation_y": 75.0,
+          "expression": "happy",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "wave",
+          "move_to": null,
+          "look_at": "don_ramon",
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "chime"
+      ],
+      "transition": "cut"
+    },
+    {
+      "id": "s20_outro_hook",
+      "beat": "outro",
+      "location": "park_bridge",
+      "duration": 9.5,
+      "mood": "sunset",
+      "streetlight_color": null,
+      "fog_density": 0.08,
+      "sky_anomaly": "none",
+      "narration": "Hindi lahat ng mataas ay matatag, at hindi lahat ng simple ay mahirap! Kung ikaw ang papipiliin, tore sa ulap o palasyo sa ilalim? I-comment mo sa baba!",
+      "caption_override": null,
+      "camera": {
+        "shot": "closeup_reaction",
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "kiko",
+        "secondary_character": null,
+        "distance": 5.5,
+        "height": 2.7,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "kiko",
+          "position": [
+            0.0,
+            0.0,
+            0.5
+          ],
+          "rotation_y": 0.0,
+          "expression": "laugh",
+          "start_expression": "happy",
+          "reaction_at": 0.25,
+          "action": "celebrate",
+          "move_to": null,
+          "look_at": "camera",
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [
+        {
+          "type": "spotlight",
+          "position": [
+            0.0,
+            0.0,
+            0.5
+          ],
+          "scale": 1.2,
+          "color": "#facc15",
+          "label": null
+        }
+      ],
+      "sfx": [
+        "vine_boom",
+        "chime"
+      ],
+      "transition": "fade"
+    }
+  ]
+}

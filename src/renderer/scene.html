@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="tl">
+<head>
+  <meta charset="UTF-8" />
+  <title>Block-Town 3D Story Renderer</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    html, body {
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      background: #09090b;
+    }
+    canvas {
+      display: block;
+      width: 1080px;
+      height: 1920px;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gl"></canvas>
+
+  <script src="vendor/three.min.js"></script>
+  <script src="block_character.js"></script>
+  <script src="block_town.js"></script>
+  <script src="camera_rig.js"></script>
+  <script>
+    const canvas = document.getElementById("gl");
+
+    let renderW = 1080;
+    let renderH = 1920;
+
+    const renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: true,
+      preserveDrawingBuffer: true,
+      powerPreference: "high-performance",
+    });
+    renderer.setSize(renderW, renderH, false);
+    renderer.setPixelRatio(1);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputEncoding = THREE.sRGBEncoding;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+
+    // 2D compositing canvas + previous-scene snapshot canvas for true multi-scene transitions!
+    const compCanvas = document.createElement("canvas");
+    compCanvas.width = renderW;
+    compCanvas.height = renderH;
+    const compCtx = compCanvas.getContext("2d", { alpha: false });
+
+    const currBufCanvas = document.createElement("canvas");
+    currBufCanvas.width = renderW;
+    currBufCanvas.height = renderH;
+    const currBufCtx = currBufCanvas.getContext("2d", { alpha: false });
+
+    const prevSceneCanvas = document.createElement("canvas");
+    prevSceneCanvas.width = renderW;
+    prevSceneCanvas.height = renderH;
+    const prevSceneCtx = prevSceneCanvas.getContext("2d", { alpha: false });
+    let hasPrevSnapshot = false;
+
+    const vigCanvas = document.createElement("canvas");
+    vigCanvas.width = renderW;
+    vigCanvas.height = renderH;
+    function bakeVignette(w, h) {
+      vigCanvas.width = w;
+      vigCanvas.height = h;
+      const vctx = vigCanvas.getContext("2d");
+      vctx.clearRect(0, 0, w, h);
+      const grad = vctx.createRadialGradient(
+        w * 0.5, h * 0.45, Math.min(w, h) * 0.42,
+        w * 0.5, h * 0.5, Math.max(w, h) * 0.65
+      );
+      grad.addColorStop(0, "rgba(0,0,0,0)");
+      grad.addColorStop(1, "rgba(0,0,0,0.42)");
+      vctx.fillStyle = grad;
+      vctx.fillRect(0, 0, w, h);
+    }
+    bakeVignette(renderW, renderH);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(48, renderW / renderH, 0.1, 220);
+
+    let storyData = null;
+    let town = null;
+    let charactersMap = {};
+    let currentScene = null;
+    let currentSceneIndex = 0;
+    let globalTimeOffset = 0;
+
+    function easeInOutCubic(x) {
+      return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+    }
+
+    window.loadStory = function (story) {
+      storyData = story;
+      renderW = story.width || 1080;
+      renderH = story.height || 1920;
+      renderer.setSize(renderW, renderH, false);
+      compCanvas.width = currBufCanvas.width = prevSceneCanvas.width = renderW;
+      compCanvas.height = currBufCanvas.height = prevSceneCanvas.height = renderH;
+      camera.aspect = renderW / renderH;
+      camera.updateProjectionMatrix();
+      bakeVignette(renderW, renderH);
+
+      town = window.createBlockTown(scene, story.town || {});
+
+      charactersMap = {};
+      for (const c of story.cast || []) {
+        const ch = window.createBlockCharacter(c);
+        ch.root.visible = false;
+        scene.add(ch.root);
+        charactersMap[c.id] = ch;
+      }
+      return true;
+    };
+
+    function renderRawSceneAt(scObj, worldT, localT, dur, outCtx) {
+      for (const id of Object.keys(charactersMap)) {
+        charactersMap[id].root.visible = false;
+      }
+      for (const st of scObj.characters || []) {
+        if (charactersMap[st.id]) {
+          charactersMap[st.id].root.visible = true;
+        }
+      }
+
+      town.setLocation(scObj.location || "main_street");
+      town.setProps(scObj.props || []);
+      const indoor = town.isIndoor();
+      const progress = Math.max(0, Math.min(1, localT / Math.max(0.1, dur)));
+
+      window.updateCamera(camera, scObj.camera || {}, charactersMap, localT, progress, indoor);
+
+      const sceneContext = {
+        charactersMap,
+        cameraPos: camera.position.clone(),
+        primaryPropPos: town.getPrimaryPropPosition(),
+      };
+
+      const activePositions = [];
+      for (const st of scObj.characters || []) {
+        const ch = charactersMap[st.id];
+        if (ch) {
+          ch.updateAnimation(localT, progress, st, sceneContext);
+          activePositions.push(ch.root.position.clone());
+        }
+      }
+
+      town.applyMood(
+        scObj.mood,
+        scObj.fog_density || 0,
+        scObj.sky_anomaly || "none",
+        scObj.streetlight_color || null,
+        worldT,
+        scObj.location || "main_street"
+      );
+      town.updateEnvironment(worldT, localT, activePositions);
+
+      window.updateCamera(camera, scObj.camera || {}, charactersMap, localT, progress, indoor);
+      renderer.render(scene, camera);
+
+      outCtx.drawImage(canvas, 0, 0);
+      outCtx.drawImage(vigCanvas, 0, 0);
+    }
+
+    window.loadScene = function (sceneIndex, timeOffsetSec, prevSceneDur) {
+      currentSceneIndex = sceneIndex;
+      currentScene = storyData.scenes[sceneIndex];
+      globalTimeOffset = timeOffsetSec || 0;
+      hasPrevSnapshot = false;
+
+      // Capture exact end-frame of previous scene for seamless cinema transitions!
+      const tr = currentScene.transition || "cross_dissolve";
+      if (sceneIndex > 0 && tr !== "cut" && tr !== "fade" && tr !== "flash") {
+        const prevSc = storyData.scenes[sceneIndex - 1];
+        const pDur = prevSceneDur || prevSc.duration || 8.0;
+        renderRawSceneAt(prevSc, Math.max(0, globalTimeOffset - 0.03), pDur, pDur, prevSceneCtx);
+        hasPrevSnapshot = true;
+      }
+
+      // Now activate current scene
+      town.setLocation(currentScene.location || "main_street");
+      for (const id of Object.keys(charactersMap)) {
+        charactersMap[id].root.visible = false;
+      }
+      for (const st of currentScene.characters || []) {
+        if (charactersMap[st.id]) {
+          charactersMap[st.id].root.visible = true;
+          const p = st.position || [0, 0, 0];
+          charactersMap[st.id].root.position.set(p[0], p[1], p[2]);
+        }
+      }
+      town.setProps(currentScene.props || []);
+      return true;
+    };
+
+    window.renderFrame = function (localTimeSec, durationSec) {
+      const dur = durationSec || currentScene.duration || 8.0;
+      const worldT = globalTimeOffset + localTimeSec;
+
+      renderRawSceneAt(currentScene, worldT, localTimeSec, dur, currBufCtx);
+
+      const tr = currentScene.transition || "cross_dissolve";
+      const trDur = tr === "fade" ? 0.52 : tr === "flash" ? 0.24 : 0.38;
+
+      if (localTimeSec < trDur && currentSceneIndex > 0 && tr !== "cut") {
+        const rawP = Math.max(0, Math.min(1, localTimeSec / trDur));
+        const p = easeInOutCubic(rawP);
+
+        if ((tr === "cross_dissolve" || tr === "wipe_diagonal" || tr === "iris_open") && hasPrevSnapshot) {
+          // Clean, filmic cross-dissolve (avoids cheesy cartoon wipes)
+          compCtx.globalAlpha = 1.0;
+          compCtx.drawImage(prevSceneCanvas, 0, 0);
+          compCtx.globalAlpha = p;
+          compCtx.drawImage(currBufCanvas, 0, 0);
+          compCtx.globalAlpha = 1.0;
+        } else if (tr === "whip_pan" && hasPrevSnapshot) {
+          // Subtle, fast cinema pan-dissolve
+          const shift = (1 - p) * 140;
+          compCtx.globalAlpha = 1.0;
+          compCtx.drawImage(prevSceneCanvas, -(p * 140), 0);
+          compCtx.globalAlpha = p;
+          compCtx.drawImage(currBufCanvas, shift, 0);
+          compCtx.globalAlpha = 1.0;
+        } else if (tr === "zoom_through" && hasPrevSnapshot) {
+          const prevScale = 1.0 + p * 0.16;
+          const currScale = 0.94 + p * 0.06;
+          compCtx.save();
+          compCtx.translate(renderW / 2, renderH / 2);
+          compCtx.scale(prevScale, prevScale);
+          compCtx.drawImage(prevSceneCanvas, -renderW / 2, -renderH / 2);
+          compCtx.restore();
+
+          compCtx.save();
+          compCtx.globalAlpha = p;
+          compCtx.translate(renderW / 2, renderH / 2);
+          compCtx.scale(currScale, currScale);
+          compCtx.drawImage(currBufCanvas, -renderW / 2, -renderH / 2);
+          compCtx.restore();
+        } else if (tr === "flash") {
+          compCtx.drawImage(currBufCanvas, 0, 0);
+          compCtx.save();
+          compCtx.globalAlpha = (1 - rawP) * 0.65;
+          compCtx.fillStyle = "#ffffff";
+          compCtx.fillRect(0, 0, renderW, renderH);
+          compCtx.restore();
+        } else if (tr === "fade") {
+          compCtx.drawImage(currBufCanvas, 0, 0);
+          compCtx.save();
+          compCtx.globalAlpha = 1 - p;
+          compCtx.fillStyle = "#000000";
+          compCtx.fillRect(0, 0, renderW, renderH);
+          compCtx.restore();
+        } else {
+          compCtx.drawImage(currBufCanvas, 0, 0);
+        }
+      } else {
+        compCtx.drawImage(currBufCanvas, 0, 0);
+      }
+      return true;
+    };
+
+    function canvasToJpegBlob(quality) {
+      return new Promise((resolve) => {
+        compCanvas.toBlob(resolve, "image/jpeg", quality);
+      });
+    }
+
+    window.renderSceneToServer = async function (sceneIndex, timeOffsetSec, durationSec, fps, postUrl, prevSceneDur) {
+      window.loadScene(sceneIndex, timeOffsetSec, prevSceneDur);
+      const totalFrames = Math.max(1, Math.round(durationSec * fps));
+      const BATCH_SIZE = 15;
+      let batch = [];
+
+      for (let i = 0; i < totalFrames; i++) {
+        window.renderFrame(i / fps, durationSec);
+        const blob = await canvasToJpegBlob(0.88);
+        batch.push(blob);
+
+        if (batch.length >= BATCH_SIZE || i === totalFrames - 1) {
+          const payload = new Blob(batch, { type: "application/octet-stream" });
+          const count = batch.length;
+          batch = [];
+          const sep = postUrl.includes("?") ? "&" : "?";
+          const resp = await fetch(`${postUrl}${sep}frames=${count}`, {
+            method: "POST",
+            body: payload,
+          });
+          if (!resp.ok) {
+            throw new Error(`Frame stream POST failed with status ${resp.status}`);
+          }
+        }
+      }
+      return totalFrames;
+    };
+  </script>
+</body>
+</html>

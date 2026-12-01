@@ -1,0 +1,20 @@
+# Virtual environment & Python cache
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Generated large video renders & temporary build folders
+output/*.mp4
+output/*.wav
+output/*.mp3
+output/*.ass
+output/_tmp_*/
+output/_preview*/
+
+# OS / Editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

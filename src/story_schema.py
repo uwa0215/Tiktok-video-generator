@@ -1,0 +1,261 @@
+"""Storyboard schema and validation for Tagalog 3D Story Videos."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Literal, Optional
+
+from pydantic import BaseModel, Field, field_validator
+
+
+MoodType = Literal["day", "sunset", "night", "eerie", "storm", "red_alert", "warm_indoor"]
+LocationType = Literal[
+    "main_street",
+    "town_plaza",
+    "house_interior",
+    "dark_alley",
+    "rooftop",
+    "control_room",
+    "underground_vault",
+    "park_bridge",
+]
+TransitionType = Literal[
+    "cut",
+    "cross_dissolve",
+    "whip_pan",
+    "zoom_through",
+    "wipe_diagonal",
+    "iris_open",
+    "flash",
+    "fade",
+]
+ExpressionType = Literal[
+    "neutral",
+    "happy",
+    "laugh",
+    "curious",
+    "talking",
+    "shocked",
+    "scared",
+    "panic",
+    "suspicious",
+    "angry",
+    "whisper",
+]
+ActionType = Literal[
+    "idle",
+    "walk",
+    "walk_and_stop",
+    "talking_walk",
+    "run",
+    "talk",
+    "warn",
+    "startle_jump",
+    "step_back",
+    "peek",
+    "crouch_hide",
+    "sit",
+    "kneel",
+    "knock_door",
+    "inspect",
+    "celebrate",
+    "look_up",
+    "point_up",
+    "cover_mouth",
+    "wave",
+    "shiver",
+    "freeze",
+    "head_turn",
+]
+EmoteType = Literal[
+    "none", "shock", "question", "sweat", "chat", "silence", "angry", "heart"
+]
+ShotType = Literal[
+    "wide_establishing",
+    "push_in",
+    "pull_out",
+    "orbit",
+    "over_shoulder",
+    "closeup_reaction",
+    "low_angle_sky",
+    "high_angle_town",
+    "dolly_track",
+    "dramatic_tilt_up",
+    "two_shot_interaction",
+]
+SfxType = Literal[
+    "whoosh",
+    "vine_boom",
+    "heartbeat",
+    "siren_beep",
+    "gasp_sting",
+    "thunder",
+    "chime",
+    "riser",
+    "clock_toll",
+    "footsteps",
+]
+SkyAnomalyType = Literal[
+    "none", "giant_eye", "red_moon", "purple_rift", "falling_stars", "storm_flash"
+]
+PropType = Literal[
+    "clock_tower",
+    "sky_eye",
+    "sky_rift",
+    "red_signal_beam",
+    "gold_tower",
+    "tiny_shack",
+    "warning_sign",
+    "glowing_shadow",
+    "speech_bubble_x",
+    "street_car",
+    "spotlight",
+    "glowing_key",
+    "telescope",
+    "treasure_chest",
+]
+
+
+class TownConfig(BaseModel):
+    seed: int = Field(default=42, ge=0)
+    biome: Literal[
+        "auto",
+        "mountain_valley",
+        "coastal_bay",
+        "metro_city",
+        "heritage_pueblo",
+        "forest_barrio",
+    ] = "auto"
+    house_style: Literal[
+        "colorful_suburb", "tiered_wealth", "dense_street", "quiet_barrio"
+    ] = "colorful_suburb"
+    house_height_mode: Literal["uniform", "varied", "tiered_extreme"] = "varied"
+    road_layout: Literal["main_street", "crossroads", "plaza"] = "main_street"
+    streetlight_color: str = "#ffd98a"
+    has_cars: bool = True
+    has_trees: bool = True
+    palette: list[str] = Field(
+        default_factory=lambda: [
+            "#e76f51",
+            "#2a9d8f",
+            "#e9c46a",
+            "#f4a261",
+            "#457b9d",
+            "#8d99ae",
+            "#6d597a",
+            "#52b788",
+        ]
+    )
+
+
+class CharacterConfig(BaseModel):
+    id: str
+    name: str
+    shirt_color: str = "#3a86ff"
+    pants_color: str = "#2b2d42"
+    skin_color: str = "#f1c27d"
+    hair_color: str = "#1d1d1f"
+    hair_style: Literal[
+        "short", "spiky", "long", "cap", "bun", "ponytail", "curly", "straw_hat", "none"
+    ] = "short"
+    glasses: bool = False
+    scale: float = Field(default=1.0, ge=0.5, le=2.0)
+
+
+class SceneCharacterState(BaseModel):
+    id: str
+    position: tuple[float, float, float] = (0.0, 0.0, 0.0)
+    rotation_y: float = 0.0
+    expression: ExpressionType = "neutral"
+    start_expression: Optional[ExpressionType] = None
+    reaction_at: float = Field(default=0.28, ge=0.0, le=0.95)
+    action: ActionType = "idle"
+    move_to: Optional[tuple[float, float, float]] = None
+    look_at: Optional[str] = None
+    emote: EmoteType = "none"
+    speaking: bool = False
+
+
+class SceneProp(BaseModel):
+    type: PropType
+    position: tuple[float, float, float] = (0.0, 0.0, 0.0)
+    scale: float = Field(default=1.0, ge=0.2, le=5.0)
+    color: Optional[str] = None
+    label: Optional[str] = None
+
+
+class CameraConfig(BaseModel):
+    shot: ShotType = "wide_establishing"
+    target: tuple[float, float, float] = (0.0, 2.2, 0.0)
+    target_character: Optional[str] = None
+    secondary_character: Optional[str] = None
+    distance: float = Field(default=16.0, ge=3.0, le=60.0)
+    height: float = Field(default=7.0, ge=0.8, le=45.0)
+    shake: float = Field(default=0.0, ge=0.0, le=1.0)
+
+
+class SceneConfig(BaseModel):
+    id: str
+    beat: Literal[
+        "hook",
+        "normal_life",
+        "lore",
+        "temptation",
+        "escalation",
+        "chase",
+        "climax",
+        "outro",
+    ] = "normal_life"
+    location: LocationType = "main_street"
+    duration: float = Field(default=8.0, ge=1.5, le=35.0)
+    mood: MoodType = "day"
+    streetlight_color: Optional[str] = None
+    fog_density: float = Field(default=0.0, ge=0.0, le=1.0)
+    sky_anomaly: SkyAnomalyType = "none"
+    narration: str = Field(..., min_length=3)
+    caption_override: Optional[str] = None
+    camera: CameraConfig = Field(default_factory=CameraConfig)
+    characters: list[SceneCharacterState] = Field(default_factory=list)
+    props: list[SceneProp] = Field(default_factory=list)
+    sfx: list[SfxType] = Field(default_factory=list)
+    transition: TransitionType = "cross_dissolve"
+
+
+class StoryConfig(BaseModel):
+    slug: str = Field(..., min_length=2)
+    title: str
+    rule: str
+    voice: str = "fil-PH-AngeloNeural"
+    voice_rate: str = "+4%"
+    bgm_mood: Literal["mysterious", "tense", "quirky", "eerie"] = "mysterious"
+    target_duration: float = Field(default=180.0, ge=0.0, le=600.0)
+    fps: int = Field(default=30, ge=24, le=60)
+    width: int = 1080
+    height: int = 1920
+    town: TownConfig = Field(default_factory=TownConfig)
+    cast: list[CharacterConfig] = Field(..., min_length=1)
+    scenes: list[SceneConfig] = Field(..., min_length=3)
+
+    @field_validator("slug")
+    @classmethod
+    def validate_slug(cls, v: str) -> str:
+        cleaned = "".join(c if (c.isalnum() or c in "_-") else "_" for c in v.strip().lower())
+        return cleaned.strip("_") or "tagalog_story"
+
+
+def load_story(path: str | Path) -> StoryConfig:
+    """Load and validate a storyboard JSON file."""
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    return StoryConfig.model_validate(data)
+
+
+def save_story(story: StoryConfig, path: str | Path) -> Path:
+    """Save a validated StoryConfig to formatted JSON."""
+    out = Path(path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(
+        json.dumps(story.model_dump(mode="json"), indent=2, ensure_ascii=False),
+        encoding="utf-8",
+    )
+    return out

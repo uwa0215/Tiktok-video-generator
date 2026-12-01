@@ -1,0 +1,1562 @@
+{
+  "slug": "story_03_bawal_magsalita",
+  "title": "Sa Bayang Ito (Sta. Lucia): Kapag Nag-Red ang Poste, Bawal Magsalita",
+  "rule": "kapag nag-red ang ilaw sa poste, walang sinuman ang pwedeng magsalita",
+  "voice": "fil-PH-AngeloNeural",
+  "voice_rate": "+4%",
+  "bgm_mood": "tense",
+  "target_duration": 180.0,
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "town": {
+    "seed": 303,
+    "biome": "coastal_bay",
+    "house_style": "dense_street",
+    "house_height_mode": "varied",
+    "road_layout": "main_street",
+    "streetlight_color": "#ffd98a",
+    "has_cars": true,
+    "has_trees": true,
+    "palette": [
+      "#38bdf8",
+      "#fb7185",
+      "#fde047",
+      "#34d399",
+      "#a78bfa",
+      "#fb923c"
+    ]
+  },
+  "cast": [
+    {
+      "id": "jayson",
+      "name": "Jayson",
+      "shirt_color": "#0891b2",
+      "pants_color": "#1e293b",
+      "skin_color": "#e8b88a",
+      "hair_color": "#18181b",
+      "hair_style": "curly",
+      "glasses": false,
+      "scale": 1.0
+    },
+    {
+      "id": "trisha",
+      "name": "Trisha",
+      "shirt_color": "#e11d48",
+      "pants_color": "#27272a",
+      "skin_color": "#f1c27d",
+      "hair_color": "#291810",
+      "hair_style": "long",
+      "glasses": false,
+      "scale": 1.0
+    },
+    {
+      "id": "kuya_dan",
+      "name": "Kuya Dan",
+      "shirt_color": "#ca8a04",
+      "pants_color": "#1f2937",
+      "skin_color": "#d9a06c",
+      "hair_color": "#111827",
+      "hair_style": "cap",
+      "glasses": false,
+      "scale": 1.0
+    },
+    {
+      "id": "mayor_echo",
+      "name": "Kapitan",
+      "shirt_color": "#7c3aed",
+      "pants_color": "#18181b",
+      "skin_color": "#d4a373",
+      "hair_color": "#e5e7eb",
+      "hair_style": "short",
+      "glasses": true,
+      "scale": 1.0
+    }
+  ],
+  "scenes": [
+    {
+      "id": "s01_coastal_hook",
+      "beat": "hook",
+      "location": "main_street",
+      "duration": 8.2,
+      "mood": "red_alert",
+      "streetlight_color": "#ff1e1e",
+      "fog_density": 0.3,
+      "sky_anomaly": "none",
+      "narration": "Sa baybaying bayan ng Sta. Lucia, kapag nag-red ang ilaw sa poste, walang sinuman ang pwedeng magsalita! Kahit mahinang bulong, buhay mo ang kapalit!",
+      "caption_override": null,
+      "camera": {
+        "shot": "wide_establishing",
+        "target": [
+          0.0,
+          2.8,
+          -1.5
+        ],
+        "target_character": null,
+        "secondary_character": null,
+        "distance": 19.5,
+        "height": 9.2,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "jayson",
+          "position": [
+            -1.5,
+            0.0,
+            2.0
+          ],
+          "rotation_y": 25.0,
+          "expression": "whisper",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "cover_mouth",
+          "move_to": null,
+          "look_at": "trisha",
+          "emote": "none",
+          "speaking": false
+        },
+        {
+          "id": "trisha",
+          "position": [
+            2.0,
+            0.0,
+            1.2
+          ],
+          "rotation_y": -35.0,
+          "expression": "scared",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "cover_mouth",
+          "move_to": null,
+          "look_at": "jayson",
+          "emote": "none",
+          "speaking": false
+        },
+        {
+          "id": "kuya_dan",
+          "position": [
+            -4.0,
+            0.0,
+            -2.2
+          ],
+          "rotation_y": 80.0,
+          "expression": "scared",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "freeze",
+          "move_to": null,
+          "look_at": "jayson",
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [
+        {
+          "type": "red_signal_beam",
+          "position": [
+            0.0,
+            0.0,
+            -5.0
+          ],
+          "scale": 1.1,
+          "color": "#ff1e1e",
+          "label": null
+        },
+        {
+          "type": "warning_sign",
+          "position": [
+            3.8,
+            0.0,
+            -2.0
+          ],
+          "scale": 1.0,
+          "color": "#ef4444",
+          "label": "TAHIMIK!"
+        }
+      ],
+      "sfx": [
+        "siren_beep",
+        "whoosh"
+      ],
+      "transition": "cut"
+    },
+    {
+      "id": "s02_plaza_fiesta_day",
+      "beat": "hook",
+      "location": "town_plaza",
+      "duration": 8.4,
+      "mood": "day",
+      "streetlight_color": "#ffd98a",
+      "fog_density": 0.05,
+      "sky_anomaly": "none",
+      "narration": "Sa umaga sa plasa ng Sta. Lucia, masaya at maingay na nagkukwentuhan sina Jayson at Trisha sa ilalim ng makukulay na banderitas.",
+      "caption_override": null,
+      "camera": {
+        "shot": "two_shot_interaction",
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "jayson",
+        "secondary_character": "trisha",
+        "distance": 9.0,
+        "height": 3.7,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "jayson",
+          "position": [
+            -1.3,
+            0.0,
+            1.0
+          ],
+          "rotation_y": 75.0,
+          "expression": "laugh",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "idle",
+          "move_to": null,
+          "look_at": "trisha",
+          "emote": "none",
+          "speaking": false
+        },
+        {
+          "id": "trisha",
+          "position": [
+            1.4,
+            0.0,
+            1.0
+          ],
+          "rotation_y": -75.0,
+          "expression": "happy",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "idle",
+          "move_to": null,
+          "look_at": "jayson",
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "chime"
+      ],
+      "transition": "cross_dissolve"
+    },
+    {
+      "id": "s03_park_bridge_walk",
+      "beat": "normal_life",
+      "location": "park_bridge",
+      "duration": 8.6,
+      "mood": "day",
+      "streetlight_color": null,
+      "fog_density": 0.06,
+      "sky_anomaly": "none",
+      "narration": "Pero kahit sa tulay ng parke, laging alerto ang lahat dahil walang nakakaalam kung anong oras biglang magre-red ang mga poste!",
+      "caption_override": null,
+      "camera": {
+        "shot": "dolly_track",
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "jayson",
+        "secondary_character": null,
+        "distance": 9.2,
+        "height": 3.7,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "jayson",
+          "position": [
+            -0.8,
+            0.0,
+            2.2
+          ],
+          "rotation_y": 180.0,
+          "expression": "suspicious",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "talking_walk",
+          "move_to": [
+            -0.8,
+            0.0,
+            -2.0
+          ],
+          "look_at": "trisha",
+          "emote": "none",
+          "speaking": false
+        },
+        {
+          "id": "trisha",
+          "position": [
+            1.2,
+            0.0,
+            2.0
+          ],
+          "rotation_y": 180.0,
+          "expression": "neutral",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "walk",
+          "move_to": [
+            1.2,
+            0.0,
+            -2.0
+          ],
+          "look_at": null,
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "footsteps"
+      ],
+      "transition": "cross_dissolve"
+    },
+    {
+      "id": "s04_home_warning",
+      "beat": "normal_life",
+      "location": "house_interior",
+      "duration": 9.0,
+      "mood": "warm_indoor",
+      "streetlight_color": null,
+      "fog_density": 0.06,
+      "sky_anomaly": "none",
+      "narration": "Sa loob ng bahay, nagbabala si Kuya Dan: 'Noong nakaraang linggo, may tumunog na radyo sa kalsada... kinabukasan, tsinelas na lang ang naiwan!'",
+      "caption_override": null,
+      "camera": {
+        "shot": "two_shot_interaction",
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "kuya_dan",
+        "secondary_character": "jayson",
+        "distance": 8.4,
+        "height": 3.4,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "kuya_dan",
+          "position": [
+            1.5,
+            0.0,
+            1.0
+          ],
+          "rotation_y": -75.0,
+          "expression": "scared",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "warn",
+          "move_to": null,
+          "look_at": "jayson",
+          "emote": "none",
+          "speaking": true
+        },
+        {
+          "id": "jayson",
+          "position": [
+            -1.4,
+            0.0,
+            1.0
+          ],
+          "rotation_y": 75.0,
+          "expression": "shocked",
+          "start_expression": "curious",
+          "reaction_at": 0.3,
+          "action": "idle",
+          "move_to": null,
+          "look_at": "kuya_dan",
+          "emote": "none",
+          "speaking": false
+        },
+        {
+          "id": "trisha",
+          "position": [
+            -4.2,
+            0.0,
+            -3.8
+          ],
+          "rotation_y": 25.0,
+          "expression": "scared",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "sit",
+          "move_to": null,
+          "look_at": "kuya_dan",
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "heartbeat"
+      ],
+      "transition": "cross_dissolve"
+    },
+    {
+      "id": "s05_rooftop_wire_clue",
+      "beat": "lore",
+      "location": "rooftop",
+      "duration": 9.0,
+      "mood": "sunset",
+      "streetlight_color": null,
+      "fog_density": 0.16,
+      "sky_anomaly": "none",
+      "narration": "Umakyat si Jayson sa bubong upang suriin ang linya ng poste—at nakita niyang may nakatagong mikropono at kable na nakakonekta sa lumang planta!",
+      "caption_override": null,
+      "camera": {
+        "shot": "push_in",
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "jayson",
+        "secondary_character": null,
+        "distance": 8.4,
+        "height": 3.4,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "jayson",
+          "position": [
+            0.0,
+            0.0,
+            0.6
+          ],
+          "rotation_y": 165.0,
+          "expression": "curious",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "inspect",
+          "move_to": null,
+          "look_at": "prop",
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [
+        {
+          "type": "warning_sign",
+          "position": [
+            0.0,
+            0.0,
+            -2.2
+          ],
+          "scale": 0.95,
+          "color": "#facc15",
+          "label": "MIC CABLE"
+        }
+      ],
+      "sfx": [
+        "riser"
+      ],
+      "transition": "cross_dissolve"
+    },
+    {
+      "id": "s06_bridge_sign_plan",
+      "beat": "lore",
+      "location": "park_bridge",
+      "duration": 8.8,
+      "mood": "sunset",
+      "streetlight_color": null,
+      "fog_density": 0.18,
+      "sky_anomaly": "none",
+      "narration": "Pinag-usapan agad nina Jayson at Trisha sa tulay ang mga senyas ng kamay upang magkaintindihan sila sakaling abutan ng pulang ilaw sa daan.",
+      "caption_override": null,
+      "camera": {
+        "shot": "two_shot_interaction",
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "jayson",
+        "secondary_character": "trisha",
+        "distance": 8.4,
+        "height": 3.4,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "jayson",
+          "position": [
+            -1.2,
+            0.0,
+            0.8
+          ],
+          "rotation_y": 75.0,
+          "expression": "happy",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "wave",
+          "move_to": null,
+          "look_at": "trisha",
+          "emote": "none",
+          "speaking": false
+        },
+        {
+          "id": "trisha",
+          "position": [
+            1.2,
+            0.0,
+            0.8
+          ],
+          "rotation_y": -75.0,
+          "expression": "happy",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "wave",
+          "move_to": null,
+          "look_at": "jayson",
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "chime"
+      ],
+      "transition": "cross_dissolve"
+    },
+    {
+      "id": "s07_plaza_kapitan_watches",
+      "beat": "lore",
+      "location": "town_plaza",
+      "duration": 8.8,
+      "mood": "sunset",
+      "streetlight_color": null,
+      "fog_density": 0.22,
+      "sky_anomaly": "none",
+      "narration": "Mula sa kabilang dulo ng plasa, matalim na nagmamasid sa kanila ang matandang Kapitan na may hawak ng susi sa planta ng bayan!",
+      "caption_override": null,
+      "camera": {
+        "shot": "over_shoulder",
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "jayson",
+        "secondary_character": null,
+        "distance": 8.8,
+        "height": 3.5,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "jayson",
+          "position": [
+            -1.0,
+            0.0,
+            2.0
+          ],
+          "rotation_y": 180.0,
+          "expression": "suspicious",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "head_turn",
+          "move_to": null,
+          "look_at": "mayor_echo",
+          "emote": "none",
+          "speaking": false
+        },
+        {
+          "id": "mayor_echo",
+          "position": [
+            1.8,
+            0.0,
+            -3.2
+          ],
+          "rotation_y": -20.0,
+          "expression": "angry",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "idle",
+          "move_to": null,
+          "look_at": "jayson",
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "vine_boom"
+      ],
+      "transition": "cross_dissolve"
+    },
+    {
+      "id": "s08_street_lights_flicker",
+      "beat": "temptation",
+      "location": "main_street",
+      "duration": 8.6,
+      "mood": "night",
+      "streetlight_color": null,
+      "fog_density": 0.28,
+      "sky_anomaly": "none",
+      "narration": "Kinagabihan, habang naglalakad pauwi sa kalsada sina Jayson, Trisha, at Kuya Dan, biglang kumurap nang tatlong beses ang lahat ng poste!",
+      "caption_override": null,
+      "camera": {
+        "shot": "wide_establishing",
+        "target": [
+          0.0,
+          2.6,
+          -1.5
+        ],
+        "target_character": null,
+        "secondary_character": null,
+        "distance": 18.8,
+        "height": 8.6,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "jayson",
+          "position": [
+            -1.2,
+            0.0,
+            2.5
+          ],
+          "rotation_y": 180.0,
+          "expression": "shocked",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "walk_and_stop",
+          "move_to": [
+            -1.2,
+            0.0,
+            0.2
+          ],
+          "look_at": null,
+          "emote": "none",
+          "speaking": false
+        },
+        {
+          "id": "trisha",
+          "position": [
+            1.2,
+            0.0,
+            2.5
+          ],
+          "rotation_y": 180.0,
+          "expression": "scared",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "walk_and_stop",
+          "move_to": [
+            1.2,
+            0.0,
+            0.2
+          ],
+          "look_at": null,
+          "emote": "none",
+          "speaking": false
+        },
+        {
+          "id": "kuya_dan",
+          "position": [
+            3.2,
+            0.0,
+            1.0
+          ],
+          "rotation_y": 180.0,
+          "expression": "scared",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "freeze",
+          "move_to": null,
+          "look_at": null,
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "siren_beep",
+        "heartbeat"
+      ],
+      "transition": "cross_dissolve"
+    },
+    {
+      "id": "s09_snap_to_red_alert",
+      "beat": "temptation",
+      "location": "main_street",
+      "duration": 8.8,
+      "mood": "red_alert",
+      "streetlight_color": "#ff1e1e",
+      "fog_density": 0.4,
+      "sky_anomaly": "red_moon",
+      "narration": "Nag-RED na ang buong Sta. Lucia! Sabay-sabay na nanigas sa kinatatayuan ang tatlo at tinakpan nang mahigpit ang kanilang mga bibig!",
+      "caption_override": null,
+      "camera": {
+        "shot": "two_shot_interaction",
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "jayson",
+        "secondary_character": "trisha",
+        "distance": 8.4,
+        "height": 3.4,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "jayson",
+          "position": [
+            -1.2,
+            0.0,
+            1.0
+          ],
+          "rotation_y": 60.0,
+          "expression": "whisper",
+          "start_expression": "shocked",
+          "reaction_at": 0.2,
+          "action": "cover_mouth",
+          "move_to": null,
+          "look_at": "trisha",
+          "emote": "none",
+          "speaking": false
+        },
+        {
+          "id": "trisha",
+          "position": [
+            1.2,
+            0.0,
+            1.0
+          ],
+          "rotation_y": -60.0,
+          "expression": "panic",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "cover_mouth",
+          "move_to": null,
+          "look_at": "jayson",
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [
+        {
+          "type": "red_signal_beam",
+          "position": [
+            0.0,
+            0.0,
+            -4.5
+          ],
+          "scale": 1.15,
+          "color": "#ff1e1e",
+          "label": null
+        }
+      ],
+      "sfx": [
+        "siren_beep",
+        "riser"
+      ],
+      "transition": "flash"
+    },
+    {
+      "id": "s10_plaza_shadow_stalks",
+      "beat": "temptation",
+      "location": "town_plaza",
+      "duration": 9.0,
+      "mood": "red_alert",
+      "streetlight_color": "#ff1e1e",
+      "fog_density": 0.45,
+      "sky_anomaly": "red_moon",
+      "narration": "Mula sa madilim na bahagi ng plasa, lumitaw ang matangkad na aninong may pulang mata—umiikot upang makinig sa kahit katiting na paghinga!",
+      "caption_override": null,
+      "camera": {
+        "shot": "over_shoulder",
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "trisha",
+        "secondary_character": null,
+        "distance": 8.6,
+        "height": 3.5,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "trisha",
+          "position": [
+            1.0,
+            0.0,
+            1.8
+          ],
+          "rotation_y": 180.0,
+          "expression": "panic",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "freeze",
+          "move_to": null,
+          "look_at": "prop",
+          "emote": "none",
+          "speaking": false
+        },
+        {
+          "id": "jayson",
+          "position": [
+            -1.4,
+            0.0,
+            1.8
+          ],
+          "rotation_y": 180.0,
+          "expression": "scared",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "freeze",
+          "move_to": null,
+          "look_at": "prop",
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [
+        {
+          "type": "glowing_shadow",
+          "position": [
+            0.0,
+            0.0,
+            -4.8
+          ],
+          "scale": 1.4,
+          "color": "#ff1e1e",
+          "label": null
+        }
+      ],
+      "sfx": [
+        "heartbeat",
+        "riser"
+      ],
+      "transition": "cross_dissolve"
+    },
+    {
+      "id": "s11_trisha_branch_snap",
+      "beat": "temptation",
+      "location": "town_plaza",
+      "duration": 8.8,
+      "mood": "red_alert",
+      "streetlight_color": "#ff1e1e",
+      "fog_density": 0.48,
+      "sky_anomaly": "red_moon",
+      "narration": "Sa dahan-dahang pag-atras ni Trisha, naapakan niya ang isang tuyong sanga—KRAAK! Sa gulat niya ay napasinghap siya nang malakas!",
+      "caption_override": null,
+      "camera": {
+        "shot": "closeup_reaction",
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "trisha",
+        "secondary_character": null,
+        "distance": 5.4,
+        "height": 2.6,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "trisha",
+          "position": [
+            0.0,
+            0.0,
+            0.5
+          ],
+          "rotation_y": 0.0,
+          "expression": "panic",
+          "start_expression": "scared",
+          "reaction_at": 0.2,
+          "action": "startle_jump",
+          "move_to": null,
+          "look_at": "camera",
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [
+        {
+          "type": "speech_bubble_x",
+          "position": [
+            0.0,
+            0.2,
+            0.5
+          ],
+          "scale": 1.0,
+          "color": null,
+          "label": null
+        }
+      ],
+      "sfx": [
+        "gasp_sting",
+        "heartbeat"
+      ],
+      "transition": "flash"
+    },
+    {
+      "id": "s12_shadow_targets_trisha",
+      "beat": "escalation",
+      "location": "town_plaza",
+      "duration": 8.8,
+      "mood": "red_alert",
+      "streetlight_color": "#ff1e1e",
+      "fog_density": 0.52,
+      "sky_anomaly": "red_moon",
+      "narration": "Agad na tumutok ang pulang sinag at mabilis na sumugod ang anino palapit kay Trisha habang nanginginig ito sa lupa!",
+      "caption_override": null,
+      "camera": {
+        "shot": "dramatic_tilt_up",
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "trisha",
+        "secondary_character": null,
+        "distance": 8.8,
+        "height": 2.6,
+        "shake": 0.38
+      },
+      "characters": [
+        {
+          "id": "trisha",
+          "position": [
+            0.8,
+            0.0,
+            1.2
+          ],
+          "rotation_y": 180.0,
+          "expression": "panic",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "kneel",
+          "move_to": null,
+          "look_at": "prop",
+          "emote": "none",
+          "speaking": false
+        },
+        {
+          "id": "jayson",
+          "position": [
+            -2.0,
+            0.0,
+            1.5
+          ],
+          "rotation_y": 120.0,
+          "expression": "shocked",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "idle",
+          "move_to": null,
+          "look_at": "trisha",
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [
+        {
+          "type": "glowing_shadow",
+          "position": [
+            0.5,
+            0.0,
+            -3.5
+          ],
+          "scale": 1.45,
+          "color": "#ff1e1e",
+          "label": null
+        },
+        {
+          "type": "red_signal_beam",
+          "position": [
+            0.8,
+            0.0,
+            1.2
+          ],
+          "scale": 1.2,
+          "color": "#ff1e1e",
+          "label": null
+        }
+      ],
+      "sfx": [
+        "siren_beep",
+        "vine_boom"
+      ],
+      "transition": "cut"
+    },
+    {
+      "id": "s13_jayson_heroic_shout",
+      "beat": "escalation",
+      "location": "main_street",
+      "duration": 9.0,
+      "mood": "red_alert",
+      "streetlight_color": "#ff1e1e",
+      "fog_density": 0.52,
+      "sky_anomaly": "red_moon",
+      "narration": "Para mailigtas si Trisha, nilabag ni Jayson ang batas—tumakbo siya sa kalsada at sumigaw nang buong lakas: 'HOY! AKO ANG HABULIN MO!'",
+      "caption_override": null,
+      "camera": {
+        "shot": "closeup_reaction",
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "jayson",
+        "secondary_character": null,
+        "distance": 5.4,
+        "height": 2.7,
+        "shake": 0.42
+      },
+      "characters": [
+        {
+          "id": "jayson",
+          "position": [
+            0.0,
+            0.0,
+            0.5
+          ],
+          "rotation_y": 0.0,
+          "expression": "angry",
+          "start_expression": "shocked",
+          "reaction_at": 0.18,
+          "action": "talk",
+          "move_to": null,
+          "look_at": "camera",
+          "emote": "none",
+          "speaking": true
+        }
+      ],
+      "props": [
+        {
+          "type": "red_signal_beam",
+          "position": [
+            0.0,
+            0.0,
+            0.5
+          ],
+          "scale": 1.3,
+          "color": "#ff1e1e",
+          "label": null
+        }
+      ],
+      "sfx": [
+        "vine_boom",
+        "thunder"
+      ],
+      "transition": "flash"
+    },
+    {
+      "id": "s14_alley_chase",
+      "beat": "escalation",
+      "location": "dark_alley",
+      "duration": 8.8,
+      "mood": "red_alert",
+      "streetlight_color": "#ff1e1e",
+      "fog_density": 0.5,
+      "sky_anomaly": "none",
+      "narration": "Iniwan ng anino si Trisha at hinabol si Jayson papasok sa madilim na eskinita habang kumikislap ang pulang babala sa mga pader!",
+      "caption_override": null,
+      "camera": {
+        "shot": "dolly_track",
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "jayson",
+        "secondary_character": null,
+        "distance": 8.5,
+        "height": 3.4,
+        "shake": 0.36
+      },
+      "characters": [
+        {
+          "id": "jayson",
+          "position": [
+            0.0,
+            0.0,
+            2.8
+          ],
+          "rotation_y": 180.0,
+          "expression": "panic",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "run",
+          "move_to": [
+            0.0,
+            0.0,
+            -3.8
+          ],
+          "look_at": null,
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [
+        {
+          "type": "glowing_shadow",
+          "position": [
+            0.0,
+            0.0,
+            4.2
+          ],
+          "scale": 1.45,
+          "color": "#ff1e1e",
+          "label": null
+        }
+      ],
+      "sfx": [
+        "siren_beep",
+        "footsteps"
+      ],
+      "transition": "cross_dissolve"
+    },
+    {
+      "id": "s15_alley_spotlight_trap",
+      "beat": "chase",
+      "location": "dark_alley",
+      "duration": 9.0,
+      "mood": "night",
+      "streetlight_color": "#fef08a",
+      "fog_density": 0.35,
+      "sky_anomaly": "none",
+      "narration": "Sa dulo ng eskinita, biglang binuksan ni Kuya Dan ang malakas na spotlight—at nang tamaan ng puting liwanag, nag-glitch na parang prodyektor ang anino!",
+      "caption_override": null,
+      "camera": {
+        "shot": "two_shot_interaction",
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "kuya_dan",
+        "secondary_character": "jayson",
+        "distance": 8.8,
+        "height": 3.6,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "kuya_dan",
+          "position": [
+            -1.5,
+            0.0,
+            1.2
+          ],
+          "rotation_y": 75.0,
+          "expression": "angry",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "point_up",
+          "move_to": null,
+          "look_at": "prop",
+          "emote": "none",
+          "speaking": false
+        },
+        {
+          "id": "jayson",
+          "position": [
+            1.4,
+            0.0,
+            1.2
+          ],
+          "rotation_y": -75.0,
+          "expression": "shocked",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "step_back",
+          "move_to": null,
+          "look_at": "prop",
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [
+        {
+          "type": "spotlight",
+          "position": [
+            0.0,
+            0.0,
+            -2.8
+          ],
+          "scale": 1.35,
+          "color": "#fef08a",
+          "label": null
+        },
+        {
+          "type": "glowing_shadow",
+          "position": [
+            0.0,
+            0.0,
+            -2.8
+          ],
+          "scale": 1.3,
+          "color": "#38bdf8",
+          "label": null
+        }
+      ],
+      "sfx": [
+        "whoosh",
+        "vine_boom"
+      ],
+      "transition": "flash"
+    },
+    {
+      "id": "s16_control_room_breach",
+      "beat": "chase",
+      "location": "control_room",
+      "duration": 9.2,
+      "mood": "night",
+      "streetlight_color": null,
+      "fog_density": 0.2,
+      "sky_anomaly": "none",
+      "narration": "Sinundan nila ang mga kable papasok sa lihim na control room ng planta—kung saan nakalatag ang daan-daang speaker at pulang screen!",
+      "caption_override": null,
+      "camera": {
+        "shot": "wide_establishing",
+        "target": [
+          0.0,
+          2.4,
+          -2.0
+        ],
+        "target_character": null,
+        "secondary_character": null,
+        "distance": 10.5,
+        "height": 4.5,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "jayson",
+          "position": [
+            -1.2,
+            0.0,
+            1.5
+          ],
+          "rotation_y": 180.0,
+          "expression": "shocked",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "inspect",
+          "move_to": null,
+          "look_at": "prop",
+          "emote": "none",
+          "speaking": false
+        },
+        {
+          "id": "trisha",
+          "position": [
+            1.2,
+            0.0,
+            1.6
+          ],
+          "rotation_y": 180.0,
+          "expression": "shocked",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "head_turn",
+          "move_to": null,
+          "look_at": null,
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "chime",
+        "riser"
+      ],
+      "transition": "cross_dissolve"
+    },
+    {
+      "id": "s17_kapitan_caught",
+      "beat": "chase",
+      "location": "control_room",
+      "duration": 9.4,
+      "mood": "night",
+      "streetlight_color": null,
+      "fog_density": 0.18,
+      "sky_anomaly": "none",
+      "narration": "Nahuli nila sa akto ang Kapitan sa harap ng mikropono! Galit na nagtanong si Jayson kung bakit nito tinatakot ang sariling mga kababayan!",
+      "caption_override": null,
+      "camera": {
+        "shot": "two_shot_interaction",
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "jayson",
+        "secondary_character": "mayor_echo",
+        "distance": 8.6,
+        "height": 3.5,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "jayson",
+          "position": [
+            -1.5,
+            0.0,
+            1.0
+          ],
+          "rotation_y": 75.0,
+          "expression": "angry",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "idle",
+          "move_to": null,
+          "look_at": "mayor_echo",
+          "emote": "none",
+          "speaking": false
+        },
+        {
+          "id": "mayor_echo",
+          "position": [
+            1.6,
+            0.0,
+            1.0
+          ],
+          "rotation_y": -75.0,
+          "expression": "panic",
+          "start_expression": "suspicious",
+          "reaction_at": 0.25,
+          "action": "step_back",
+          "move_to": null,
+          "look_at": "jayson",
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "vine_boom"
+      ],
+      "transition": "cut"
+    },
+    {
+      "id": "s18_kapitan_terrifying_truth",
+      "beat": "climax",
+      "location": "control_room",
+      "duration": 9.4,
+      "mood": "night",
+      "streetlight_color": null,
+      "fog_density": 0.18,
+      "sky_anomaly": "none",
+      "narration": "Nanginginig na sumagot ang Kapitan: 'Gumamit ako ng pekeng anino para patahimikin kayo—dahil may dambuhalang nilalang sa ilalim ng dagat na sumusugod kapag maingay ang bayan!'",
+      "caption_override": null,
+      "camera": {
+        "shot": "closeup_reaction",
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "mayor_echo",
+        "secondary_character": null,
+        "distance": 5.5,
+        "height": 2.6,
+        "shake": 0.18
+      },
+      "characters": [
+        {
+          "id": "mayor_echo",
+          "position": [
+            0.0,
+            0.0,
+            0.5
+          ],
+          "rotation_y": 0.0,
+          "expression": "panic",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "talk",
+          "move_to": null,
+          "look_at": "camera",
+          "emote": "none",
+          "speaking": true
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "heartbeat",
+        "riser"
+      ],
+      "transition": "cut"
+    },
+    {
+      "id": "s19_rooftop_sea_rumble",
+      "beat": "climax",
+      "location": "rooftop",
+      "duration": 9.2,
+      "mood": "red_alert",
+      "streetlight_color": "#ff1e1e",
+      "fog_density": 0.45,
+      "sky_anomaly": "red_moon",
+      "narration": "Pag-akyat nila sa bubong, nakita nilang kumukulo ang dagat sa malayo at yumanig ang buong Sta. Lucia dahil naputol na ang katahimikan!",
+      "caption_override": null,
+      "camera": {
+        "shot": "low_angle_sky",
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "jayson",
+        "secondary_character": null,
+        "distance": 8.8,
+        "height": 2.2,
+        "shake": 0.45
+      },
+      "characters": [
+        {
+          "id": "jayson",
+          "position": [
+            0.0,
+            0.0,
+            0.8
+          ],
+          "rotation_y": 180.0,
+          "expression": "panic",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "startle_jump",
+          "move_to": null,
+          "look_at": "sky",
+          "emote": "none",
+          "speaking": false
+        },
+        {
+          "id": "trisha",
+          "position": [
+            2.0,
+            0.0,
+            1.4
+          ],
+          "rotation_y": -150.0,
+          "expression": "panic",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "cover_mouth",
+          "move_to": null,
+          "look_at": null,
+          "emote": "none",
+          "speaking": false
+        },
+        {
+          "id": "kuya_dan",
+          "position": [
+            -2.2,
+            0.0,
+            1.4
+          ],
+          "rotation_y": 150.0,
+          "expression": "panic",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "shiver",
+          "move_to": null,
+          "look_at": null,
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [
+        {
+          "type": "red_signal_beam",
+          "position": [
+            0.0,
+            0.0,
+            -2.5
+          ],
+          "scale": 1.3,
+          "color": "#ff1e1e",
+          "label": null
+        }
+      ],
+      "sfx": [
+        "thunder",
+        "vine_boom"
+      ],
+      "transition": "flash"
+    },
+    {
+      "id": "s20_outro_hook",
+      "beat": "outro",
+      "location": "rooftop",
+      "duration": 9.5,
+      "mood": "red_alert",
+      "streetlight_color": "#ff1e1e",
+      "fog_density": 0.4,
+      "sky_anomaly": "red_moon",
+      "narration": "Totoo pala ang babala ng Kapitan—at gising na ang halimaw sa laot! Kung ikaw si Jayson, ibabalik mo ba ang pulang ilaw o haharapin ito? I-comment mo sa baba!",
+      "caption_override": null,
+      "camera": {
+        "shot": "closeup_reaction",
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "jayson",
+        "secondary_character": null,
+        "distance": 5.4,
+        "height": 2.6,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "jayson",
+          "position": [
+            0.0,
+            0.0,
+            0.4
+          ],
+          "rotation_y": 0.0,
+          "expression": "panic",
+          "start_expression": "shocked",
+          "reaction_at": 0.25,
+          "action": "cover_mouth",
+          "move_to": null,
+          "look_at": "camera",
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [
+        {
+          "type": "red_signal_beam",
+          "position": [
+            0.0,
+            0.0,
+            0.4
+          ],
+          "scale": 1.2,
+          "color": "#ff1e1e",
+          "label": null
+        }
+      ],
+      "sfx": [
+        "gasp_sting",
+        "siren_beep"
+      ],
+      "transition": "fade"
+    }
+  ]
+}

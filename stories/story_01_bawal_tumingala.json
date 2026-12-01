@@ -1,0 +1,1661 @@
+{
+  "slug": "story_01_bawal_tumingala",
+  "title": "Sa Bayang Ito (San Roque): Bawal Tumingala Pagkatapos ng Alas-Sais",
+  "rule": "bawal na bawal tumingala sa langit pagkatapos ng alas-sais ng gabi",
+  "voice": "fil-PH-AngeloNeural",
+  "voice_rate": "+4%",
+  "bgm_mood": "eerie",
+  "target_duration": 180.0,
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "town": {
+    "seed": 101,
+    "biome": "mountain_valley",
+    "house_style": "colorful_suburb",
+    "house_height_mode": "varied",
+    "road_layout": "main_street",
+    "streetlight_color": "#ffd98a",
+    "has_cars": true,
+    "has_trees": true,
+    "palette": [
+      "#e76f51",
+      "#2a9d8f",
+      "#e9c46a",
+      "#f4a261",
+      "#457b9d",
+      "#52b788"
+    ]
+  },
+  "cast": [
+    {
+      "id": "miguel",
+      "name": "Miguel",
+      "shirt_color": "#2563eb",
+      "pants_color": "#1d3557",
+      "skin_color": "#e8b88a",
+      "hair_color": "#1b1b1e",
+      "hair_style": "spiky",
+      "glasses": false,
+      "scale": 1.0
+    },
+    {
+      "id": "aling_nena",
+      "name": "Aling Nena",
+      "shirt_color": "#dc2626",
+      "pants_color": "#2b2d42",
+      "skin_color": "#f1c27d",
+      "hair_color": "#3d2314",
+      "hair_style": "bun",
+      "glasses": true,
+      "scale": 1.0
+    },
+    {
+      "id": "paolo",
+      "name": "Paolo",
+      "shirt_color": "#059669",
+      "pants_color": "#343a40",
+      "skin_color": "#d9a06c",
+      "hair_color": "#222222",
+      "hair_style": "cap",
+      "glasses": false,
+      "scale": 1.0
+    },
+    {
+      "id": "tala",
+      "name": "Tala",
+      "shirt_color": "#f59e0b",
+      "pants_color": "#3d5a80",
+      "skin_color": "#f1c27d",
+      "hair_color": "#27140d",
+      "hair_style": "ponytail",
+      "glasses": false,
+      "scale": 0.8
+    }
+  ],
+  "scenes": [
+    {
+      "id": "s01_plaza_hook",
+      "beat": "hook",
+      "location": "town_plaza",
+      "duration": 8.2,
+      "mood": "sunset",
+      "streetlight_color": null,
+      "fog_density": 0.14,
+      "sky_anomaly": "none",
+      "narration": "Sa bayang ito ng San Roque, bawal na bawal tumingala sa langit pagkatapos ng alas-sais ng gabi. Isang sulyap lang sa itaas, hindi ka na raw makakauwi.",
+      "caption_override": null,
+      "camera": {
+        "shot": "wide_establishing",
+        "target": [
+          0.0,
+          2.8,
+          -1.5
+        ],
+        "target_character": null,
+        "secondary_character": null,
+        "distance": 20.5,
+        "height": 9.8,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "miguel",
+          "position": [
+            0.0,
+            0.0,
+            2.8
+          ],
+          "rotation_y": 180.0,
+          "expression": "curious",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "walk_and_stop",
+          "move_to": [
+            0.0,
+            0.0,
+            -0.8
+          ],
+          "look_at": "aling_nena",
+          "emote": "none",
+          "speaking": false
+        },
+        {
+          "id": "aling_nena",
+          "position": [
+            -2.9,
+            0.0,
+            0.2
+          ],
+          "rotation_y": 75.0,
+          "expression": "scared",
+          "start_expression": "neutral",
+          "reaction_at": 0.22,
+          "action": "idle",
+          "move_to": null,
+          "look_at": "miguel",
+          "emote": "none",
+          "speaking": false
+        },
+        {
+          "id": "paolo",
+          "position": [
+            3.4,
+            0.0,
+            0.8
+          ],
+          "rotation_y": -85.0,
+          "expression": "suspicious",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "head_turn",
+          "move_to": null,
+          "look_at": "miguel",
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [
+        {
+          "type": "clock_tower",
+          "position": [
+            0.0,
+            0.0,
+            -10.5
+          ],
+          "scale": 1.05,
+          "color": null,
+          "label": "6:00 PM"
+        }
+      ],
+      "sfx": [
+        "clock_toll",
+        "whoosh"
+      ],
+      "transition": "cut"
+    },
+    {
+      "id": "s02_park_daytime",
+      "beat": "hook",
+      "location": "park_bridge",
+      "duration": 8.4,
+      "mood": "day",
+      "streetlight_color": null,
+      "fog_density": 0.05,
+      "sky_anomaly": "none",
+      "narration": "Tuwing umaga sa tulay at parke ng bayan, masigla at payapa ang lahat. Malayang naglalaro si Tala kasama ang kuya niyang si Miguel sa tabi ng ilog.",
+      "caption_override": null,
+      "camera": {
+        "shot": "orbit",
+        "target": [
+          0.0,
+          2.2,
+          -1.0
+        ],
+        "target_character": null,
+        "secondary_character": null,
+        "distance": 13.5,
+        "height": 5.5,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "tala",
+          "position": [
+            -1.2,
+            0.0,
+            0.8
+          ],
+          "rotation_y": 65.0,
+          "expression": "happy",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "wave",
+          "move_to": null,
+          "look_at": "miguel",
+          "emote": "none",
+          "speaking": false
+        },
+        {
+          "id": "miguel",
+          "position": [
+            1.2,
+            0.0,
+            0.8
+          ],
+          "rotation_y": -65.0,
+          "expression": "happy",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "wave",
+          "move_to": null,
+          "look_at": "tala",
+          "emote": "none",
+          "speaking": false
+        },
+        {
+          "id": "paolo",
+          "position": [
+            -3.5,
+            0.0,
+            2.2
+          ],
+          "rotation_y": 45.0,
+          "expression": "neutral",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "idle",
+          "move_to": null,
+          "look_at": "miguel",
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "chime"
+      ],
+      "transition": "cross_dissolve"
+    },
+    {
+      "id": "s03_street_curfew_prep",
+      "beat": "normal_life",
+      "location": "main_street",
+      "duration": 8.5,
+      "mood": "sunset",
+      "streetlight_color": null,
+      "fog_density": 0.14,
+      "sky_anomaly": "none",
+      "narration": "Pero kapag sumapit na ang alas-singko y medya sa pangunahing kalsada, nagsisimula nang kabahan ang mga residente at nakatitig na lang sa semento.",
+      "caption_override": null,
+      "camera": {
+        "shot": "dolly_track",
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "paolo",
+        "secondary_character": null,
+        "distance": 9.5,
+        "height": 3.8,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "paolo",
+          "position": [
+            -1.0,
+            0.0,
+            3.2
+          ],
+          "rotation_y": 180.0,
+          "expression": "scared",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "walk",
+          "move_to": [
+            -1.0,
+            0.0,
+            -2.5
+          ],
+          "look_at": null,
+          "emote": "none",
+          "speaking": false
+        },
+        {
+          "id": "aling_nena",
+          "position": [
+            2.6,
+            0.0,
+            1.8
+          ],
+          "rotation_y": 180.0,
+          "expression": "scared",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "walk",
+          "move_to": [
+            2.6,
+            0.0,
+            -3.0
+          ],
+          "look_at": null,
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [
+        {
+          "type": "warning_sign",
+          "position": [
+            3.8,
+            0.0,
+            -1.8
+          ],
+          "scale": 1.0,
+          "color": null,
+          "label": "WAG TINGALA"
+        }
+      ],
+      "sfx": [
+        "footsteps"
+      ],
+      "transition": "cross_dissolve"
+    },
+    {
+      "id": "s04_home_warning",
+      "beat": "normal_life",
+      "location": "house_interior",
+      "duration": 8.8,
+      "mood": "warm_indoor",
+      "streetlight_color": null,
+      "fog_density": 0.05,
+      "sky_anomaly": "none",
+      "narration": "Sa loob ng kanilang tahanan, mahigpit na nagpaalala si Aling Nena. 'Miguel, isara mo ang mga kurtina! Huwag mong gagayahin ang nangyari sa tatay mo noon!'",
+      "caption_override": null,
+      "camera": {
+        "shot": "two_shot_interaction",
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "aling_nena",
+        "secondary_character": "miguel",
+        "distance": 8.2,
+        "height": 3.4,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "aling_nena",
+          "position": [
+            1.4,
+            0.0,
+            1.0
+          ],
+          "rotation_y": -75.0,
+          "expression": "angry",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "warn",
+          "move_to": null,
+          "look_at": "miguel",
+          "emote": "none",
+          "speaking": true
+        },
+        {
+          "id": "miguel",
+          "position": [
+            -1.4,
+            0.0,
+            1.0
+          ],
+          "rotation_y": 75.0,
+          "expression": "suspicious",
+          "start_expression": "neutral",
+          "reaction_at": 0.35,
+          "action": "idle",
+          "move_to": null,
+          "look_at": "aling_nena",
+          "emote": "none",
+          "speaking": false
+        },
+        {
+          "id": "tala",
+          "position": [
+            -4.2,
+            0.0,
+            -3.8
+          ],
+          "rotation_y": 20.0,
+          "expression": "scared",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "sit",
+          "move_to": null,
+          "look_at": "aling_nena",
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "whoosh"
+      ],
+      "transition": "cross_dissolve"
+    },
+    {
+      "id": "s05_rooftop_telescope",
+      "beat": "lore",
+      "location": "rooftop",
+      "duration": 9.0,
+      "mood": "sunset",
+      "streetlight_color": null,
+      "fog_density": 0.16,
+      "sky_anomaly": "none",
+      "narration": "Umakyat nang palihim si Miguel sa bubong kung saan naiwan ang lumang teleskopyo ng kanyang ama na biglang naglaho limang taon na ang nakararaan.",
+      "caption_override": null,
+      "camera": {
+        "shot": "push_in",
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "miguel",
+        "secondary_character": null,
+        "distance": 8.5,
+        "height": 3.4,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "miguel",
+          "position": [
+            0.0,
+            0.0,
+            0.6
+          ],
+          "rotation_y": 175.0,
+          "expression": "curious",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "inspect",
+          "move_to": null,
+          "look_at": "prop",
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [
+        {
+          "type": "telescope",
+          "position": [
+            0.0,
+            0.0,
+            -1.6
+          ],
+          "scale": 1.15,
+          "color": null,
+          "label": null
+        }
+      ],
+      "sfx": [
+        "riser"
+      ],
+      "transition": "cross_dissolve"
+    },
+    {
+      "id": "s06_rooftop_hum",
+      "beat": "lore",
+      "location": "rooftop",
+      "duration": 8.8,
+      "mood": "sunset",
+      "streetlight_color": null,
+      "fog_density": 0.2,
+      "sky_anomaly": "none",
+      "narration": "Mula sa tuktok ng gusali, napansin ni Miguel na tuwing papalubog ang araw sa likod ng kabundukan, may mahinang ugong ng makina sa ibabaw ng mga ulap!",
+      "caption_override": null,
+      "camera": {
+        "shot": "over_shoulder",
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "miguel",
+        "secondary_character": null,
+        "distance": 8.4,
+        "height": 3.5,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "miguel",
+          "position": [
+            -0.8,
+            0.0,
+            0.8
+          ],
+          "rotation_y": 180.0,
+          "expression": "curious",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "head_turn",
+          "move_to": null,
+          "look_at": "sky",
+          "emote": "none",
+          "speaking": false
+        },
+        {
+          "id": "paolo",
+          "position": [
+            1.8,
+            0.0,
+            1.0
+          ],
+          "rotation_y": -80.0,
+          "expression": "suspicious",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "idle",
+          "move_to": null,
+          "look_at": "miguel",
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [
+        {
+          "type": "telescope",
+          "position": [
+            -0.8,
+            0.0,
+            -1.5
+          ],
+          "scale": 1.1,
+          "color": null,
+          "label": null
+        }
+      ],
+      "sfx": [
+        "heartbeat"
+      ],
+      "transition": "cut"
+    },
+    {
+      "id": "s07_bridge_sister_promise",
+      "beat": "lore",
+      "location": "park_bridge",
+      "duration": 8.6,
+      "mood": "sunset",
+      "streetlight_color": null,
+      "fog_density": 0.22,
+      "sky_anomaly": "none",
+      "narration": "Bumaba agad si Miguel sa tulay para sunduin ang kapatid niyang si Tala. 'Halika na Tala, kailangan na nating makauwi bago tumunog ang kampana!'",
+      "caption_override": null,
+      "camera": {
+        "shot": "two_shot_interaction",
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "miguel",
+        "secondary_character": "tala",
+        "distance": 8.2,
+        "height": 3.3,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "miguel",
+          "position": [
+            -1.1,
+            0.0,
+            0.8
+          ],
+          "rotation_y": 75.0,
+          "expression": "happy",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "talking_walk",
+          "move_to": [
+            -1.1,
+            0.0,
+            2.2
+          ],
+          "look_at": "tala",
+          "emote": "none",
+          "speaking": true
+        },
+        {
+          "id": "tala",
+          "position": [
+            1.1,
+            0.0,
+            0.8
+          ],
+          "rotation_y": -75.0,
+          "expression": "happy",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "walk",
+          "move_to": [
+            1.1,
+            0.0,
+            2.2
+          ],
+          "look_at": "miguel",
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "footsteps"
+      ],
+      "transition": "cross_dissolve"
+    },
+    {
+      "id": "s08_street_five_fifty_nine",
+      "beat": "temptation",
+      "location": "main_street",
+      "duration": 8.6,
+      "mood": "sunset",
+      "streetlight_color": null,
+      "fog_density": 0.26,
+      "sky_anomaly": "none",
+      "narration": "Eksaktong alas-singko singkwenta'y nuwebe! Nagtakbuhan ang lahat papasok sa mga bahay habang nagmamadaling tinatawid nina Miguel at Tala ang kalsada!",
+      "caption_override": null,
+      "camera": {
+        "shot": "wide_establishing",
+        "target": [
+          0.0,
+          2.6,
+          -2.0
+        ],
+        "target_character": null,
+        "secondary_character": null,
+        "distance": 19.0,
+        "height": 8.8,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "aling_nena",
+          "position": [
+            -3.2,
+            0.0,
+            2.0
+          ],
+          "rotation_y": 180.0,
+          "expression": "panic",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "run",
+          "move_to": [
+            -4.8,
+            0.0,
+            -5.5
+          ],
+          "look_at": null,
+          "emote": "none",
+          "speaking": false
+        },
+        {
+          "id": "paolo",
+          "position": [
+            3.2,
+            0.0,
+            1.5
+          ],
+          "rotation_y": 180.0,
+          "expression": "panic",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "run",
+          "move_to": [
+            4.8,
+            0.0,
+            -5.0
+          ],
+          "look_at": null,
+          "emote": "none",
+          "speaking": false
+        },
+        {
+          "id": "miguel",
+          "position": [
+            -0.6,
+            0.0,
+            2.8
+          ],
+          "rotation_y": 180.0,
+          "expression": "scared",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "run",
+          "move_to": [
+            -0.6,
+            0.0,
+            -1.2
+          ],
+          "look_at": null,
+          "emote": "none",
+          "speaking": false
+        },
+        {
+          "id": "tala",
+          "position": [
+            0.8,
+            0.0,
+            3.0
+          ],
+          "rotation_y": 180.0,
+          "expression": "scared",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "run",
+          "move_to": [
+            0.8,
+            0.0,
+            -1.0
+          ],
+          "look_at": null,
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "footsteps",
+        "clock_toll"
+      ],
+      "transition": "cross_dissolve"
+    },
+    {
+      "id": "s09_plaza_tala_falls",
+      "beat": "temptation",
+      "location": "town_plaza",
+      "duration": 8.8,
+      "mood": "night",
+      "streetlight_color": null,
+      "fog_density": 0.32,
+      "sky_anomaly": "none",
+      "narration": "Pagdaan nila sa plasa, natalisod si Tala sa batuhan malapit sa fountain! Napaluhod siya sa sahig habang umiiyak sa matinding takot!",
+      "caption_override": null,
+      "camera": {
+        "shot": "two_shot_interaction",
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "tala",
+        "secondary_character": "miguel",
+        "distance": 8.0,
+        "height": 3.3,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "tala",
+          "position": [
+            1.0,
+            0.0,
+            1.0
+          ],
+          "rotation_y": -80.0,
+          "expression": "panic",
+          "start_expression": "happy",
+          "reaction_at": 0.18,
+          "action": "kneel",
+          "move_to": null,
+          "look_at": "miguel",
+          "emote": "none",
+          "speaking": false
+        },
+        {
+          "id": "miguel",
+          "position": [
+            -1.2,
+            0.0,
+            1.0
+          ],
+          "rotation_y": 80.0,
+          "expression": "shocked",
+          "start_expression": "neutral",
+          "reaction_at": 0.2,
+          "action": "startle_jump",
+          "move_to": null,
+          "look_at": "tala",
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "gasp_sting",
+        "heartbeat"
+      ],
+      "transition": "cross_dissolve"
+    },
+    {
+      "id": "s10_plaza_bell_six",
+      "beat": "temptation",
+      "location": "town_plaza",
+      "duration": 8.8,
+      "mood": "night",
+      "streetlight_color": null,
+      "fog_density": 0.38,
+      "sky_anomaly": "none",
+      "narration": "Bago pa sila makatayo, kumalembang nang malakas ang kampana sa plasa! Alas-sais na ng gabi, at namatay ang lahat ng ilaw sa paligid!",
+      "caption_override": null,
+      "camera": {
+        "shot": "dramatic_tilt_up",
+        "target": [
+          0.0,
+          2.5,
+          -5.0
+        ],
+        "target_character": null,
+        "secondary_character": null,
+        "distance": 12.0,
+        "height": 3.0,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "miguel",
+          "position": [
+            -0.8,
+            0.0,
+            1.5
+          ],
+          "rotation_y": 180.0,
+          "expression": "scared",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "cover_mouth",
+          "move_to": null,
+          "look_at": "prop",
+          "emote": "none",
+          "speaking": false
+        },
+        {
+          "id": "tala",
+          "position": [
+            0.8,
+            0.0,
+            1.5
+          ],
+          "rotation_y": 180.0,
+          "expression": "panic",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "kneel",
+          "move_to": null,
+          "look_at": null,
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [
+        {
+          "type": "clock_tower",
+          "position": [
+            0.0,
+            0.0,
+            -9.5
+          ],
+          "scale": 1.1,
+          "color": null,
+          "label": "6:00 PM"
+        }
+      ],
+      "sfx": [
+        "clock_toll",
+        "riser"
+      ],
+      "transition": "flash"
+    },
+    {
+      "id": "s11_whisper_from_sky",
+      "beat": "temptation",
+      "location": "town_plaza",
+      "duration": 9.0,
+      "mood": "eerie",
+      "streetlight_color": "#c084fc",
+      "fog_density": 0.42,
+      "sky_anomaly": "none",
+      "narration": "Mahigpit na niyakap ni Miguel si Tala habang nakayuko. Ngunit mula sa langit, isang pamilyar na tinig ang bumulong: 'Miguel... anak, tingnan mo ako...'",
+      "caption_override": null,
+      "camera": {
+        "shot": "push_in",
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "miguel",
+        "secondary_character": null,
+        "distance": 7.6,
+        "height": 2.9,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "miguel",
+          "position": [
+            -0.5,
+            0.0,
+            1.0
+          ],
+          "rotation_y": 0.0,
+          "expression": "shocked",
+          "start_expression": "scared",
+          "reaction_at": 0.3,
+          "action": "kneel",
+          "move_to": null,
+          "look_at": "camera",
+          "emote": "none",
+          "speaking": false
+        },
+        {
+          "id": "tala",
+          "position": [
+            0.9,
+            0.0,
+            1.2
+          ],
+          "rotation_y": -60.0,
+          "expression": "panic",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "freeze",
+          "move_to": null,
+          "look_at": "miguel",
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [
+        {
+          "type": "spotlight",
+          "position": [
+            -0.5,
+            0.0,
+            1.0
+          ],
+          "scale": 1.15,
+          "color": "#c084fc",
+          "label": null
+        }
+      ],
+      "sfx": [
+        "heartbeat",
+        "riser"
+      ],
+      "transition": "cut"
+    },
+    {
+      "id": "s12_miguel_looks_up",
+      "beat": "escalation",
+      "location": "town_plaza",
+      "duration": 8.8,
+      "mood": "eerie",
+      "streetlight_color": "#c084fc",
+      "fog_density": 0.45,
+      "sky_anomaly": "giant_eye",
+      "narration": "Boses iyon ng nawawala niyang ama! Hindi na napigilan ni Miguel ang sarili—dahan-dahan niyang iniangat ang kanyang mukha patungo sa kalangitan!",
+      "caption_override": null,
+      "camera": {
+        "shot": "low_angle_sky",
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "miguel",
+        "secondary_character": null,
+        "distance": 9.2,
+        "height": 2.1,
+        "shake": 0.28
+      },
+      "characters": [
+        {
+          "id": "miguel",
+          "position": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "rotation_y": 180.0,
+          "expression": "shocked",
+          "start_expression": "curious",
+          "reaction_at": 0.25,
+          "action": "look_up",
+          "move_to": null,
+          "look_at": "sky",
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [
+        {
+          "type": "spotlight",
+          "position": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "scale": 1.2,
+          "color": "#ef4444",
+          "label": null
+        }
+      ],
+      "sfx": [
+        "riser",
+        "vine_boom"
+      ],
+      "transition": "flash"
+    },
+    {
+      "id": "s13_giant_eye_shock",
+      "beat": "escalation",
+      "location": "town_plaza",
+      "duration": 9.0,
+      "mood": "eerie",
+      "streetlight_color": "#ef4444",
+      "fog_density": 0.5,
+      "sky_anomaly": "giant_eye",
+      "narration": "Nanlaki ang mga mata ni Miguel! Sa gitna ng lilang ulap, isang dambuhalang matang gawa sa liwanag ang kumurap at tumutok mismo sa kanya!",
+      "caption_override": null,
+      "camera": {
+        "shot": "closeup_reaction",
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "miguel",
+        "secondary_character": null,
+        "distance": 5.3,
+        "height": 2.6,
+        "shake": 0.42
+      },
+      "characters": [
+        {
+          "id": "miguel",
+          "position": [
+            0.0,
+            0.0,
+            0.4
+          ],
+          "rotation_y": 0.0,
+          "expression": "panic",
+          "start_expression": "shocked",
+          "reaction_at": 0.2,
+          "action": "startle_jump",
+          "move_to": null,
+          "look_at": "camera",
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [
+        {
+          "type": "spotlight",
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "scale": 1.3,
+          "color": "#ef4444",
+          "label": null
+        }
+      ],
+      "sfx": [
+        "vine_boom",
+        "gasp_sting"
+      ],
+      "transition": "cut"
+    },
+    {
+      "id": "s14_street_beam_chase",
+      "beat": "escalation",
+      "location": "main_street",
+      "duration": 8.8,
+      "mood": "eerie",
+      "streetlight_color": "#ef4444",
+      "fog_density": 0.5,
+      "sky_anomaly": "giant_eye",
+      "narration": "Bumagsak ang pulang sinag sa kalsada! Binuhat ni Miguel si Tala at tumakbo sila nang buong bilis habang hinahabol sila ng liwanag mula sa langit!",
+      "caption_override": null,
+      "camera": {
+        "shot": "dolly_track",
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "miguel",
+        "secondary_character": null,
+        "distance": 8.6,
+        "height": 3.5,
+        "shake": 0.34
+      },
+      "characters": [
+        {
+          "id": "miguel",
+          "position": [
+            -0.6,
+            0.0,
+            3.0
+          ],
+          "rotation_y": 180.0,
+          "expression": "panic",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "run",
+          "move_to": [
+            -0.6,
+            0.0,
+            -3.5
+          ],
+          "look_at": null,
+          "emote": "none",
+          "speaking": false
+        },
+        {
+          "id": "tala",
+          "position": [
+            0.8,
+            0.0,
+            3.2
+          ],
+          "rotation_y": 180.0,
+          "expression": "panic",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "run",
+          "move_to": [
+            0.8,
+            0.0,
+            -3.2
+          ],
+          "look_at": null,
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [
+        {
+          "type": "red_signal_beam",
+          "position": [
+            0.0,
+            0.0,
+            0.5
+          ],
+          "scale": 1.25,
+          "color": "#ef4444",
+          "label": null
+        }
+      ],
+      "sfx": [
+        "siren_beep",
+        "footsteps"
+      ],
+      "transition": "cross_dissolve"
+    },
+    {
+      "id": "s15_alley_crouch_escape",
+      "beat": "chase",
+      "location": "dark_alley",
+      "duration": 8.8,
+      "mood": "eerie",
+      "streetlight_color": "#ef4444",
+      "fog_density": 0.45,
+      "sky_anomaly": "none",
+      "narration": "Lumiko sila sa makipot na eskinita kung saan sila sinalubong ni Paolo! Nagtago silang tatlo sa likod ng mga kahon habang dumadaan ang sinag!",
+      "caption_override": null,
+      "camera": {
+        "shot": "orbit",
+        "target": [
+          0.0,
+          1.8,
+          -1.5
+        ],
+        "target_character": null,
+        "secondary_character": null,
+        "distance": 9.8,
+        "height": 3.8,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "miguel",
+          "position": [
+            -2.0,
+            0.0,
+            -1.5
+          ],
+          "rotation_y": 90.0,
+          "expression": "panic",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "crouch_hide",
+          "move_to": null,
+          "look_at": null,
+          "emote": "none",
+          "speaking": false
+        },
+        {
+          "id": "tala",
+          "position": [
+            -1.0,
+            0.0,
+            -2.5
+          ],
+          "rotation_y": 60.0,
+          "expression": "scared",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "crouch_hide",
+          "move_to": null,
+          "look_at": null,
+          "emote": "none",
+          "speaking": false
+        },
+        {
+          "id": "paolo",
+          "position": [
+            2.2,
+            0.0,
+            -1.8
+          ],
+          "rotation_y": -90.0,
+          "expression": "panic",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "crouch_hide",
+          "move_to": null,
+          "look_at": "miguel",
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [
+        {
+          "type": "red_signal_beam",
+          "position": [
+            0.0,
+            0.0,
+            -4.5
+          ],
+          "scale": 1.2,
+          "color": "#ef4444",
+          "label": null
+        }
+      ],
+      "sfx": [
+        "heartbeat",
+        "whoosh"
+      ],
+      "transition": "cross_dissolve"
+    },
+    {
+      "id": "s16_control_room_discovery",
+      "beat": "chase",
+      "location": "control_room",
+      "duration": 9.2,
+      "mood": "night",
+      "streetlight_color": null,
+      "fog_density": 0.2,
+      "sky_anomaly": "none",
+      "narration": "Sa dulo ng eskinita, nabuksan nila ang isang tagong pinto patungo sa lihim na silid ng mga monitor! Nakita nila roon ang mapa ng buong San Roque!",
+      "caption_override": null,
+      "camera": {
+        "shot": "two_shot_interaction",
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "miguel",
+        "secondary_character": "paolo",
+        "distance": 8.6,
+        "height": 3.5,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "miguel",
+          "position": [
+            -1.3,
+            0.0,
+            1.0
+          ],
+          "rotation_y": 75.0,
+          "expression": "shocked",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "inspect",
+          "move_to": null,
+          "look_at": "paolo",
+          "emote": "none",
+          "speaking": false
+        },
+        {
+          "id": "paolo",
+          "position": [
+            1.4,
+            0.0,
+            1.0
+          ],
+          "rotation_y": -75.0,
+          "expression": "shocked",
+          "start_expression": "scared",
+          "reaction_at": 0.3,
+          "action": "startle_jump",
+          "move_to": null,
+          "look_at": "miguel",
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "riser",
+        "chime"
+      ],
+      "transition": "cross_dissolve"
+    },
+    {
+      "id": "s17_aling_nena_confession",
+      "beat": "chase",
+      "location": "control_room",
+      "duration": 9.4,
+      "mood": "night",
+      "streetlight_color": null,
+      "fog_density": 0.18,
+      "sky_anomaly": "none",
+      "narration": "Pumasok si Aling Nena sa silid at umiiyak na umamin: 'Hindi halimaw ang nasa itaas, Miguel... nasa loob tayo ng isang higanteng simboryo at eksperimento!'",
+      "caption_override": null,
+      "camera": {
+        "shot": "two_shot_interaction",
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "aling_nena",
+        "secondary_character": "miguel",
+        "distance": 8.6,
+        "height": 3.5,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "aling_nena",
+          "position": [
+            1.5,
+            0.0,
+            0.8
+          ],
+          "rotation_y": -80.0,
+          "expression": "scared",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "talk",
+          "move_to": null,
+          "look_at": "miguel",
+          "emote": "none",
+          "speaking": true
+        },
+        {
+          "id": "miguel",
+          "position": [
+            -1.4,
+            0.0,
+            0.8
+          ],
+          "rotation_y": 80.0,
+          "expression": "shocked",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "point_up",
+          "move_to": null,
+          "look_at": "aling_nena",
+          "emote": "none",
+          "speaking": false
+        },
+        {
+          "id": "tala",
+          "position": [
+            0.0,
+            0.0,
+            2.0
+          ],
+          "rotation_y": 180.0,
+          "expression": "scared",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "shiver",
+          "move_to": null,
+          "look_at": "aling_nena",
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "vine_boom",
+        "heartbeat"
+      ],
+      "transition": "cut"
+    },
+    {
+      "id": "s18_truth_about_father",
+      "beat": "climax",
+      "location": "control_room",
+      "duration": 9.2,
+      "mood": "night",
+      "streetlight_color": null,
+      "fog_density": 0.16,
+      "sky_anomaly": "none",
+      "narration": "'Tuwing alas-sais binubuksan ng mga tagalabas ang bubong para magmasid! Ang tatay mo ay hindi namatay—nakahanap siya ng daan palabas at hinihintay kayo!'",
+      "caption_override": null,
+      "camera": {
+        "shot": "closeup_reaction",
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "aling_nena",
+        "secondary_character": null,
+        "distance": 5.5,
+        "height": 2.6,
+        "shake": 0.12
+      },
+      "characters": [
+        {
+          "id": "aling_nena",
+          "position": [
+            0.0,
+            0.0,
+            0.5
+          ],
+          "rotation_y": 0.0,
+          "expression": "panic",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "talk",
+          "move_to": null,
+          "look_at": "camera",
+          "emote": "none",
+          "speaking": true
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "gasp_sting"
+      ],
+      "transition": "cut"
+    },
+    {
+      "id": "s19_rooftop_key_drop",
+      "beat": "climax",
+      "location": "rooftop",
+      "duration": 9.2,
+      "mood": "eerie",
+      "streetlight_color": "#38bdf8",
+      "fog_density": 0.35,
+      "sky_anomaly": "purple_rift",
+      "narration": "Pag-akyat nila sa bubong, nagkulay-asul ang kalangitan! Mula sa siwang sa ulap, bumagsak sa harap ni Miguel ang kumikinang na susi na may pangalan ng ama niya!",
+      "caption_override": null,
+      "camera": {
+        "shot": "low_angle_sky",
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "miguel",
+        "secondary_character": null,
+        "distance": 8.8,
+        "height": 2.2,
+        "shake": 0.3
+      },
+      "characters": [
+        {
+          "id": "miguel",
+          "position": [
+            0.0,
+            0.0,
+            0.8
+          ],
+          "rotation_y": 180.0,
+          "expression": "shocked",
+          "start_expression": "curious",
+          "reaction_at": 0.25,
+          "action": "point_up",
+          "move_to": null,
+          "look_at": "sky",
+          "emote": "none",
+          "speaking": false
+        },
+        {
+          "id": "paolo",
+          "position": [
+            2.2,
+            0.0,
+            1.5
+          ],
+          "rotation_y": -160.0,
+          "expression": "shocked",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "look_up",
+          "move_to": null,
+          "look_at": "sky",
+          "emote": "none",
+          "speaking": false
+        },
+        {
+          "id": "tala",
+          "position": [
+            -2.0,
+            0.0,
+            1.5
+          ],
+          "rotation_y": 160.0,
+          "expression": "happy",
+          "start_expression": null,
+          "reaction_at": 0.25,
+          "action": "wave",
+          "move_to": null,
+          "look_at": "sky",
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [
+        {
+          "type": "glowing_key",
+          "position": [
+            0.0,
+            0.4,
+            -0.8
+          ],
+          "scale": 1.15,
+          "color": null,
+          "label": null
+        },
+        {
+          "type": "spotlight",
+          "position": [
+            0.0,
+            0.0,
+            0.8
+          ],
+          "scale": 1.25,
+          "color": "#38bdf8",
+          "label": null
+        }
+      ],
+      "sfx": [
+        "chime",
+        "thunder"
+      ],
+      "transition": "flash"
+    },
+    {
+      "id": "s20_outro_hook",
+      "beat": "outro",
+      "location": "rooftop",
+      "duration": 9.5,
+      "mood": "sunset",
+      "streetlight_color": null,
+      "fog_density": 0.18,
+      "sky_anomaly": "none",
+      "narration": "Ngayon, hawak na ni Miguel ang susi palabas ng San Roque! Kung ikaw si Miguel, bubuksan mo ba ang langit bukas ng alas-sais? I-comment mo at abangan ang Part 2!",
+      "caption_override": null,
+      "camera": {
+        "shot": "closeup_reaction",
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "miguel",
+        "secondary_character": null,
+        "distance": 5.4,
+        "height": 2.6,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "miguel",
+          "position": [
+            0.0,
+            0.0,
+            0.4
+          ],
+          "rotation_y": 0.0,
+          "expression": "suspicious",
+          "start_expression": "shocked",
+          "reaction_at": 0.3,
+          "action": "idle",
+          "move_to": null,
+          "look_at": "camera",
+          "emote": "none",
+          "speaking": false
+        }
+      ],
+      "props": [
+        {
+          "type": "glowing_key",
+          "position": [
+            1.1,
+            0.8,
+            0.6
+          ],
+          "scale": 0.85,
+          "color": null,
+          "label": null
+        }
+      ],
+      "sfx": [
+        "vine_boom",
+        "chime"
+      ],
+      "transition": "fade"
+    }
+  ]
+}

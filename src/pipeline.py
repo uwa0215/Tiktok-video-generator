@@ -1,0 +1,90 @@
+"""Shared end-to-end video generation pipeline used by both CLI and Web Dashboard."""
+
+from __future__ import annotations
+
+import shutil
+import time
+from pathlib import Path
+from typing import Callable, Optional
+
+from src.assemble import assemble_video
+from src.audio import build_story_audio
+from src.renderer.render_scenes import render_story_scenes
+from src.story_schema import StoryConfig
+
+PipelineProgress = Optional[Callable[[float, str, str], None]]
+# Callback signature: (overall_percent_0_to_100, stage_label, detail_message)
+
+
+def generate_story_video(
+    story: StoryConfig,
+    output_mp4: Optional[Path] = None,
+    voice_override: Optional[str] = None,
+    target_duration_override: Optional[float] = None,
+    keep_temp: bool = False,
+    on_progress: PipelineProgress = None,
+) -> dict:
+    """Execute the full 4-stage pipeline for a validated StoryConfig and return metadata."""
+    t0 = time.perf_counter()
+    final_mp4 = output_mp4 if output_mp4 else Path("output") / f"{story.slug}.mp4"
+    work_dir = final_mp4.parent / f"_tmp_{story.slug}_{int(time.time())}"
+    work_dir.mkdir(parents=True, exist_ok=True)
+
+    def emit(pct: float, stage: str, msg: str) -> None:
+        if on_progress:
+            on_progress(round(max(0.0, min(100.0, pct)), 1), stage, msg)
+
+    try:
+        emit(2.0, "1/4 Storyboard", f"Validated '{story.title}' ({len(story.scenes)} scenes)")
+
+        # Stage 2: Audio & TTS (2% -> 22%)
+        emit(4.0, "2/4 Tagalog Voiceover & Audio", "Starting Filipino neural TTS synthesis...")
+        audio_res = build_story_audio(
+            story=story,
+            work_dir=work_dir,
+            voice_override=voice_override,
+            target_duration_override=target_duration_override,
+            on_progress=lambda frac, m: emit(4.0 + frac * 18.0, "2/4 Tagalog Voiceover & Audio", m),
+        )
+
+        # Stage 3: 3D Block-Town Render (22% -> 88%)
+        emit(22.0, "3/4 3D Block-Town Render", f"Launching Three.js 3D town ({len(story.scenes)} scenes)...")
+        scene_clips = render_story_scenes(
+            story=story,
+            scene_durations=audio_res.scene_durations,
+            work_dir=work_dir,
+            on_progress=lambda frac, m: emit(22.0 + frac * 66.0, "3/4 3D Block-Town Render", m),
+        )
+
+        # Stage 4: FFmpeg Assembly (88% -> 100%)
+        emit(88.0, "4/4 FFmpeg Video Mastering", "Stitching scenes & burning Tagalog captions...")
+        assemble_video(
+            scene_clips=scene_clips,
+            master_wav=audio_res.master_wav,
+            captions=audio_res.captions,
+            output_mp4=final_mp4,
+            work_dir=work_dir,
+            fps=story.fps,
+            width=story.width,
+            height=story.height,
+            on_progress=lambda frac, m: emit(88.0 + frac * 12.0, "4/4 FFmpeg Video Mastering", m),
+        )
+
+        elapsed = time.perf_counter() - t0
+        size_mb = final_mp4.stat().st_size / (1024 * 1024)
+        emit(
+            100.0,
+            "Completed",
+            f"Ready! {final_mp4.name} ({audio_res.total_duration:.1f}s, {size_mb:.2f} MB in {elapsed:.1f}s)",
+        )
+        return {
+            "output_path": str(final_mp4),
+            "filename": final_mp4.name,
+            "duration": round(audio_res.total_duration, 2),
+            "size_mb": round(size_mb, 2),
+            "elapsed_sec": round(elapsed, 1),
+            "scenes_count": len(story.scenes),
+        }
+    finally:
+        if not keep_temp and work_dir.exists():
+            shutil.rmtree(work_dir, ignore_errors=True)
