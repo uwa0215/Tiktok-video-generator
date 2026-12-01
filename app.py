@@ -21,10 +21,11 @@ from typing import Any, Optional
 import imageio_ffmpeg
 import uvicorn
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+from src.audio import list_filipino_voices, synthesize_voice_preview
 from src.pipeline import generate_story_video
 from src.story_generator import generate_story_from_rule
 from src.story_schema import StoryConfig, load_story, save_story
@@ -82,7 +83,7 @@ _JOBS_LOCK = threading.Lock()
 
 class PreviewStoryboardRequest(BaseModel):
     rule: str
-    voice: str = "fil-PH-AngeloNeural"
+    voice: str = "gtl-pinay-kwento"
     duration: float = 180.0
     bgm_mood: Optional[str] = None
     house_style: Optional[str] = None
@@ -95,7 +96,7 @@ class GenerateVideoRequest(BaseModel):
     rule: Optional[str] = None
     story_slug: Optional[str] = None
     story_data: Optional[dict[str, Any]] = None
-    voice: str = "fil-PH-AngeloNeural"
+    voice: str = "gtl-pinay-kwento"
     duration: float = 180.0
     bgm_mood: Optional[str] = None
     house_style: Optional[str] = None
@@ -103,10 +104,31 @@ class GenerateVideoRequest(BaseModel):
     save_to_stories: bool = True
 
 
+class VoicePreviewRequest(BaseModel):
+    voice: str = "gtl-pinay-kwento"
+    text: Optional[str] = None
+    gemini_api_key: Optional[str] = None
+
+
 @app.get("/", response_class=HTMLResponse)
 def index() -> HTMLResponse:
     html_path = WEB_DIR / "index.html"
     return HTMLResponse(html_path.read_text(encoding="utf-8"))
+
+
+@app.get("/api/voices")
+def get_voices() -> list[dict[str, str]]:
+    return list_filipino_voices()
+
+
+@app.post("/api/voice/preview")
+def preview_voice(req: VoicePreviewRequest) -> Response:
+    mp3_bytes = synthesize_voice_preview(
+        voice_id=req.voice,
+        sample_text=req.text,
+        gemini_api_key=req.gemini_api_key,
+    )
+    return Response(content=mp3_bytes, media_type="audio/mpeg")
 
 
 @app.get("/api/stories")
@@ -237,6 +259,7 @@ def start_generation(req: GenerateVideoRequest) -> dict[str, Any]:
                 output_mp4=out_mp4,
                 voice_override=story.voice,
                 target_duration_override=story.target_duration,
+                gemini_api_key=req.gemini_api_key,
                 on_progress=_on_prog,
             )
             res["video_url"] = f"/videos/{out_mp4.name}?t={int(time.time())}"

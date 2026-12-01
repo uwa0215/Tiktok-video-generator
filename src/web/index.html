@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Sa Bayang Ito — 3D Tagalog TikTok Story Studio</title>
-  <link rel="stylesheet" href="/static/styles.css?v=5" />
+  <link rel="stylesheet" href="/static/styles.css?v=7" />
 </head>
 <body>
   <header class="topbar">
@@ -60,11 +60,26 @@
         <!-- STUDIO CONTROLS -->
         <div class="settings-grid">
           <div class="field">
-            <label for="voiceSelect">Filipino Voiceover (TTS)</label>
-            <select id="voiceSelect">
-              <option value="fil-PH-AngeloNeural">🎙️ Angelo (Male Dramatic Storyteller)</option>
-              <option value="fil-PH-BlessicaNeural">🎙️ Blessica (Female Expressive Storyteller)</option>
-            </select>
+            <label for="voiceSelect">Natural Filipino Voiceover (Tagalog Accent)</label>
+            <div class="voice-select-row">
+              <select id="voiceSelect">
+                <optgroup label="🇵🇭 Pure Native Tagalog Accent (Recommended)">
+                  <option value="gtl-pinay-kwento" selected>🇵🇭 Ate Malaya — Pure Native Tagalog (Viral Pinay Kwento)</option>
+                  <option value="gtl-pinay-kalma">🌙 Ate Tala — Pure Native Tagalog (Calm Mystery Narrator)</option>
+                </optgroup>
+                <optgroup label="🎙️ Studio Pinoy Radio & TikTok Personas">
+                  <option value="pinoy-kwentista-male">🎙️ Kuya Makisig — Natural Pinoy Kwentista (Warm Male)</option>
+                  <option value="pinoy-lagim-deep">🕯️ Mang Tasyo — Gabi ng Lagim (Deep Horror-Mystery)</option>
+                  <option value="pinay-drama-female">🌸 Ate Clara — Expressive Filipina Drama Storyteller</option>
+                  <option value="pinoy-tiktok-fast">⚡ Kuya Carlo — Fast Viral Pinoy TikTok Narrator</option>
+                </optgroup>
+                <optgroup label="✨ AI Native Tagalog Audio (Uses Optional Gemini Key)">
+                  <option value="gemini-pinoy-male">✨ Kuya Rafael — AI Native Pinoy Male (Gemini 2.5 Audio)</option>
+                  <option value="gemini-pinay-female">✨ Ate Amihan — AI Native Pinay Female (Gemini 2.5 Audio)</option>
+                </optgroup>
+              </select>
+              <button type="button" id="sampleVoiceBtn" class="btn-sample" title="Listen to a Tagalog voice sample">🔊 Sample</button>
+            </div>
           </div>
 
           <div class="field">
@@ -100,11 +115,11 @@
         </div>
 
         <details class="ai-key-drawer">
-          <summary>🤖 Optional: Gemini AI Screenwriter Key (for custom AI-written Cold-Open & Loophole scripts)</summary>
+          <summary>🤖 Optional: Gemini API Key (unlocks AI Native Tagalog Voices & custom AI Screenwriter)</summary>
           <input
             type="password"
             id="geminiKeyInput"
-            placeholder="Paste optional GEMINI_API_KEY (saved locally in your browser; leave blank for built-in Cold-Open engine)"
+            placeholder="Paste optional GEMINI_API_KEY (saved locally; leave blank for free built-in Filipino voices)"
           />
         </details>
 
@@ -191,6 +206,6 @@
   </main>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="/static/dashboard.js?v=6"></script>
+  <script src="/static/dashboard.js?v=7"></script>
 </body>
 </html>

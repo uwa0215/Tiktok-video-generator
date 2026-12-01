@@ -21,6 +21,7 @@ def generate_story_video(
     output_mp4: Optional[Path] = None,
     voice_override: Optional[str] = None,
     target_duration_override: Optional[float] = None,
+    gemini_api_key: Optional[str] = None,
     keep_temp: bool = False,
     on_progress: PipelineProgress = None,
 ) -> dict:
@@ -38,12 +39,13 @@ def generate_story_video(
         emit(2.0, "1/4 Storyboard", f"Validated '{story.title}' ({len(story.scenes)} scenes)")
 
         # Stage 2: Audio & TTS (2% -> 22%)
-        emit(4.0, "2/4 Tagalog Voiceover & Audio", "Starting Filipino neural TTS synthesis...")
+        emit(4.0, "2/4 Tagalog Voiceover & Audio", "Starting Natural Filipino TTS synthesis...")
         audio_res = build_story_audio(
             story=story,
             work_dir=work_dir,
             voice_override=voice_override,
             target_duration_override=target_duration_override,
+            gemini_api_key=gemini_api_key,
             on_progress=lambda frac, m: emit(4.0 + frac * 18.0, "2/4 Tagalog Voiceover & Audio", m),
         )
 

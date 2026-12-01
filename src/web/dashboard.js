@@ -13,7 +13,9 @@
   const presetList = document.getElementById("presetList");
   const presetCount = document.getElementById("presetCount");
   const voiceSelect = document.getElementById("voiceSelect");
+  const sampleVoiceBtn = document.getElementById("sampleVoiceBtn");
   const durationSelect = document.getElementById("durationSelect");
+  let sampleAudio = null;
   const bgmSelect = document.getElementById("bgmSelect");
   const houseStyleSelect = document.getElementById("houseStyleSelect");
   const geminiKeyInput = document.getElementById("geminiKeyInput");
@@ -87,12 +89,73 @@
     });
   });
 
+  // Live Filipino Voice Sample Audition
+  function stopSampleAudio() {
+    if (sampleAudio) {
+      sampleAudio.pause();
+      if (sampleAudio._blobUrl) URL.revokeObjectURL(sampleAudio._blobUrl);
+      sampleAudio = null;
+    }
+    if (sampleVoiceBtn) {
+      sampleVoiceBtn.textContent = "🔊 Sample";
+      sampleVoiceBtn.classList.remove("playing");
+    }
+  }
+
+  if (sampleVoiceBtn) {
+    sampleVoiceBtn.addEventListener("click", async () => {
+      if (sampleAudio) {
+        stopSampleAudio();
+        return;
+      }
+      sampleVoiceBtn.disabled = true;
+      sampleVoiceBtn.textContent = "⏳...";
+      try {
+        const res = await fetch("/api/voice/preview", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            voice: voiceSelect.value,
+            text: ruleInput.value.trim(),
+            gemini_api_key: geminiKeyInput ? geminiKeyInput.value.trim() : "",
+          }),
+        });
+        if (!res.ok) {
+          const errData = await parseApiResponse(res);
+          throw new Error(errData.detail || "Voice sample failed");
+        }
+        const blob = await res.blob();
+        const blobUrl = URL.createObjectURL(blob);
+        sampleAudio = new Audio(blobUrl);
+        sampleAudio._blobUrl = blobUrl;
+        sampleVoiceBtn.textContent = "⏹ Stop";
+        sampleVoiceBtn.classList.add("playing");
+        sampleAudio.addEventListener("ended", stopSampleAudio);
+        sampleAudio.addEventListener("error", stopSampleAudio);
+        await sampleAudio.play();
+      } catch (err) {
+        stopSampleAudio();
+        showToast(`Voice preview error: ${err.message}`);
+      } finally {
+        sampleVoiceBtn.disabled = false;
+      }
+    });
+    voiceSelect.addEventListener("change", () => {
+      if (sampleAudio) stopSampleAudio();
+    });
+  }
+
   // Update button label when duration changes
   durationSelect.addEventListener("change", () => {
     const sec = Number(durationSelect.value);
     const label = sec >= 180 ? "3-Min" : sec >= 60 ? "1-Min" : "30s";
     generateBtn.textContent = `🎬 Generate ${label} Video`;
   });
+
+  const LEGACY_VOICE_MAP = {
+    "fil-PH-AngeloNeural": "pinoy-kwentista-male",
+    "fil-PH-BlessicaNeural": "pinay-drama-female",
+  };
 
   // Load saved/preset stories
   async function loadPresets() {
@@ -118,7 +181,10 @@
         `;
         card.addEventListener("click", () => {
           selectedPresetSlug = st.slug;
-          voiceSelect.value = st.voice || "fil-PH-AngeloNeural";
+          const mappedVoice = LEGACY_VOICE_MAP[st.voice] || st.voice || "gtl-pinay-kwento";
+          if ([...voiceSelect.options].some((o) => o.value === mappedVoice)) {
+            voiceSelect.value = mappedVoice;
+          }
           document.querySelectorAll(".preset-card").forEach((c) => c.classList.remove("selected"));
           card.classList.add("selected");
         });

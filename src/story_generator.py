@@ -258,7 +258,7 @@ Return ONLY valid JSON matching StoryConfig:
 def generate_story_from_rule(
     rule: str,
     slug: Optional[str] = None,
-    voice: str = "fil-PH-AngeloNeural",
+    voice: str = "gtl-pinay-kwento",
     target_duration: float = 180.0,
     bgm_override: Optional[str] = None,
     house_style_override: Optional[str] = None,
@@ -847,8 +847,8 @@ def main() -> None:
     parser.add_argument("--duration", type=float, default=180.0, help="Target duration in seconds (default: 180).")
     parser.add_argument(
         "--voice",
-        default="fil-PH-AngeloNeural",
-        help="Filipino TTS voice (default: fil-PH-AngeloNeural).",
+        default="gtl-pinay-kwento",
+        help="Filipino TTS voice profile (default: gtl-pinay-kwento).",
     )
     args = parser.parse_args()
 

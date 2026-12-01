@@ -1,14 +1,20 @@
-"""Multi-Voice Tagalog TTS Cast, Word-Level Karaoke Timing, Dark-Piano/Strings BGM & Foley."""
+"""Multi-Engine Natural Filipino Voiceover Cast, Tagalog Prosody Shaper, Word Karaoke Timing & Cinema BGM."""
 
 from __future__ import annotations
 
 import asyncio
+import base64
 import dataclasses
+import json
+import os
 import re
 import subprocess
+import tempfile
+import urllib.parse
+import urllib.request
 import wave
 from pathlib import Path
-from typing import Callable, Optional
+from typing import Any, Callable, Optional
 
 import edge_tts
 import imageio_ffmpeg
@@ -18,6 +24,178 @@ from src.story_schema import CharacterConfig, SceneConfig, StoryConfig
 
 SAMPLE_RATE = 44100
 ProgressCallback = Optional[Callable[[float, str], None]]
+
+# Curated Natural Filipino Voiceover Personas
+FILIPINO_VOICE_PROFILES: dict[str, dict[str, Any]] = {
+    "gtl-pinay-kwento": {
+        "id": "gtl-pinay-kwento",
+        "label": "🇵🇭 Ate Malaya — Pure Native Tagalog (Viral Pinay Kwento)",
+        "engine": "google_tl",
+        "base_voice": "tl",
+        "rate": "+0%",
+        "pitch": "+0Hz",
+        "rb_tempo": 1.08,
+        "rb_pitch": 1.00,
+        "chest_db": 2.6,
+        "gender": "female",
+    },
+    "pinoy-kwentista-male": {
+        "id": "pinoy-kwentista-male",
+        "label": "🎙️ Kuya Makisig — Natural Pinoy Kwentista (Warm Male)",
+        "engine": "edge",
+        "base_voice": "fil-PH-AngeloNeural",
+        "rate": "+1%",
+        "pitch": "-2Hz",
+        "rb_tempo": 1.01,
+        "rb_pitch": 0.97,
+        "chest_db": 3.4,
+        "gender": "male",
+    },
+    "pinoy-lagim-deep": {
+        "id": "pinoy-lagim-deep",
+        "label": "🕯️ Mang Tasyo — Gabi ng Lagim (Deep Pinoy Horror-Mystery)",
+        "engine": "edge",
+        "base_voice": "fil-PH-AngeloNeural",
+        "rate": "-3%",
+        "pitch": "-6Hz",
+        "rb_tempo": 0.97,
+        "rb_pitch": 0.93,
+        "chest_db": 4.2,
+        "gender": "male",
+    },
+    "gtl-pinay-kalma": {
+        "id": "gtl-pinay-kalma",
+        "label": "🌙 Ate Tala — Pure Native Tagalog (Calm Mystery Narrator)",
+        "engine": "google_tl",
+        "base_voice": "tl",
+        "rate": "+0%",
+        "pitch": "+0Hz",
+        "rb_tempo": 0.99,
+        "rb_pitch": 0.97,
+        "chest_db": 3.0,
+        "gender": "female",
+    },
+    "pinay-drama-female": {
+        "id": "pinay-drama-female",
+        "label": "🌸 Ate Clara — Expressive Filipina Drama Storyteller",
+        "engine": "edge",
+        "base_voice": "fil-PH-BlessicaNeural",
+        "rate": "+2%",
+        "pitch": "-2Hz",
+        "rb_tempo": 1.01,
+        "rb_pitch": 0.98,
+        "chest_db": 2.8,
+        "gender": "female",
+    },
+    "pinoy-tiktok-fast": {
+        "id": "pinoy-tiktok-fast",
+        "label": "⚡ Kuya Carlo — Fast Viral Pinoy TikTok Narrator",
+        "engine": "edge",
+        "base_voice": "fil-PH-AngeloNeural",
+        "rate": "+9%",
+        "pitch": "+1Hz",
+        "rb_tempo": 1.04,
+        "rb_pitch": 1.00,
+        "chest_db": 2.8,
+        "gender": "male",
+    },
+    "gemini-pinoy-male": {
+        "id": "gemini-pinoy-male",
+        "label": "✨ AI Native Pinoy Male — Kuya Rafael (Gemini 2.5 Audio)",
+        "engine": "gemini_tts",
+        "base_voice": "Charon",
+        "fallback_id": "pinoy-kwentista-male",
+        "rate": "+0%",
+        "pitch": "+0Hz",
+        "rb_tempo": 1.02,
+        "rb_pitch": 1.00,
+        "chest_db": 2.2,
+        "gender": "male",
+    },
+    "gemini-pinay-female": {
+        "id": "gemini-pinay-female",
+        "label": "✨ AI Native Pinay Female — Ate Amihan (Gemini 2.5 Audio)",
+        "engine": "gemini_tts",
+        "base_voice": "Aoede",
+        "fallback_id": "gtl-pinay-kwento",
+        "rate": "+0%",
+        "pitch": "+0Hz",
+        "rb_tempo": 1.02,
+        "rb_pitch": 1.00,
+        "chest_db": 2.0,
+        "gender": "female",
+    },
+}
+
+# Backwards-compatible aliases for existing preset JSONs
+VOICE_ALIASES: dict[str, str] = {
+    "fil-PH-AngeloNeural": "pinoy-kwentista-male",
+    "fil-PH-BlessicaNeural": "pinay-drama-female",
+}
+
+
+def list_filipino_voices() -> list[dict[str, str]]:
+    return [
+        {"id": p["id"], "label": p["label"], "engine": p["engine"], "gender": p["gender"]}
+        for p in FILIPINO_VOICE_PROFILES.values()
+    ]
+
+
+def _resolve_voice_profile(voice_id: str, gemini_api_key: Optional[str] = None) -> dict[str, Any]:
+    mapped = VOICE_ALIASES.get(voice_id, voice_id)
+    prof = dict(FILIPINO_VOICE_PROFILES.get(mapped, FILIPINO_VOICE_PROFILES["gtl-pinay-kwento"]))
+    if prof["engine"] == "gemini_tts":
+        active_key = (gemini_api_key or os.environ.get("GEMINI_API_KEY") or "").strip()
+        if not active_key:
+            fb = prof.get("fallback_id", "gtl-pinay-kwento")
+            prof = dict(FILIPINO_VOICE_PROFILES[fb])
+    return prof
+
+
+def _naturalize_tagalog_for_tts(text: str) -> str:
+    """Convert English numerals/loanwords & stiff punctuation into natural spoken Filipino phrasing."""
+    s = text.strip()
+    # Natural spoken Tagalog time & number phrases (avoids sudden American-English accent switches)
+    replacements = [
+        (r"\b6:00\s*PM\b", "alas-sais ng gabi"),
+        (r"\b12:00\s*AM\b", "alas-dose ng hatinggabi"),
+        (r"\b5:59\s*PM\b", "alas-singko singkwenta'y nuwebe ng hapon"),
+        (r"\bPart\s*2\b", "Part Tu"),
+        (r"\bPart\s*3\b", "Part Tri"),
+        (r"\bI-comment\b", "I-koment"),
+        (r"\bi-comment\b", "i-koment"),
+        (r"\bcurfew\b", "kerfyu"),
+        (r"\bVIP\b", "Vi-Ay-Pi"),
+        (r"\b100F\b", "ika-isandaang palapag"),
+        (r"\b24\b", "dalawampu't apat"),
+    ]
+    for pat, rep in replacements:
+        s = re.sub(pat, rep, s, flags=re.IGNORECASE)
+
+    # Turn em-dashes and double-hyphens into natural Pinoy storytelling breath pauses
+    s = re.sub(r"\s*(?:—|--)\s*", ", ... ", s)
+    s = re.sub(r"\.{3,}", " ... ", s)
+    # Add natural conversational breath after standalone Tagalog conjunctions (never after -ng linkers!)
+    s = re.sub(r"\b(Subalit|Ngunit|Samantala|Gayunpaman)\s+(?![,.])", r"\1, ", s)
+    s = re.sub(r"\s{2,}", " ", s).strip()
+    return s
+
+
+def _beat_prosody_multipliers(beat: str, is_quote: bool) -> tuple[float, float]:
+    """Return (tempo_mult, pitch_mult) so narration breathes dynamically across story acts."""
+    if is_quote:
+        return (1.0, 1.0)
+    table = {
+        "hook": (1.03, 0.99),
+        "normal_life": (1.00, 1.00),
+        "lore": (0.99, 0.99),
+        "temptation": (0.98, 0.985),
+        "escalation": (1.05, 1.015),
+        "chase": (1.05, 1.015),
+        "climax": (1.02, 0.99),
+        "outro": (1.01, 1.00),
+    }
+    return table.get(beat, (1.0, 1.0))
 
 
 @dataclasses.dataclass
@@ -37,17 +215,14 @@ class AudioBuildResult:
     total_duration: float
 
 
-def _select_character_voice_profile(
-    char_cfg: Optional[CharacterConfig], narrator_voice: str
-) -> tuple[str, str, str]:
-    """Return (voice_name, rate, pitch) tailored to a specific cast member."""
+def _select_character_voice_spec(
+    char_cfg: Optional[CharacterConfig], narrator_prof: dict[str, Any]
+) -> dict[str, Any]:
+    """Return a distinct voice profile dict tailored to a specific cast member."""
+    narrator_id = narrator_prof["id"]
     if char_cfg is None:
-        alt = (
-            "fil-PH-BlessicaNeural"
-            if "Angelo" in narrator_voice
-            else "fil-PH-AngeloNeural"
-        )
-        return (alt, "+4%", "+0Hz")
+        alt_id = "gtl-pinay-kwento" if narrator_prof["gender"] == "male" else "pinoy-kwentista-male"
+        return dict(FILIPINO_VOICE_PROFILES[alt_id])
 
     name_l = char_cfg.name.lower()
     cid_l = char_cfg.id.lower()
@@ -57,7 +232,17 @@ def _select_character_voice_profile(
         k in cid_l or k in name_l
         for k in ["kid", "tala", "junjun", "toto", "baste", "pipoy", "kulit", "bata"]
     ):
-        return ("fil-PH-BlessicaNeural", "+8%", "+15Hz")
+        return {
+            "id": "char-child",
+            "engine": "edge",
+            "base_voice": "fil-PH-BlessicaNeural",
+            "rate": "+6%",
+            "pitch": "+12Hz",
+            "rb_tempo": 1.03,
+            "rb_pitch": 1.05,
+            "chest_db": 1.4,
+            "gender": "female",
+        }
 
     # 2. Female Adult / Elder Woman
     is_female = char_cfg.hair_style in ("long", "ponytail", "bun") or any(
@@ -85,66 +270,203 @@ def _select_character_voice_profile(
     )
     if is_female:
         if "aling" in name_l or "lola" in name_l:
-            return ("fil-PH-BlessicaNeural", "+0%", "-5Hz")
-        return ("fil-PH-BlessicaNeural", "+5%", "+3Hz")
+            return {
+                "id": "char-elder-female",
+                "engine": "edge",
+                "base_voice": "fil-PH-BlessicaNeural",
+                "rate": "-1%",
+                "pitch": "-5Hz",
+                "rb_tempo": 0.98,
+                "rb_pitch": 0.94,
+                "chest_db": 3.2,
+                "gender": "female",
+            }
+        # Contrast against narrator engine so female dialogue sounds like a distinct Filipina actor!
+        if narrator_id.startswith("gtl-"):
+            return dict(FILIPINO_VOICE_PROFILES["pinay-drama-female"])
+        return dict(FILIPINO_VOICE_PROFILES["gtl-pinay-kwento"])
 
-    # 3. Older Male / Elder / Villain / Authority
+    # 3. Older Male / Elder / Authority
     if any(
         k in name_l or k in cid_l
         for k in ["mang", "lolo", "don ", "kapitan", "mayor", "tito", "kuya", "elder"]
     ):
-        return ("fil-PH-AngeloNeural", "-4%", "-12Hz")
+        return {
+            "id": "char-elder-male",
+            "engine": "edge",
+            "base_voice": "fil-PH-AngeloNeural",
+            "rate": "-3%",
+            "pitch": "-8Hz",
+            "rb_tempo": 0.97,
+            "rb_pitch": 0.92,
+            "chest_db": 4.2,
+            "gender": "male",
+        }
 
-    # 4. Young Male Protagonist (distinct brighter energy vs calm narrator)
-    return ("fil-PH-AngeloNeural", "+8%", "+6Hz")
+    # 4. Young Male Protagonist
+    return {
+        "id": "char-young-male",
+        "engine": "edge",
+        "base_voice": "fil-PH-AngeloNeural",
+        "rate": "+6%",
+        "pitch": "+4Hz",
+        "rb_tempo": 1.03,
+        "rb_pitch": 1.03,
+        "chest_db": 2.4,
+        "gender": "male",
+    }
 
 
 def _split_scene_segments(
     sc: SceneConfig,
     cast_map: dict[str, CharacterConfig],
-    narrator_voice: str,
-    narrator_rate: str,
-) -> list[tuple[str, str, str, str, bool]]:
-    """Split scene narration into [(text, voice, rate, pitch, is_character_quote), ...]."""
+    narrator_prof: dict[str, Any],
+) -> list[tuple[str, dict[str, Any], bool]]:
+    """Split scene narration into [(display_text, voice_spec, is_character_quote), ...]."""
     text = sc.narration.strip()
     speaker_state = next((c for c in sc.characters if c.speaking), None)
     speaker_cfg = cast_map.get(speaker_state.id) if speaker_state else None
-    char_voice, char_rate, char_pitch = _select_character_voice_profile(
-        speaker_cfg, narrator_voice
-    )
+    char_spec = _select_character_voice_spec(speaker_cfg, narrator_prof)
 
-    # Match single-quoted Tagalog dialogue ('...') while ignoring apostrophes inside words (e.g., isa't, singkwenta'y)
+    t_mult, p_mult = _beat_prosody_multipliers(sc.beat, is_quote=False)
+    beat_narrator = dict(narrator_prof)
+    beat_narrator["rb_tempo"] = round(narrator_prof["rb_tempo"] * t_mult, 3)
+    beat_narrator["rb_pitch"] = round(narrator_prof["rb_pitch"] * p_mult, 3)
+
     pattern = re.compile(r"(?<![A-Za-z])'([^']{4,})'(?![A-Za-z])|\"([^\"]{4,})\"")
-    segments: list[tuple[str, str, str, str, bool]] = []
+    segments: list[tuple[str, dict[str, Any], bool]] = []
     last_end = 0
 
     for m in pattern.finditer(text):
         before = text[last_end : m.start()].strip()
         if before:
-            segments.append((before, narrator_voice, narrator_rate, "+0Hz", False))
+            segments.append((before, beat_narrator, False))
         quote_body = (m.group(1) or m.group(2) or "").strip()
         if quote_body:
-            segments.append((quote_body, char_voice, char_rate, char_pitch, True))
+            segments.append((quote_body, char_spec, True))
         last_end = m.end()
 
     tail = text[last_end:].strip()
     if tail:
-        segments.append((tail, narrator_voice, narrator_rate, "+0Hz", False))
+        segments.append((tail, beat_narrator, False))
 
     if not segments:
-        segments.append((text, narrator_voice, narrator_rate, "+0Hz", False))
+        segments.append((text, beat_narrator, False))
     return segments
 
 
+def _chunk_text_for_google_tl(text: str, max_chars: int = 175) -> list[str]:
+    if len(text) <= max_chars:
+        return [text]
+    clauses = re.split(r"(?<=[.!?])\s+|(?<=[,;:])\s+", text)
+    chunks: list[str] = []
+    cur = ""
+    for cl in clauses:
+        cl = cl.strip()
+        if not cl:
+            continue
+        if not cur:
+            cur = cl
+        elif len(cur) + 1 + len(cl) <= max_chars:
+            cur = f"{cur} {cl}"
+        else:
+            chunks.append(cur)
+            cur = cl
+    if cur:
+        chunks.append(cur)
+
+    final_chunks: list[str] = []
+    for ch in chunks:
+        if len(ch) <= max_chars:
+            final_chunks.append(ch)
+        else:
+            words = ch.split()
+            buf = ""
+            for w in words:
+                if not buf:
+                    buf = w
+                elif len(buf) + 1 + len(w) <= max_chars:
+                    buf = f"{buf} {w}"
+                else:
+                    final_chunks.append(buf)
+                    buf = w
+            if buf:
+                final_chunks.append(buf)
+    return final_chunks or [text[:max_chars]]
+
+
+def _synthesize_google_tl_sync(spoken_text: str, mp3_path: Path) -> None:
+    """Fetch pure native Tagalog (tl-PH) speech audio from Google TTS."""
+    chunks = _chunk_text_for_google_tl(spoken_text, max_chars=175)
+    parts: list[bytes] = []
+    for ch in chunks:
+        q = urllib.parse.quote(ch)
+        url = f"https://translate.googleapis.com/translate_tts?ie=UTF-8&tl=tl&client=tw-ob&q={q}"
+        last_err: Optional[Exception] = None
+        for attempt in range(3):
+            try:
+                req = urllib.request.Request(
+                    url,
+                    headers={
+                        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+                    },
+                )
+                with urllib.request.urlopen(req, timeout=12) as resp:
+                    data = resp.read()
+                if len(data) > 150:
+                    parts.append(data)
+                    break
+            except Exception as exc:
+                last_err = exc
+        else:
+            raise RuntimeError(f"Google tl-PH TTS failed: {last_err}")
+    mp3_path.write_bytes(b"".join(parts))
+
+
+def _synthesize_gemini_tts_sync(
+    spoken_text: str, voice_name: str, api_key: str, wav_raw_path: Path
+) -> None:
+    """Synthesize ultra-natural Manila-Tagalog speech via Gemini 2.5 Native Audio TTS."""
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key={api_key.strip()}"
+    prompt = (
+        "Basahin nang malinaw sa natural at purong puntong Pilipino (native Manila Tagalog accent), "
+        "parang isang madamdaming Pinoy storyteller: "
+        f"{spoken_text}"
+    )
+    payload = json.dumps(
+        {
+            "contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": {
+                "responseModalities": ["AUDIO"],
+                "speechConfig": {
+                    "voiceConfig": {"prebuiltVoiceConfig": {"voiceName": voice_name}}
+                },
+            },
+        }
+    ).encode("utf-8")
+    req = urllib.request.Request(
+        url, data=payload, headers={"Content-Type": "application/json"}, method="POST"
+    )
+    with urllib.request.urlopen(req, timeout=25) as resp:
+        body = json.loads(resp.read().decode("utf-8"))
+    b64_pcm = body["candidates"][0]["content"]["parts"][0]["inlineData"]["data"]
+    raw_pcm24k = base64.b64decode(b64_pcm)
+    with wave.open(str(wav_raw_path), "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(24000)
+        wf.writeframes(raw_pcm24k)
+
+
 async def _synthesize_edge_tts(
-    text: str, voice: str, rate: str, pitch: str, mp3_path: Path
+    spoken_text: str, voice: str, rate: str, pitch: str, mp3_path: Path
 ) -> list[tuple[str, float, float]]:
     """Synthesize Tagalog speech with edge-tts and collect word boundary timings."""
     last_err: Optional[Exception] = None
     for attempt in range(3):
         try:
             communicate = edge_tts.Communicate(
-                text=text, voice=voice, rate=rate, pitch=pitch
+                text=spoken_text, voice=voice, rate=rate, pitch=pitch
             )
             word_timings: list[tuple[str, float, float]] = []
             with open(mp3_path, "wb") as f:
@@ -164,8 +486,23 @@ async def _synthesize_edge_tts(
     raise RuntimeError(f"edge-tts failed after retries: {last_err}")
 
 
-def _mp3_to_pcm(mp3_path: Path, wav_path: Path) -> np.ndarray:
+def _master_voice_to_pcm(
+    src_audio_path: Path, wav_path: Path, spec: dict[str, Any]
+) -> np.ndarray:
+    """Apply rubberband formant-preserving tempo/pitch & studio podcast vocal EQ, then trim excess dead air."""
     ffmpeg_exe = imageio_ffmpeg.get_ffmpeg_exe()
+    rb_tempo = float(spec.get("rb_tempo", 1.0))
+    rb_pitch = float(spec.get("rb_pitch", 1.0))
+    chest_db = float(spec.get("chest_db", 2.8))
+
+    af = (
+        f"rubberband=tempo={rb_tempo:.3f}:pitch={rb_pitch:.3f}:formant=preserved,"
+        f"highpass=f=72,"
+        f"equalizer=f=168:width_type=o:width=1.15:g={chest_db:.1f},"
+        f"equalizer=f=3250:width_type=o:width=1.0:g=-2.0,"
+        f"equalizer=f=7900:width_type=o:width=1.4:g=1.7,"
+        f"acompressor=threshold=-19dB:ratio=2.4:attack=10:release=140"
+    )
     subprocess.run(
         [
             ffmpeg_exe,
@@ -174,7 +511,9 @@ def _mp3_to_pcm(mp3_path: Path, wav_path: Path) -> np.ndarray:
             "-loglevel",
             "error",
             "-i",
-            str(mp3_path),
+            str(src_audio_path),
+            "-af",
+            af,
             "-ac",
             "1",
             "-ar",
@@ -187,52 +526,156 @@ def _mp3_to_pcm(mp3_path: Path, wav_path: Path) -> np.ndarray:
     )
     with wave.open(str(wav_path), "rb") as wf:
         raw = wf.readframes(wf.getnframes())
-    return np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
+    pcm = np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
+
+    # Trim excessive leading/trailing dead air (> 35ms) so sentences & karaoke words lock tightly
+    active = np.where(np.abs(pcm) > 0.008)[0]
+    if len(active) > 10:
+        pad = int(0.035 * SAMPLE_RATE)
+        s_idx = max(0, int(active[0]) - pad)
+        e_idx = min(len(pcm), int(active[-1]) + pad)
+        pcm = pcm[s_idx:e_idx]
+    return pcm
 
 
 async def _synthesize_all_segments_async(
-    seg_jobs: list[tuple[str, str, str, str, str, Path]],
+    seg_jobs: list[tuple[str, str, dict[str, Any], Path]],
+    gemini_api_key: Optional[str] = None,
     on_progress: ProgressCallback = None,
 ) -> dict[str, list[tuple[str, float, float]]]:
     sem = asyncio.Semaphore(4)
     results: dict[str, list[tuple[str, float, float]]] = {}
     done_count = 0
     total = len(seg_jobs)
+    active_key = (gemini_api_key or os.environ.get("GEMINI_API_KEY") or "").strip()
 
-    async def _worker(key: str, txt: str, v: str, r: str, p: str, mp3: Path) -> None:
+    async def _worker(key: str, display_txt: str, spec: dict[str, Any], raw_path: Path) -> None:
         nonlocal done_count
+        spoken_txt = _naturalize_tagalog_for_tts(display_txt)
         async with sem:
-            timings = await _synthesize_edge_tts(txt, v, r, p, mp3)
+            engine = spec.get("engine", "edge")
+            timings: list[tuple[str, float, float]] = []
+            if engine == "gemini_tts" and active_key:
+                try:
+                    await asyncio.to_thread(
+                        _synthesize_gemini_tts_sync,
+                        spoken_txt,
+                        spec["base_voice"],
+                        active_key,
+                        raw_path,
+                    )
+                except Exception:
+                    fb_spec = FILIPINO_VOICE_PROFILES[spec.get("fallback_id", "gtl-pinay-kwento")]
+                    engine = fb_spec["engine"]
+                    spec = fb_spec
+
+            if engine == "google_tl" and (not raw_path.exists() or raw_path.stat().st_size < 100):
+                try:
+                    await asyncio.to_thread(_synthesize_google_tl_sync, spoken_txt, raw_path)
+                except Exception:
+                    timings = await _synthesize_edge_tts(
+                        spoken_txt, "fil-PH-BlessicaNeural", "+2%", "-2Hz", raw_path
+                    )
+            elif engine == "edge" and (not raw_path.exists() or raw_path.stat().st_size < 100):
+                timings = await _synthesize_edge_tts(
+                    spoken_txt, spec["base_voice"], spec["rate"], spec["pitch"], raw_path
+                )
+
             results[key] = timings
             done_count += 1
             if on_progress:
                 on_progress(
                     done_count / max(1, total) * 0.78,
-                    f"Synthesizing Multi-Voice Cast TTS ({done_count}/{total} segments)",
+                    f"Synthesizing Natural Filipino Voiceover ({done_count}/{total} segments)",
                 )
 
     await asyncio.gather(*(_worker(*job) for job in seg_jobs))
     return results
 
 
+def _count_tagalog_syllables(word: str) -> int:
+    clean = re.sub(r"[^A-Za-zÁÉÍÓÚáéíóúÀÈÌÒÙàèìòùÂÊÎÔÛâêîôû0-9]", "", word)
+    vowels = len(re.findall(r"[aeiouAEIOUáéíóúàèìòùâêîôû]", clean))
+    if clean.lower() in ("ng", "mga"):
+        return 1 if clean.lower() == "ng" else 2
+    return max(1, vowels)
+
+
 def _estimate_word_timings(
     text: str, start_offset: float, duration: float
 ) -> list[tuple[str, float, float]]:
+    """Syllable-timed Tagalog word alignment (Tagalog syllables carry uniform rhythmic weight)."""
     words = [w for w in text.strip().split() if w]
     if not words:
         return []
-    weights = [
-        max(2, len(re.sub(r"[^\w]", "", w))) + (3 if w[-1:] in ".,!?" else 0)
-        for w in words
-    ]
-    total_w = sum(weights) or 1
+    weights: list[float] = []
+    for w in words:
+        syl = float(_count_tagalog_syllables(w))
+        pause_bonus = 1.8 if w[-1:] in ".!?" else (1.1 if w[-1:] in ",;:—" else 0.0)
+        weights.append(syl + pause_bonus)
+
+    total_w = sum(weights) or 1.0
     cursor = start_offset
+    usable_dur = max(0.22, duration)
     out: list[tuple[str, float, float]] = []
     for w, weight in zip(words, weights):
-        dur = (weight / total_w) * max(0.25, duration)
+        dur = (weight / total_w) * usable_dur
         out.append((w, cursor, cursor + dur))
         cursor += dur
     return out
+
+
+def synthesize_voice_preview(
+    voice_id: str,
+    sample_text: Optional[str] = None,
+    gemini_api_key: Optional[str] = None,
+) -> bytes:
+    """Synthesize a quick studio-mastered MP3 audition clip for the Web Dashboard."""
+    prof = _resolve_voice_profile(voice_id, gemini_api_key=gemini_api_key)
+    raw_txt = (sample_text or "").strip()
+    if len(raw_txt) < 6:
+        raw_txt = (
+            "Sa bayang ito, bawal na bawal lumabas ng bahay pagsapit ng alas-sais ng gabi—dahil may nagmamasid mula sa dilim!"
+        )
+    elif not raw_txt.lower().startswith("sa bayang ito"):
+        raw_txt = f"Sa bayang ito, {raw_txt[:150]}"
+    else:
+        raw_txt = raw_txt[:180]
+
+    with tempfile.TemporaryDirectory() as tmp:
+        tdir = Path(tmp)
+        ext = ".wav" if prof["engine"] == "gemini_tts" else ".mp3"
+        raw_file = tdir / f"raw{ext}"
+        master_wav = tdir / "master.wav"
+        out_mp3 = tdir / "preview.mp3"
+
+        asyncio.run(
+            _synthesize_all_segments_async(
+                [("preview", raw_txt, prof, raw_file)],
+                gemini_api_key=gemini_api_key,
+            )
+        )
+        _master_voice_to_pcm(raw_file, master_wav, prof)
+
+        ffmpeg_exe = imageio_ffmpeg.get_ffmpeg_exe()
+        subprocess.run(
+            [
+                ffmpeg_exe,
+                "-y",
+                "-hide_banner",
+                "-loglevel",
+                "error",
+                "-i",
+                str(master_wav),
+                "-c:a",
+                "libmp3lame",
+                "-b:a",
+                "160k",
+                str(out_mp3),
+            ],
+            check=True,
+        )
+        return out_mp3.read_bytes()
 
 
 def _build_caption_chunks(
@@ -513,11 +956,13 @@ def build_story_audio(
     work_dir: Path,
     voice_override: Optional[str] = None,
     target_duration_override: Optional[float] = None,
+    gemini_api_key: Optional[str] = None,
     on_progress: ProgressCallback = None,
 ) -> AudioBuildResult:
-    """Synthesize multi-voice Tagalog narration + character dialogue, compute exact speech windows & karaoke captions, and master cinema audio."""
+    """Synthesize multi-voice Filipino narration + character dialogue, compute speech windows & karaoke captions, and master cinema audio."""
     work_dir.mkdir(parents=True, exist_ok=True)
-    narrator_voice = voice_override or story.voice
+    narrator_voice_id = voice_override or story.voice
+    narrator_prof = _resolve_voice_profile(narrator_voice_id, gemini_api_key=gemini_api_key)
     target_dur = (
         target_duration_override
         if target_duration_override is not None
@@ -526,33 +971,36 @@ def build_story_audio(
     cast_map = {c.id: c for c in story.cast}
 
     # 1. Split every scene into Narrator vs. Character-Voice segments
-    scene_seg_plans: list[list[tuple[str, str, str, str, str, Path, bool]]] = []
-    flat_jobs: list[tuple[str, str, str, str, str, Path]] = []
+    scene_seg_plans: list[list[tuple[str, str, dict[str, Any], Path, bool]]] = []
+    flat_jobs: list[tuple[str, str, dict[str, Any], Path]] = []
 
     for idx, sc in enumerate(story.scenes):
-        segs = _split_scene_segments(sc, cast_map, narrator_voice, story.voice_rate)
+        segs = _split_scene_segments(sc, cast_map, narrator_prof)
         plan = []
-        for s_i, (seg_txt, v, r, p, is_quote) in enumerate(segs):
+        for s_i, (seg_txt, spec, is_quote) in enumerate(segs):
             key = f"{idx:02d}_{s_i:02d}"
-            mp3_path = work_dir / f"seg_{key}.mp3"
-            plan.append((key, seg_txt, v, r, p, mp3_path, is_quote))
-            flat_jobs.append((key, seg_txt, v, r, p, mp3_path))
+            ext = ".wav" if spec.get("engine") == "gemini_tts" else ".mp3"
+            raw_path = work_dir / f"seg_{key}{ext}"
+            plan.append((key, seg_txt, spec, raw_path, is_quote))
+            flat_jobs.append((key, seg_txt, spec, raw_path))
         scene_seg_plans.append(plan)
 
     print(
-        f"  [TTS] Synthesizing {len(flat_jobs)} Multi-Voice segments across {len(story.scenes)} scenes...",
+        f"  [TTS] Synthesizing {len(flat_jobs)} Natural Filipino segments ({narrator_prof['id']}) across {len(story.scenes)} scenes...",
         flush=True,
     )
     try:
         timings_map = asyncio.run(
-            _synthesize_all_segments_async(flat_jobs, on_progress=on_progress)
+            _synthesize_all_segments_async(
+                flat_jobs, gemini_api_key=gemini_api_key, on_progress=on_progress
+            )
         )
     except Exception as exc:
         raise RuntimeError(
-            f"Tagalog TTS failed: {exc}. Check internet access for edge-tts."
+            f"Filipino TTS synthesis failed: {exc}. Check internet access."
         ) from exc
 
-    # 2. Stitch per-scene PCMs & track exact character speech windows!
+    # 2. Master per-scene PCMs with studio vocal EQ & track exact character speech windows!
     vo_clips: list[np.ndarray] = []
     scene_rel_words: list[list[tuple[str, float, float]]] = []
     scene_quote_spans: list[Optional[tuple[float, float]]] = []
@@ -570,9 +1018,9 @@ def build_story_audio(
         quote_span: Optional[tuple[float, float]] = None
         local_cursor = 0.0
 
-        for s_i, (key, seg_txt, _v, _r, _p, mp3_path, is_quote) in enumerate(plan):
-            wav_path = work_dir / f"seg_{key}.wav"
-            seg_pcm = _mp3_to_pcm(mp3_path, wav_path)
+        for s_i, (key, seg_txt, spec, raw_path, is_quote) in enumerate(plan):
+            wav_path = work_dir / f"seg_{key}_master.wav"
+            seg_pcm = _master_voice_to_pcm(raw_path, wav_path, spec)
             seg_dur = len(seg_pcm) / SAMPLE_RATE
 
             if s_i > 0:
@@ -580,9 +1028,11 @@ def build_story_audio(
                 local_cursor += 0.18
 
             raw_wt = timings_map.get(key, [])
-            if len(raw_wt) >= max(1, len(seg_txt.split()) // 2):
-                for w_txt, ws, we in raw_wt:
-                    rel_words.append((w_txt, local_cursor + ws, local_cursor + we))
+            display_words = [w for w in seg_txt.strip().split() if w]
+            if raw_wt and len(raw_wt) == len(display_words) and raw_wt[-1][2] > 0.1:
+                scale_t = seg_dur / raw_wt[-1][2]
+                for d_word, (_wt, ws, we) in zip(display_words, raw_wt):
+                    rel_words.append((d_word, local_cursor + ws * scale_t, local_cursor + we * scale_t))
             else:
                 rel_words.extend(_estimate_word_timings(seg_txt, local_cursor, seg_dur))
 
