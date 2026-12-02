@@ -125,6 +125,7 @@
     }
 
     window.loadStory = function (story) {
+      while (scene.children.length > 0) scene.remove(scene.children[0]);
       storyData = story;
       renderW = story.width || 1080;
       renderH = story.height || 1920;

@@ -1,6 +1,6 @@
 {
   "slug": "story_ang_anino_ng_bawat_tao",
-  "title": "Sa Bayang Ito (Monte Verde): ang anino ng bawat tao ay may sariling buhay",
+  "title": "Sa Bayang Ito (Sta. Monica): ang anino ng bawat tao ay may sariling buhay",
   "rule": "ang anino ng bawat tao ay may sariling buhay pagsapit ng hatinggabi",
   "voice": "gtl-pinay-kwento",
   "voice_rate": "+4%",
@@ -11,7 +11,7 @@
   "height": 1920,
   "town": {
     "seed": 30825,
-    "biome": "metro_city",
+    "biome": "forest_barrio",
     "house_style": "quiet_barrio",
     "house_height_mode": "varied",
     "road_layout": "main_street",
@@ -19,71 +19,91 @@
     "has_cars": true,
     "has_trees": true,
     "palette": [
-      "#ef4444",
-      "#3b82f6",
-      "#eab308",
-      "#10b981",
-      "#8b5cf6",
-      "#f97316"
+      "#0284c7",
+      "#0d9488",
+      "#f59e0b",
+      "#e11d48",
+      "#7c3aed",
+      "#65a30d"
     ]
   },
   "cast": [
     {
       "id": "lead",
-      "name": "Cedric",
-      "shirt_color": "#0d9488",
-      "pants_color": "#3f3f46",
-      "skin_color": "#e8b88a",
-      "hair_color": "#1f2937",
-      "hair_style": "spiky",
+      "name": "Mateo",
+      "gender": "male",
+      "shirt_color": "#4f46e5",
+      "pants_color": "#312e81",
+      "accent_color": "#1e293b",
+      "skin_color": "#e0ac69",
+      "hair_color": "#18181b",
+      "hair_style": "cap",
+      "outfit": "hoodie",
+      "accessory": "scarf",
+      "facial_hair": "none",
       "glasses": false,
-      "scale": 1.0
+      "scale": 1.02
     },
     {
       "id": "friend",
-      "name": "Cheska",
-      "shirt_color": "#7c3aed",
-      "pants_color": "#312e81",
+      "name": "Sofia",
+      "gender": "female",
+      "shirt_color": "#2563eb",
+      "pants_color": "#1e293b",
+      "accent_color": "#38bdf8",
       "skin_color": "#e0ac69",
-      "hair_color": "#18181b",
-      "hair_style": "long",
+      "hair_color": "#1f2937",
+      "hair_style": "beret",
+      "outfit": "dress",
+      "accessory": "scarf",
+      "facial_hair": "none",
       "glasses": false,
-      "scale": 1.0
+      "scale": 0.96
     },
     {
       "id": "elder",
-      "name": "Tito Nestor",
-      "shirt_color": "#0891b2",
+      "name": "Lolo Efren",
+      "gender": "male",
+      "shirt_color": "#15803d",
       "pants_color": "#27272a",
-      "skin_color": "#e0ac69",
-      "hair_color": "#6b7280",
+      "accent_color": "#f8fafc",
+      "skin_color": "#c68642",
+      "hair_color": "#9ca3af",
       "hair_style": "short",
-      "glasses": false,
+      "outfit": "vest",
+      "accessory": "none",
+      "facial_hair": "beard",
+      "glasses": true,
       "scale": 1.0
     },
     {
       "id": "kid",
       "name": "Lino",
-      "shirt_color": "#d97706",
-      "pants_color": "#3f3f46",
-      "skin_color": "#e8b88a",
-      "hair_color": "#18181b",
-      "hair_style": "cap",
+      "gender": "male",
+      "shirt_color": "#db2777",
+      "pants_color": "#374151",
+      "accent_color": "#c084fc",
+      "skin_color": "#f5d0a9",
+      "hair_color": "#451a03",
+      "hair_style": "spiky",
+      "outfit": "uniform",
+      "accessory": "backpack",
+      "facial_hair": "none",
       "glasses": false,
-      "scale": 0.8
+      "scale": 0.79
     }
   ],
   "scenes": [
     {
       "id": "s01_cold_open",
       "beat": "hook",
-      "location": "dark_alley",
+      "location": "forest_shrine",
       "duration": 8.0,
       "mood": "eerie",
       "streetlight_color": "#c084fc",
       "fog_density": 0.45,
       "sky_anomaly": "none",
-      "narration": "'Patayin mo ang flashlight mo, Lino—gumagalaw na ang sarili mong anino sa pader!' garalgal na bulong ni Cedric habang nagsisiksikan sila sa madilim na eskinita.",
+      "narration": "'Patayin mo ang flashlight mo, Lino—gumagalaw na ang sarili mong anino sa semento!' garalgal na bulong ni Mateo habang nagtatago sila sa dilim.",
       "caption_override": null,
       "camera": {
         "shot": "two_shot_interaction",
@@ -165,7 +185,7 @@
       "streetlight_color": null,
       "fog_density": 0.12,
       "sky_anomaly": "none",
-      "narration": "Dalawampu't apat na oras bago ang gabing iyon, tila normal na baryo lang ang Monte Verde. Ngunit may kilabot na katotohanan dito: ang anino ng bawat tao ay may sariling buhay pagsapit ng hatinggabi.",
+      "narration": "Dalawampu't apat na oras bago ang gabing iyon, tila payapang bayan lang ang Sta. Monica. Ngunit may kilabot na katotohanan dito: ang anino ng bawat tao ay may sariling buhay pagsapit ng hatinggabi.",
       "caption_override": null,
       "camera": {
         "shot": "wide_establishing",
@@ -177,8 +197,8 @@
         ],
         "target_character": null,
         "secondary_character": null,
-        "distance": 20.0,
-        "height": 9.5,
+        "distance": 19.5,
+        "height": 9.2,
         "shake": 0.0
       },
       "characters": [
@@ -225,7 +245,7 @@
         {
           "id": "elder",
           "position": [
-            3.4,
+            3.2,
             0.0,
             0.8
           ],
@@ -261,15 +281,15 @@
       "transition": "fade"
     },
     {
-      "id": "s03_personal_stakes_bridge",
+      "id": "s03_personal_stakes",
       "beat": "normal_life",
-      "location": "park_bridge",
+      "location": "forest_shrine",
       "duration": 8.8,
       "mood": "day",
       "streetlight_color": null,
       "fog_density": 0.06,
       "sky_anomaly": "none",
-      "narration": "Isang taon na kasing nawawala ang kuya ni Cedric, pero tuwing hatinggabi ay nakikita pa rin nilang naglalakad nang mag-isa ang anino nito sa tapat ng plasa.",
+      "narration": "Isang taon na kasing nawawala ang kapatid ni Mateo, pero tuwing hatinggabi ay nakikita pa rin nilang naglalakad nang mag-isa ang anino nito sa plasa.",
       "caption_override": null,
       "camera": {
         "shot": "two_shot_interaction",
@@ -281,7 +301,7 @@
         ],
         "target_character": "lead",
         "secondary_character": "friend",
-        "distance": 8.6,
+        "distance": 8.5,
         "height": 3.4,
         "shake": 0.0
       },
@@ -330,7 +350,7 @@
       "transition": "cross_dissolve"
     },
     {
-      "id": "s04_house_argument",
+      "id": "s04_indoor_argument",
       "beat": "normal_life",
       "location": "house_interior",
       "duration": 9.4,
@@ -338,7 +358,7 @@
       "streetlight_color": null,
       "fog_density": 0.05,
       "sky_anomaly": "none",
-      "narration": "Pagpasok sa bahay, ikinandado agad ni Cheska ang pinto. 'Cedric, takpan mo ang lahat ng siwang ng ilaw!' Ngunit matigas na sumagot si Cedric, 'Paano kung buhay pa si Kuya at hinihingi niya ang tulong natin?'",
+      "narration": "Pagpasok sa loob, agad na isinara ni Sofia ang pinto. 'Mateo, takpan mo ang lahat ng siwang ng ilaw!' Ngunit matigas na sumagot si Mateo, 'Paano kung buhay pa siya at humihingi ng tulong sa atin?'",
       "caption_override": null,
       "camera": {
         "shot": "two_shot_interaction",
@@ -407,7 +427,7 @@
       "streetlight_color": null,
       "fog_density": 0.08,
       "sky_anomaly": "none",
-      "narration": "Bumuntong-hininga si Tito Nestor at nagsalita nang mahina: 'Kapag nahawakan ka ng sarili mong anino pagsapit ng alas-dose, magpapalit kayo ng pwesto—siya ang mabubuhay sa araw, at ikaw ang makukulong sa semento!'",
+      "narration": "Bumuntong-hininga si Lolo Efren at nagsalita nang mahina: 'Kapag nahawakan ka ng sarili mong anino pagsapit ng alas-dose, magpapalit kayo ng pwesto—siya ang mabubuhay sa araw, at ikaw ang makukulong sa dilim!'",
       "caption_override": null,
       "camera": {
         "shot": "two_shot_interaction",
@@ -463,9 +483,9 @@
         {
           "id": "kid",
           "position": [
-            -4.0,
+            -3.8,
             0.0,
-            -3.5
+            -3.2
           ],
           "rotation_y": 20.0,
           "expression": "scared",
@@ -486,15 +506,15 @@
       "transition": "cut"
     },
     {
-      "id": "s06_rooftop_clue",
+      "id": "s06_clue_observation",
       "beat": "lore",
-      "location": "rooftop",
+      "location": "school_classroom",
       "duration": 8.8,
       "mood": "sunset",
       "streetlight_color": null,
       "fog_density": 0.16,
       "sky_anomaly": "none",
-      "narration": "Mula sa bubong, napansin ni Cedric sa teleskopyo na lahat ng humihiwalay na anino sa kalsada ay iisa lang ang pinupuntahan—ang lumang balon sa likod ng plasa!",
+      "narration": "Habang nagmamasid si Mateo, napansin niya na lahat ng humihiwalay na anino sa Sta. Monica ay iisa lang ang pinupuntahan—ang lumang lagusan sa likod ng plasa!",
       "caption_override": null,
       "camera": {
         "shot": "orbit",
@@ -506,7 +526,7 @@
         ],
         "target_character": "lead",
         "secondary_character": null,
-        "distance": 9.0,
+        "distance": 8.8,
         "height": 3.5,
         "shake": 0.0
       },
@@ -549,7 +569,7 @@
       "transition": "cross_dissolve"
     },
     {
-      "id": "s07_kid_at_bridge",
+      "id": "s07_kid_clue",
       "beat": "lore",
       "location": "park_bridge",
       "duration": 9.0,
@@ -557,7 +577,7 @@
       "streetlight_color": null,
       "fog_density": 0.18,
       "sky_anomaly": "none",
-      "narration": "Sa may tulay, inabot ng batang si Lino ang isang basag na lente. 'Kuya Cedric, nakita ko po ang anino ni Tito Nestor kaninang tanghali... humihingi ito ng tulong kahit nakangiti naman si Tito Nestor!'",
+      "narration": "Iniabot ng batang si Lino ang isang basag na lente. 'Kuya Mateo, nakita ko po ang anino ni Lolo Efren kaninang tanghali... humihingi ito ng tulong kahit nakangiti naman si Lolo Efren!'",
       "caption_override": null,
       "camera": {
         "shot": "two_shot_interaction",
@@ -638,7 +658,7 @@
       "streetlight_color": null,
       "fog_density": 0.24,
       "sky_anomaly": "none",
-      "narration": "Nang sumapit ang alas-onse singkwenta'y singko ng gabi, nagtakbuhan na sa loob ng bahay ang buong Monte Verde upang magpatay ng ilaw bago tumunog ang kampana!",
+      "narration": "Nang sumapit ang alas-onse singkwenta'y singko ng gabi, nagtakbuhan na sa loob ng bahay ang buong Sta. Monica upang magpatay ng ilaw bago tumunog ang kampana!",
       "caption_override": null,
       "camera": {
         "shot": "wide_establishing",
@@ -650,15 +670,15 @@
         ],
         "target_character": null,
         "secondary_character": null,
-        "distance": 19.0,
-        "height": 8.8,
+        "distance": 18.5,
+        "height": 8.5,
         "shake": 0.0
       },
       "characters": [
         {
           "id": "friend",
           "position": [
-            -2.8,
+            -2.6,
             0.0,
             2.0
           ],
@@ -668,7 +688,7 @@
           "reaction_at": 0.28,
           "action": "run",
           "move_to": [
-            -4.5,
+            -4.2,
             0.0,
             -5.5
           ],
@@ -680,7 +700,7 @@
         {
           "id": "elder",
           "position": [
-            3.0,
+            2.8,
             0.0,
             1.5
           ],
@@ -690,7 +710,7 @@
           "reaction_at": 0.28,
           "action": "run",
           "move_to": [
-            4.8,
+            4.4,
             0.0,
             -5.0
           ],
@@ -726,15 +746,15 @@
       "transition": "cross_dissolve"
     },
     {
-      "id": "s09_alley_investigation",
+      "id": "s09_night_investigation",
       "beat": "temptation",
-      "location": "dark_alley",
+      "location": "forest_shrine",
       "duration": 8.8,
       "mood": "night",
       "streetlight_color": null,
       "fog_density": 0.3,
       "sky_anomaly": "none",
-      "narration": "Ngunit sa halip na magtago, sinundan ni Cedric sa makipot na eskinita ang nag-iisang aninong may suot na kwintas ng kanyang nawawalang kapatid.",
+      "narration": "Ngunit sa halip na magtago, sinundan ni Mateo sa madilim na daanan ang nag-iisang aninong may suot na kwintas ng kanyang nawawalang kapatid.",
       "caption_override": null,
       "camera": {
         "shot": "dolly_track",
@@ -796,13 +816,13 @@
     {
       "id": "s10_friend_catches_up",
       "beat": "temptation",
-      "location": "dark_alley",
+      "location": "forest_shrine",
       "duration": 9.2,
       "mood": "night",
       "streetlight_color": null,
       "fog_density": 0.32,
       "sky_anomaly": "none",
-      "narration": "Hinabol siya ni Cheska at hinila sa balikat! 'Cedric, tatlong segundo na lang bago mag-hatinggabi!' Sigaw naman ni Cedric, 'Teka lang—tignan mo kung saan pumapasok ang mga anino!'",
+      "narration": "Hinabol siya ni Sofia at hinila sa balikat! 'Mateo, tatlong segundo na lang bago mag-hatinggabi!' Sigaw naman ni Mateo, 'Teka lang—tignan mo kung saan pumapasok ang mga anino!'",
       "caption_override": null,
       "camera": {
         "shot": "two_shot_interaction",
@@ -863,15 +883,15 @@
       "transition": "cut"
     },
     {
-      "id": "s11_kid_trapped_plaza",
+      "id": "s11_kid_trapped",
       "beat": "temptation",
-      "location": "town_plaza",
+      "location": "forest_shrine",
       "duration": 9.0,
       "mood": "night",
       "streetlight_color": null,
       "fog_density": 0.36,
       "sky_anomaly": "none",
-      "narration": "Biglang umalingawngaw ang iyak sa plasa! Naiwan pala sa labas ang batang si Lino, at dahan-dahan nang bumabangon mula sa semento ang sarili niyang maitim na anino!",
+      "narration": "Biglang umalingawngaw ang iyak sa labas! Naiwan pala si Lino, at dahan-dahan nang bumabangon mula sa lupa ang sarili niyang maitim na anino!",
       "caption_override": null,
       "camera": {
         "shot": "two_shot_interaction",
@@ -927,7 +947,7 @@
         {
           "id": "friend",
           "position": [
-            2.8,
+            2.6,
             0.0,
             1.6
           ],
@@ -948,12 +968,12 @@
         "gasp_sting",
         "heartbeat"
       ],
-      "transition": "cross_dissolve"
+      "transition": "cut"
     },
     {
       "id": "s12_phenomenon_erupts",
       "beat": "escalation",
-      "location": "town_plaza",
+      "location": "forest_shrine",
       "duration": 8.8,
       "mood": "eerie",
       "streetlight_color": "#c084fc",
@@ -1036,13 +1056,13 @@
     {
       "id": "s13_brave_rescue",
       "beat": "escalation",
-      "location": "town_plaza",
+      "location": "forest_shrine",
       "duration": 8.8,
       "mood": "eerie",
       "streetlight_color": "#c084fc",
       "fog_density": 0.48,
       "sky_anomaly": "red_moon",
-      "narration": "Walang pag-aatubiling tumakbo si Cedric sa gitna ng plasa upang agawin si Lino bago pa ito tuluyang mahila ng sariling anino pailalim sa sahig!",
+      "narration": "Walang pag-aatubiling sumugod si Mateo upang agawin si Lino bago pa ito tuluyang mahila ng sariling anino pailalim sa sahig!",
       "caption_override": null,
       "camera": {
         "shot": "dolly_track",
@@ -1102,7 +1122,7 @@
         {
           "id": "friend",
           "position": [
-            -3.4,
+            -2.8,
             0.0,
             2.2
           ],
@@ -1128,13 +1148,13 @@
     {
       "id": "s14_rule_violated",
       "beat": "escalation",
-      "location": "main_street",
+      "location": "dark_alley",
       "duration": 9.0,
       "mood": "eerie",
       "streetlight_color": "#c084fc",
       "fog_density": 0.52,
       "sky_anomaly": "red_moon",
-      "narration": "Ngunit nang madaanan sila ng sinag ng poste, biglang humaba ang anino ni Cedric at mahigpit na hinawakan ang kanyang bukung-bukong!",
+      "narration": "Ngunit nang madaanan sila ng sinag ng poste, biglang humaba ang anino ni Mateo at mahigpit na hinawakan ang kanyang bukung-bukong!",
       "caption_override": null,
       "camera": {
         "shot": "dramatic_tilt_up",
@@ -1221,13 +1241,13 @@
     {
       "id": "s15_intense_closeup",
       "beat": "escalation",
-      "location": "main_street",
+      "location": "dark_alley",
       "duration": 8.8,
       "mood": "eerie",
       "streetlight_color": "#c084fc",
       "fog_density": 0.55,
       "sky_anomaly": "red_moon",
-      "narration": "Nanlamig ang buong katawan ni Cedric nang ngumisi ang sarili niyang anino—at nagsalita ito gamit ang eksaktong boses niya!",
+      "narration": "Nanlamig ang buong katawan ni Mateo nang ngumisi ang sarili niyang anino—at nagsalita ito gamit ang eksaktong boses niya!",
       "caption_override": null,
       "camera": {
         "shot": "closeup_reaction",
@@ -1285,13 +1305,13 @@
     {
       "id": "s16_loophole_outsmart",
       "beat": "chase",
-      "location": "dark_alley",
+      "location": "forest_shrine",
       "duration": 9.5,
       "mood": "eerie",
       "streetlight_color": "#c084fc",
       "fog_density": 0.42,
       "sky_anomaly": "none",
-      "narration": "Biglang naalala ni Cedric ang batas ng liwanag! 'Walang mabubuong anino kung ganap na madilim ang paligid!' Agad na binato ni Cheska ang pangunahing fuse box ng mga poste: 'Ngayon na, Cedric, takbo!'",
+      "narration": "Biglang naalala ni Mateo ang batas ng liwanag! 'Walang mabubuong anino kung ganap na madilim ang paligid!' Agad na binato ni Sofia ang pangunahing fuse box ng mga poste: 'Ngayon na, Mateo, takbo!'",
       "caption_override": null,
       "camera": {
         "shot": "two_shot_interaction",
@@ -1391,7 +1411,7 @@
       "streetlight_color": null,
       "fog_density": 0.18,
       "sky_anomaly": "none",
-      "narration": "Nang mamatay ang lahat ng ilaw, naglaho ang humahabol na anino—at nabuksan nila ang lihim na lagusan sa ilalim ng Monte Verde, kung saan nakatayo si Tito Nestor sa harap ng daan-daang higanteng salamin!",
+      "narration": "Nang mamatay ang lahat ng ilaw, naglaho ang humahabol na anino—at nabuksan nila ang lihim na silid sa ilalim ng Sta. Monica, kung saan nakatayo si Lolo Efren sa harap ng mga higanteng salamin!",
       "caption_override": null,
       "camera": {
         "shot": "two_shot_interaction",
@@ -1479,7 +1499,7 @@
       "streetlight_color": null,
       "fog_density": 0.15,
       "sky_anomaly": "none",
-      "narration": "Napaatras si Tito Nestor nang makita sila: 'Kalahati ng mga nakatira sa ibabaw ng Monte Verde ngayon ay mga anino na lang! At ang mga tunay ninyong kapamilya... ay narito sa loob ng salamin at naghihintay makalaya!'",
+      "narration": "Napaatras si Lolo Efren nang makita sila: 'Kalahati ng mga nakatira sa ibabaw ng Sta. Monica ngayon ay mga anino na lang! At ang mga tunay ninyong kapamilya... ay narito sa loob ng salamin at naghihintay makalaya!'",
       "caption_override": null,
       "camera": {
         "shot": "closeup_reaction",
@@ -1523,7 +1543,7 @@
       "transition": "cut"
     },
     {
-      "id": "s19_rooftop_awakening",
+      "id": "s19_climax_awakening",
       "beat": "climax",
       "location": "rooftop",
       "duration": 9.2,
@@ -1531,7 +1551,7 @@
       "streetlight_color": "#c084fc",
       "fog_density": 0.42,
       "sky_anomaly": "red_moon",
-      "narration": "Mula sa likod ng salamin, kumatok ang tunay na kuya ni Cedric at itinuro ang gintong susi na magpapalaya sa lahat—ngunit muling lumiwanag ang pulang buwan sa bubong!",
+      "narration": "Mula sa likod ng salamin, kumatok ang nawawalang kapatid ni Mateo at itinuro ang gintong susi na magpapalaya sa lahat—ngunit muling lumiwanag ang pulang buwan!",
       "caption_override": null,
       "camera": {
         "shot": "low_angle_sky",
@@ -1569,7 +1589,7 @@
         {
           "id": "friend",
           "position": [
-            -2.2,
+            -2.1,
             0.0,
             1.5
           ],
@@ -1631,7 +1651,7 @@
       "streetlight_color": null,
       "fog_density": 0.2,
       "sky_anomaly": "none",
-      "narration": "Hawak na ngayon ni Cedric ang susing magbubukas sa mga salamin, pero kapag binasag niya ito, lalabas din ang libo-libong ligaw na anino! Kung ikaw si Cedric, bubuksan mo ba ito? I-comment mo at abangan ang Part 2!",
+      "narration": "Hawak na ngayon ni Mateo ang susing magbubukas sa mga salamin, pero kapag binasag niya ito, lalabas din ang libo-libong ligaw na anino! Kung ikaw si Mateo, bubuksan mo ba ito? I-comment mo at abangan ang Part 2!",
       "caption_override": null,
       "camera": {
         "shot": "closeup_reaction",

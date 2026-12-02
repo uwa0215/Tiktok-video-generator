@@ -19,6 +19,10 @@ LocationType = Literal[
     "control_room",
     "underground_vault",
     "park_bridge",
+    "school_classroom",
+    "night_market",
+    "harbor_pier",
+    "forest_shrine",
 ]
 TransitionType = Literal[
     "cut",
@@ -152,13 +156,31 @@ class TownConfig(BaseModel):
 class CharacterConfig(BaseModel):
     id: str
     name: str
+    gender: Literal["male", "female"] = "male"
     shirt_color: str = "#3a86ff"
     pants_color: str = "#2b2d42"
+    accent_color: str = "#ffffff"
     skin_color: str = "#f1c27d"
     hair_color: str = "#1d1d1f"
     hair_style: Literal[
-        "short", "spiky", "long", "cap", "bun", "ponytail", "curly", "straw_hat", "none"
+        "short",
+        "spiky",
+        "long",
+        "cap",
+        "bun",
+        "ponytail",
+        "curly",
+        "straw_hat",
+        "twin_buns",
+        "bob",
+        "side_part",
+        "beret",
+        "bandana",
+        "none",
     ] = "short"
+    outfit: Literal["casual", "jacket", "uniform", "hoodie", "dress", "apron", "vest"] = "casual"
+    accessory: Literal["none", "backpack", "scarf", "badge"] = "none"
+    facial_hair: Literal["none", "mustache", "beard"] = "none"
     glasses: bool = False
     scale: float = Field(default=1.0, ge=0.5, le=2.0)
 

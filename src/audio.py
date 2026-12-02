@@ -244,32 +244,43 @@ def _select_character_voice_spec(
             "gender": "female",
         }
 
-    # 2. Female Adult / Elder Woman
-    is_female = char_cfg.hair_style in ("long", "ponytail", "bun") or any(
-        k in name_l or k in cid_l
-        for k in [
-            "aling",
-            "lola",
-            "lara",
-            "bea",
-            "trisha",
-            "nena",
-            "minda",
-            "ising",
-            "cheska",
-            "yna",
-            "mika",
-            "nadine",
-            "sofia",
-            "camille",
-            "gwen",
-            "kyla",
-            "aira",
-            "friend",
-        ]
+    # 2. Female Adult / Elder Woman (uses explicit gender field + hair/name fallback)
+    is_female = (
+        getattr(char_cfg, "gender", "male") == "female"
+        or char_cfg.hair_style in ("long", "ponytail", "bun", "twin_buns", "bob")
+        or any(
+            k in name_l or k in cid_l
+            for k in [
+                "aling",
+                "lola",
+                "tita",
+                "ma'am",
+                "lara",
+                "bea",
+                "trisha",
+                "nena",
+                "minda",
+                "ising",
+                "cheska",
+                "yna",
+                "mika",
+                "nadine",
+                "sofia",
+                "camille",
+                "gwen",
+                "kyla",
+                "aira",
+                "bianca",
+                "clarisse",
+                "daniela",
+                "amihan",
+                "samantha",
+                "patricia",
+            ]
+        )
     )
     if is_female:
-        if "aling" in name_l or "lola" in name_l:
+        if any(k in name_l for k in ["aling", "lola", "tita", "ma'am"]):
             return {
                 "id": "char-elder-female",
                 "engine": "edge",
@@ -962,9 +973,14 @@ def _generate_scene_ambience(location: str, mood: str, dur_sec: float, seed_idx:
     t = np.arange(n, dtype=np.float32) / SAMPLE_RATE
     rng = np.random.default_rng(1000 + seed_idx * 37)
     amb = np.zeros(n, dtype=np.float32)
-    is_indoor = location in ("house_interior", "control_room", "underground_vault")
+    is_indoor = location in ("house_interior", "control_room", "underground_vault", "school_classroom")
 
-    if mood == "storm" and not is_indoor:
+    if location == "harbor_pier":
+        # Gentle seaside ocean wave swell + sea breeze
+        white = rng.normal(0, 1, n).astype(np.float32)
+        wave_env = 0.022 + 0.018 * (0.5 + 0.5 * np.sin(2.0 * np.pi * 0.19 * t + seed_idx))
+        amb += np.convolve(white, np.ones(95, dtype=np.float32) / 95.0, mode="same") * wave_env
+    elif mood == "storm" and not is_indoor:
         # Realistic pattering rain + wind bed
         white = rng.normal(0, 1, n).astype(np.float32)
         rain_bed = np.convolve(white, np.ones(14, dtype=np.float32) / 14.0, mode="same") * 0.045

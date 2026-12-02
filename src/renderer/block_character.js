@@ -380,30 +380,111 @@
     belt.position.y = 0.07;
     waistPivot.add(belt);
 
-    const accentMat = new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.55 });
+    const accentColor = config.accent_color || "#ffffff";
+    const accentMat = new THREE.MeshStandardMaterial({ color: accentColor, roughness: 0.55 });
     const collar = new THREE.Mesh(makeRoundedBox(0.48, 0.12, 0.54, 0.04, 3), accentMat);
     collar.position.set(0, 1.0, 0);
     waistPivot.add(collar);
 
-    const outfitVariant = Math.floor(idSeed * 3);
-    if (outfitVariant === 0) {
-      const vestMat = new THREE.MeshStandardMaterial({ color: "#1e293b", roughness: 0.62 });
+    const outfit = config.outfit || "casual";
+    if (outfit === "jacket" || outfit === "vest") {
+      const outerMat = new THREE.MeshStandardMaterial({
+        color: outfit === "jacket" ? accentColor : "#1e293b",
+        roughness: 0.58,
+      });
       for (const vx of [-0.31, 0.31]) {
-        const panel = new THREE.Mesh(makeRoundedBox(0.31, 1.0, 0.55, 0.08, 4), vestMat);
+        const panel = new THREE.Mesh(makeRoundedBox(0.32, 1.02, 0.56, 0.08, 4), outerMat);
         panel.position.set(vx, 0.52, 0);
+        panel.castShadow = true;
         waistPivot.add(panel);
       }
-    } else if (outfitVariant === 1) {
-      const stripe = new THREE.Mesh(makeRoundedBox(0.98, 0.18, 0.54, 0.05, 3), accentMat);
-      stripe.position.set(0, 0.62, 0);
-      waistPivot.add(stripe);
+      if (outfit === "vest") {
+        const btnMat = new THREE.MeshStandardMaterial({ color: "#fbbf24", roughness: 0.3, metalness: 0.6 });
+        for (const by of [0.34, 0.54, 0.74]) {
+          const btn = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), btnMat);
+          btn.position.set(0, by, 0.28);
+          waistPivot.add(btn);
+        }
+      }
+    } else if (outfit === "hoodie") {
+      const kanga = new THREE.Mesh(makeRoundedBox(0.62, 0.34, 0.08, 0.03, 3), accentMat);
+      kanga.position.set(0, 0.3, 0.25);
+      const hood = new THREE.Mesh(makeRoundedBox(0.76, 0.32, 0.36, 0.12, 4), shirtMat);
+      hood.position.set(0, 0.96, -0.26);
+      waistPivot.add(kanga, hood);
+    } else if (outfit === "uniform") {
+      const tieMat = new THREE.MeshStandardMaterial({ color: accentColor === "#ffffff" ? "#dc2626" : accentColor, roughness: 0.5 });
+      if (config.gender === "female") {
+        const bowL = new THREE.Mesh(makeRoundedBox(0.18, 0.12, 0.06, 0.03, 3), tieMat);
+        bowL.position.set(-0.09, 0.9, 0.28);
+        bowL.rotation.z = 0.22;
+        const bowR = new THREE.Mesh(makeRoundedBox(0.18, 0.12, 0.06, 0.03, 3), tieMat);
+        bowR.position.set(0.09, 0.9, 0.28);
+        bowR.rotation.z = -0.22;
+        const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.62, 0.52, 12), pantsMat);
+        skirt.position.set(0, -0.14, 0);
+        waistPivot.add(bowL, bowR, skirt);
+      } else {
+        const tie = new THREE.Mesh(makeRoundedBox(0.14, 0.56, 0.06, 0.02, 3), tieMat);
+        tie.position.set(0, 0.66, 0.27);
+        waistPivot.add(tie);
+      }
+    } else if (outfit === "dress") {
+      const dressHem = new THREE.Mesh(new THREE.CylinderGeometry(0.47, 0.66, 0.62, 14), shirtMat);
+      dressHem.position.set(0, -0.18, 0);
+      dressHem.castShadow = true;
+      const sash = new THREE.Mesh(makeRoundedBox(0.99, 0.14, 0.56, 0.04, 3), accentMat);
+      sash.position.set(0, 0.14, 0);
+      waistPivot.add(dressHem, sash);
+    } else if (outfit === "apron") {
+      const apronFront = new THREE.Mesh(makeRoundedBox(0.76, 0.88, 0.07, 0.03, 3), accentMat);
+      apronFront.position.set(0, 0.42, 0.26);
+      const apronSkirt = new THREE.Mesh(makeRoundedBox(0.78, 0.36, 0.07, 0.03, 3), accentMat);
+      apronSkirt.position.set(0, -0.12, 0.25);
+      waistPivot.add(apronFront, apronSkirt);
     } else {
-      const pocket = new THREE.Mesh(
-        makeRoundedBox(0.22, 0.22, 0.05, 0.02, 3),
-        new THREE.MeshStandardMaterial({ color: "#e2e8f0", roughness: 0.6 })
+      const outfitVariant = Math.floor(idSeed * 3);
+      if (outfitVariant === 1) {
+        const stripe = new THREE.Mesh(makeRoundedBox(0.98, 0.18, 0.54, 0.05, 3), accentMat);
+        stripe.position.set(0, 0.62, 0);
+        waistPivot.add(stripe);
+      } else {
+        const pocket = new THREE.Mesh(
+          makeRoundedBox(0.22, 0.22, 0.05, 0.02, 3),
+          new THREE.MeshStandardMaterial({ color: "#e2e8f0", roughness: 0.6 })
+        );
+        pocket.position.set(0.24, 0.68, 0.26);
+        waistPivot.add(pocket);
+      }
+    }
+
+    // 3D Character Accessories (Backpack, Scarf, Authority Badge)
+    if (config.accessory === "backpack") {
+      const packMat = new THREE.MeshStandardMaterial({ color: accentColor === "#ffffff" ? "#d97706" : accentColor, roughness: 0.65 });
+      const pack = new THREE.Mesh(makeRoundedBox(0.72, 0.8, 0.34, 0.1, 4), packMat);
+      pack.position.set(0, 0.55, -0.38);
+      pack.castShadow = true;
+      waistPivot.add(pack);
+      for (const sx of [-0.34, 0.34]) {
+        const strap = new THREE.Mesh(makeRoundedBox(0.11, 0.96, 0.58, 0.03, 3), packMat);
+        strap.position.set(sx, 0.54, -0.01);
+        waistPivot.add(strap);
+      }
+    } else if (config.accessory === "scarf") {
+      const scarfMat = new THREE.MeshStandardMaterial({ color: accentColor === "#ffffff" ? "#e11d48" : accentColor, roughness: 0.78 });
+      const ring = new THREE.Mesh(makeRoundedBox(0.64, 0.18, 0.6, 0.07, 4), scarfMat);
+      ring.position.set(0, 1.03, 0);
+      const tail = new THREE.Mesh(makeRoundedBox(0.18, 0.48, 0.08, 0.03, 3), scarfMat);
+      tail.position.set(0.22, 0.75, 0.28);
+      waistPivot.add(ring, tail);
+    } else if (config.accessory === "badge") {
+      const badge = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.09, 0.09, 0.04, 8),
+        new THREE.MeshStandardMaterial({ color: "#facc15", roughness: 0.25, metalness: 0.8 })
       );
-      pocket.position.set(0.24, 0.68, 0.26);
-      waistPivot.add(pocket);
+      badge.rotation.x = Math.PI / 2;
+      badge.position.set(-0.24, 0.72, 0.28);
+      waistPivot.add(badge);
     }
 
     // Smooth Rounded Articulated Arms
@@ -537,7 +618,47 @@
         const bun = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), hairMat);
         bun.position.set(0, 1.14, -0.15);
         headPivot.add(bun);
+      } else if (style === "twin_buns") {
+        for (const bx of [-0.46, 0.46]) {
+          const bun = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), hairMat);
+          bun.position.set(bx, 1.04, -0.05);
+          headPivot.add(bun);
+        }
+      } else if (style === "bob") {
+        const lB = new THREE.Mesh(makeRoundedBox(0.22, 0.62, 0.78, 0.08, 4), hairMat);
+        lB.position.set(-0.46, 0.52, -0.04);
+        const rB = new THREE.Mesh(makeRoundedBox(0.22, 0.62, 0.78, 0.08, 4), hairMat);
+        rB.position.set(0.46, 0.52, -0.04);
+        headPivot.add(lB, rB);
+      } else if (style === "side_part") {
+        const sweep = new THREE.Mesh(makeRoundedBox(0.76, 0.2, 0.34, 0.08, 4), hairMat);
+        sweep.position.set(0.14, 0.98, 0.32);
+        sweep.rotation.z = -0.14;
+        headPivot.add(sweep);
+      } else if (style === "beret") {
+        const beretMat = new THREE.MeshStandardMaterial({ color: accentColor === "#ffffff" ? "#be123c" : accentColor, roughness: 0.65 });
+        const beret = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.52, 0.2, 14), beretMat);
+        beret.position.set(0.08, 1.02, -0.02);
+        beret.rotation.z = -0.18;
+        headPivot.add(beret);
+      } else if (style === "bandana") {
+        const bandMat = new THREE.MeshStandardMaterial({ color: accentColor === "#ffffff" ? "#dc2626" : accentColor, roughness: 0.72 });
+        const band = new THREE.Mesh(makeRoundedBox(0.99, 0.16, 0.95, 0.06, 4), bandMat);
+        band.position.set(0, 0.82, 0);
+        headPivot.add(band);
       }
+    }
+
+    // 3D Sculpted Facial Hair (Mustache / Beard for elders, dads & distinct male characters)
+    if (config.facial_hair === "mustache" || config.facial_hair === "beard") {
+      const stache = new THREE.Mesh(makeRoundedBox(0.38, 0.08, 0.08, 0.03, 3), hairMat);
+      stache.position.set(0, 0.32, 0.45);
+      headPivot.add(stache);
+    }
+    if (config.facial_hair === "beard") {
+      const beard = new THREE.Mesh(makeRoundedBox(0.48, 0.22, 0.14, 0.06, 3), hairMat);
+      beard.position.set(0, 0.12, 0.4);
+      headPivot.add(beard);
     }
 
     function computeBlink(t) {

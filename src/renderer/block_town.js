@@ -728,33 +728,74 @@
       cobble.receiveShadow = true;
       setPlaza.add(cobble);
 
-      // Central Plaza Fountain (positioned at z = -5.5 so foreground stage z=-2..+4 is open!)
-      const fountain = new THREE.Group();
-      fountain.position.set(0, 0, -5.8);
-      const basin = new THREE.Mesh(
-        new THREE.CylinderGeometry(3.4, 3.7, 0.85, 16),
-        new THREE.MeshStandardMaterial({ color: "#e2e8f0", roughness: 0.6 })
-      );
-      basin.position.y = 0.42;
-      basin.castShadow = true;
-      const water = new THREE.Mesh(
-        new THREE.CylinderGeometry(3.1, 3.1, 0.65, 16),
-        new THREE.MeshStandardMaterial({ color: "#38bdf8", emissive: "#0284c7", emissiveIntensity: 0.25, roughness: 0.15 })
-      );
-      water.position.y = 0.46;
-      animatedWaters.push(water);
-      const pillar = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.65, 0.85, 2.6, 12),
-        new THREE.MeshStandardMaterial({ color: "#cbd5e1", roughness: 0.6 })
-      );
-      pillar.position.y = 1.3;
-      const topBowl = new THREE.Mesh(
-        new THREE.CylinderGeometry(1.6, 0.9, 0.45, 12),
-        new THREE.MeshStandardMaterial({ color: "#f1f5f9", roughness: 0.6 })
-      );
-      topBowl.position.y = 2.55;
-      fountain.add(basin, water, pillar, topBowl);
-      setPlaza.add(fountain);
+      // Seed-randomized Plaza Centerpiece (0=Stone Fountain, 1=Hero Obelisk Monument, 2=Fiesta Bandstand Gazebo)
+      const plazaVariant = Math.floor(rand() * 3);
+      const centerPiece = new THREE.Group();
+      centerPiece.position.set(0, 0, -5.8);
+      if (plazaVariant === 0) {
+        const basin = new THREE.Mesh(
+          new THREE.CylinderGeometry(3.4, 3.7, 0.85, 16),
+          new THREE.MeshStandardMaterial({ color: "#e2e8f0", roughness: 0.6 })
+        );
+        basin.position.y = 0.42;
+        basin.castShadow = true;
+        const water = new THREE.Mesh(
+          new THREE.CylinderGeometry(3.1, 3.1, 0.65, 16),
+          new THREE.MeshStandardMaterial({ color: "#38bdf8", emissive: "#0284c7", emissiveIntensity: 0.25, roughness: 0.15 })
+        );
+        water.position.y = 0.46;
+        animatedWaters.push(water);
+        const pillar = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.65, 0.85, 2.6, 12),
+          new THREE.MeshStandardMaterial({ color: "#cbd5e1", roughness: 0.6 })
+        );
+        pillar.position.y = 1.3;
+        const topBowl = new THREE.Mesh(
+          new THREE.CylinderGeometry(1.6, 0.9, 0.45, 12),
+          new THREE.MeshStandardMaterial({ color: "#f1f5f9", roughness: 0.6 })
+        );
+        topBowl.position.y = 2.55;
+        centerPiece.add(basin, water, pillar, topBowl);
+      } else if (plazaVariant === 1) {
+        const plinth = new THREE.Mesh(
+          new THREE.BoxGeometry(4.4, 1.2, 4.4),
+          new THREE.MeshStandardMaterial({ color: "#94a3b8", roughness: 0.72 })
+        );
+        plinth.position.y = 0.6;
+        const obelisk = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.45, 1.15, 6.2, 4),
+          new THREE.MeshStandardMaterial({ color: "#f8fafc", roughness: 0.5 })
+        );
+        obelisk.position.y = 4.2;
+        obelisk.rotation.y = Math.PI / 4;
+        const star = new THREE.Mesh(
+          new THREE.OctahedronGeometry(0.65, 0),
+          new THREE.MeshStandardMaterial({ color: "#facc15", emissive: "#ca8a04", emissiveIntensity: 0.4, metalness: 0.6, roughness: 0.3 })
+        );
+        star.position.y = 7.7;
+        centerPiece.add(plinth, obelisk, star);
+      } else {
+        const deck = new THREE.Mesh(
+          new THREE.CylinderGeometry(3.6, 3.8, 0.7, 8),
+          new THREE.MeshStandardMaterial({ color: "#78350f", roughness: 0.78 })
+        );
+        deck.position.y = 0.35;
+        centerPiece.add(deck);
+        const postM = new THREE.MeshStandardMaterial({ color: "#fef3c7", roughness: 0.65 });
+        for (let a = 0; a < 6; a++) {
+          const ang = (a / 6) * Math.PI * 2;
+          const p = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 3.6, 8), postM);
+          p.position.set(Math.cos(ang) * 3.1, 2.3, Math.sin(ang) * 3.1);
+          centerPiece.add(p);
+        }
+        const gazeboRoof = new THREE.Mesh(
+          new THREE.ConeGeometry(4.2, 2.2, 8),
+          new THREE.MeshStandardMaterial({ color: palette[0] || "#be123c", roughness: 0.6 })
+        );
+        gazeboRoof.position.y = 5.1;
+        centerPiece.add(gazeboRoof);
+      }
+      setPlaza.add(centerPiece);
 
       // Park benches flanking the plaza
       const benchWood = new THREE.MeshStandardMaterial({ color: "#92400e", roughness: 0.8 });
@@ -779,8 +820,10 @@
         setPlaza.add(lp);
       }
 
-      // Grand Municipio / Church Hall backdrop at z = -17
-      const hall = makeDetailedHouse(16, 7, 3, "#fef3c7", 0, 1);
+      // Grand Municipio / Church Hall backdrop at z = -17 (color varies per story!)
+      const hallColors = ["#fef3c7", "#dbeafe", "#fce7f3", "#dcfce7", "#fed7aa"];
+      const hallCol = hallColors[Math.floor(rand() * hallColors.length)];
+      const hall = makeDetailedHouse(16, 7, 3, hallCol, 0, 1);
       hall.position.set(0, 0, -17.5);
       setPlaza.add(hall);
       const bellTower = new THREE.Mesh(
@@ -843,7 +886,8 @@
       setHouseInterior.add(rug);
 
       const wallMat = new THREE.MeshStandardMaterial({ color: homeWalls[Math.floor(rand() * homeWalls.length)], roughness: 0.85 });
-      const wainscotMat = new THREE.MeshStandardMaterial({ color: "#78350f", roughness: 0.75 });
+      const woodTones = ["#78350f", "#451a03", "#1e293b", "#3f6212", "#7c2d12"];
+      const wainscotMat = new THREE.MeshStandardMaterial({ color: woodTones[Math.floor(rand() * woodTones.length)], roughness: 0.75 });
 
       // Back wall (z = -6.8) with glowing window looking outside!
       const backWall = new THREE.Mesh(new THREE.BoxGeometry(20, 9.5, 0.4), wallMat);
@@ -878,7 +922,8 @@
       winGlass.userData = { isOutdoorWindow: true };
       setHouseInterior.add(winGlass);
 
-      const curtainMat = new THREE.MeshStandardMaterial({ color: "#fb7185", roughness: 0.88 });
+      const curtainColors = ["#fb7185", "#0284c7", "#d97706", "#059669", "#7c3aed"];
+      const curtainMat = new THREE.MeshStandardMaterial({ color: curtainColors[Math.floor(rand() * curtainColors.length)], roughness: 0.88 });
       for (const cx of [-2.2, 2.2]) {
         const cur = new THREE.Mesh(new THREE.BoxGeometry(0.85, 3.6, 0.22), curtainMat);
         cur.position.set(cx, 4.2, -6.45);
@@ -936,9 +981,11 @@
         setAlley.add(pud);
       }
 
-      // Tall enclosing brick canyon walls
-      const darkBrick = makeBrickTexture("#475569", "#1e293b", 6, 8);
-      const warmBrick = makeBrickTexture("#7c2d12", "#292524", 6, 8);
+      // Tall enclosing brick canyon walls (palette randomized per story!)
+      const alleyPaletteA = ["#7c2d12", "#334155", "#4c1d95", "#3f6212", "#7f1d1d"];
+      const alleyPaletteB = ["#475569", "#292524", "#1e3a8a", "#064e3b", "#581c87"];
+      const darkBrick = makeBrickTexture(alleyPaletteB[Math.floor(rand() * alleyPaletteB.length)], "#1e293b", 6, 8);
+      const warmBrick = makeBrickTexture(alleyPaletteA[Math.floor(rand() * alleyPaletteA.length)], "#292524", 6, 8);
       const leftCanyon = new THREE.Mesh(
         new THREE.BoxGeometry(3, 22, 55),
         new THREE.MeshStandardMaterial({ map: warmBrick, roughness: 0.85 })
@@ -1212,6 +1259,329 @@
       }
     }
 
+    // -------------------------------------------------------------------------
+    // SET 9: SCHOOL CLASSROOM (Filipino Classroom / Library Stage — Indoor)
+    // -------------------------------------------------------------------------
+    const setSchool = new THREE.Group();
+    setSchool.visible = false;
+    setsMap.school_classroom = setSchool;
+    scene.add(setSchool);
+    {
+      const tileColors = ["#e2e8f0", "#fef3c7", "#dbeafe", "#d1fae5"];
+      const roomWallCols = ["#ecfdf5", "#fefce8", "#eff6ff", "#fff7ed"];
+      const clsFloor = new THREE.Mesh(
+        new THREE.BoxGeometry(20, 0.3, 18),
+        new THREE.MeshStandardMaterial({ color: tileColors[Math.floor(rand() * tileColors.length)], roughness: 0.55 })
+      );
+      clsFloor.position.set(0, -0.15, -1);
+      clsFloor.receiveShadow = true;
+      setSchool.add(clsFloor);
+
+      const clsWallMat = new THREE.MeshStandardMaterial({ color: roomWallCols[Math.floor(rand() * roomWallCols.length)], roughness: 0.85 });
+      const clsTrimMat = new THREE.MeshStandardMaterial({ color: "#14532d", roughness: 0.78 });
+      const backW = new THREE.Mesh(new THREE.BoxGeometry(20, 9.5, 0.4), clsWallMat);
+      backW.position.set(0, 4.75, -6.8);
+      const backLower = new THREE.Mesh(new THREE.BoxGeometry(20, 1.8, 0.46), clsTrimMat);
+      backLower.position.set(0, 0.9, -6.78);
+      setSchool.add(backW, backLower);
+
+      for (const side of [-1, 1]) {
+        const sw = new THREE.Mesh(new THREE.BoxGeometry(0.4, 9.5, 18), clsWallMat);
+        sw.position.set(side * 9.2, 4.75, -1);
+        setSchool.add(sw);
+      }
+
+      // Giant Green Chalkboard on back wall
+      const boardFrame = new THREE.Mesh(
+        new THREE.BoxGeometry(8.6, 3.3, 0.16),
+        new THREE.MeshStandardMaterial({ color: "#78350f", roughness: 0.75 })
+      );
+      boardFrame.position.set(0, 4.4, -6.54);
+      const boardFace = new THREE.Mesh(
+        new THREE.BoxGeometry(8.1, 2.9, 0.2),
+        new THREE.MeshBasicMaterial({ map: makeSignTexture("BABALA • PATAKARAN", "#14532d", "#f8fafc") })
+      );
+      boardFace.position.set(0, 4.4, -6.5);
+      setSchool.add(boardFrame, boardFace);
+
+      // Right-wall classroom windows matching live outdoor sky
+      for (const wz of [-3.6, 0.4, 4.2]) {
+        const win = new THREE.Mesh(
+          new THREE.BoxGeometry(0.14, 2.8, 2.4),
+          new THREE.MeshBasicMaterial({ color: "#38bdf8" })
+        );
+        win.position.set(8.92, 4.4, wz);
+        win.userData = { isOutdoorWindow: true };
+        setSchool.add(win);
+      }
+
+      // Wooden student desks tucked on left & right wings (center stage open!)
+      const deskMat = new THREE.MeshStandardMaterial({ color: "#b45309", roughness: 0.72 });
+      const legM = new THREE.MeshStandardMaterial({ color: "#334155", roughness: 0.6 });
+      for (const dx of [-5.8, -3.9, 4.2, 6.1]) {
+        for (const dz of [-4.2, -1.8]) {
+          const top = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.14, 0.95), deskMat);
+          top.position.set(dx, 1.08, dz);
+          const leg = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.0, 0.7), legM);
+          leg.position.set(dx, 0.5, dz);
+          setSchool.add(top, leg);
+        }
+      }
+      // Fluorescent ceiling bars
+      for (const lz of [-3.5, 1.5]) {
+        const tube = new THREE.Mesh(
+          new THREE.BoxGeometry(6.5, 0.14, 0.26),
+          new THREE.MeshBasicMaterial({ color: "#fefce8" })
+        );
+        tube.position.set(0, 8.6, lz);
+        setSchool.add(tube);
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // SET 10: NIGHT MARKET / ANTIQUE SHOP STRIP (Palengke & Glowing Stalls)
+    // -------------------------------------------------------------------------
+    const setMarket = new THREE.Group();
+    setMarket.visible = false;
+    setsMap.night_market = setMarket;
+    scene.add(setMarket);
+    {
+      const marketGround = new THREE.Mesh(
+        new THREE.BoxGeometry(40, 0.3, 85),
+        new THREE.MeshStandardMaterial({ map: cobbleTex, roughness: 0.78 })
+      );
+      marketGround.position.y = -0.15;
+      marketGround.receiveShadow = true;
+      setMarket.add(marketGround);
+
+      const awningPalette = ["#dc2626", "#f59e0b", "#0ea5e9", "#10b981", "#ec4899", "#8b5cf6"];
+      const shopLabels = ["ANTIGO", "TINDAHAN", "PALENGKE", "MANIKA", "KAPEHAN", "RELO"];
+      let sIdx = 0;
+      for (let z = -28; z <= 16; z += 7.5) {
+        for (const side of [-1, 1]) {
+          const stall = new THREE.Group();
+          const wallC = palette[sIdx % palette.length];
+          const awnC = awningPalette[(sIdx + Math.floor(rand() * 3)) % awningPalette.length];
+          const body = new THREE.Mesh(
+            new THREE.BoxGeometry(4.2, 4.6, 6.2),
+            new THREE.MeshStandardMaterial({ color: wallC, roughness: 0.75 })
+          );
+          body.position.y = 2.3;
+          body.castShadow = true;
+          const counter = new THREE.Mesh(
+            new THREE.BoxGeometry(1.1, 1.25, 5.6),
+            new THREE.MeshStandardMaterial({ color: "#78350f", roughness: 0.8 })
+          );
+          counter.position.set(-side * 2.35, 0.62, 0);
+          const awning = new THREE.Mesh(
+            new THREE.BoxGeometry(2.4, 0.22, 6.4),
+            new THREE.MeshStandardMaterial({ color: awnC, roughness: 0.6 })
+          );
+          awning.position.set(-side * 2.5, 3.65, 0);
+          awning.rotation.z = side * 0.22;
+
+          const winGlowMat = new THREE.MeshStandardMaterial({
+            color: "#fef08a",
+            emissive: "#f59e0b",
+            emissiveIntensity: 1.0,
+          });
+          windowMats.push(winGlowMat);
+          const displayWin = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.8, 3.8), winGlowMat);
+          displayWin.position.set(-side * 2.15, 2.25, 0);
+
+          const sign = new THREE.Mesh(
+            new THREE.BoxGeometry(0.16, 0.85, 3.4),
+            new THREE.MeshBasicMaterial({ map: makeSignTexture(shopLabels[sIdx % shopLabels.length], "#0f172a", "#fde047") })
+          );
+          sign.position.set(-side * 2.25, 4.25, 0);
+
+          stall.add(body, counter, awning, displayWin, sign);
+          stall.position.set(side * 8.2, 0, z);
+          setMarket.add(stall);
+          sIdx++;
+        }
+      }
+
+      // Overhead glowing paper lanterns strung high across the market street!
+      const lanternCols = ["#ef4444", "#facc15", "#fb923c", "#f43f5e"];
+      for (let z = -22; z <= 10; z += 6.0) {
+        for (let lx = -4.8; lx <= 4.8; lx += 2.4) {
+          const lCol = lanternCols[Math.abs(Math.round(lx + z)) % lanternCols.length];
+          const lantern = new THREE.Mesh(
+            new THREE.SphereGeometry(0.25, 10, 10),
+            new THREE.MeshBasicMaterial({ color: lCol })
+          );
+          lantern.scale.set(1.0, 1.25, 1.0);
+          lantern.position.set(lx, 7.6 - Math.cos((lx / 5.5) * 1.3) * 0.55, z);
+          setMarket.add(lantern);
+        }
+      }
+      for (const side of [-1, 1]) {
+        const lp = makeStreetlamp(side, true);
+        lp.position.set(side * 4.9, 0, -4.0);
+        setMarket.add(lp);
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // SET 11: HARBOR PIER (Wooden Seaside Pier, Bangka Boats & Lighthouse)
+    // -------------------------------------------------------------------------
+    const setHarbor = new THREE.Group();
+    setHarbor.visible = false;
+    setsMap.harbor_pier = setHarbor;
+    scene.add(setHarbor);
+    {
+      const seaWater = new THREE.Mesh(
+        new THREE.BoxGeometry(180, 0.5, 180),
+        new THREE.MeshStandardMaterial({
+          color: "#0369a1",
+          emissive: "#0c4a6e",
+          emissiveIntensity: 0.25,
+          roughness: 0.16,
+          metalness: 0.35,
+        })
+      );
+      seaWater.position.set(0, -1.1, -18);
+      setHarbor.add(seaWater);
+      animatedWaters.push(seaWater);
+
+      // Long weathered wooden pier deck (top surface at y = 0.0)
+      const pierDeck = new THREE.Mesh(
+        new THREE.BoxGeometry(7.8, 0.35, 34),
+        new THREE.MeshStandardMaterial({ map: woodFloorTex, roughness: 0.8 })
+      );
+      pierDeck.position.set(0, -0.18, -5);
+      pierDeck.receiveShadow = true;
+      setHarbor.add(pierDeck);
+
+      const pilingMat = new THREE.MeshStandardMaterial({ color: "#451a03", roughness: 0.9 });
+      for (const side of [-1, 1]) {
+        for (let z = -20; z <= 10; z += 4.5) {
+          const post = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 2.3, 10), pilingMat);
+          post.position.set(side * 3.7, 0.15, z);
+          setHarbor.add(post);
+        }
+        const rope = new THREE.Mesh(
+          new THREE.BoxGeometry(0.1, 0.1, 32),
+          new THREE.MeshStandardMaterial({ color: "#d6d3d1", roughness: 0.9 })
+        );
+        rope.position.set(side * 3.7, 1.0, -5);
+        setHarbor.add(rope);
+      }
+
+      // Anchored Filipino outrigger bangka boats floating on both sides
+      const boatColors = ["#ef4444", "#facc15", "#10b981", "#38bdf8"];
+      for (const [bx, bz, bIdx] of [[-7.2, -3.5, 0], [7.5, -8.5, 1], [-8.0, -14.5, 2]]) {
+        const boat = new THREE.Group();
+        const hull = new THREE.Mesh(
+          new THREE.BoxGeometry(2.0, 0.75, 6.2),
+          new THREE.MeshStandardMaterial({ color: boatColors[bIdx % boatColors.length], roughness: 0.6 })
+        );
+        const outriggerL = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 5.2, 6), pilingMat);
+        outriggerL.rotation.x = Math.PI / 2;
+        outriggerL.position.set(-1.9, -0.1, 0);
+        const outriggerR = outriggerL.clone();
+        outriggerR.position.set(1.9, -0.1, 0);
+        boat.add(hull, outriggerL, outriggerR);
+        boat.position.set(bx, -0.68, bz);
+        boat.rotation.y = bx < 0 ? 0.15 : -0.18;
+        setHarbor.add(boat);
+        animatedWaters.push(boat);
+      }
+
+      // Harbor Lighthouse at end of bay
+      const pierLh = new THREE.Group();
+      const lhTower = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.5, 2.4, 15, 14),
+        new THREE.MeshStandardMaterial({ color: "#f8fafc", roughness: 0.6 })
+      );
+      lhTower.position.y = 6.5;
+      const lhStripe = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.85, 2.05, 4.0, 14),
+        new THREE.MeshStandardMaterial({ color: "#dc2626", roughness: 0.6 })
+      );
+      lhStripe.position.y = 7.5;
+      const lhLamp = new THREE.Mesh(
+        new THREE.CylinderGeometry(1.3, 1.3, 2.0, 12),
+        new THREE.MeshBasicMaterial({ color: "#fef08a" })
+      );
+      lhLamp.position.y = 14.8;
+      pierLh.add(lhTower, lhStripe, lhLamp);
+      pierLh.position.set(9.5, -1.0, -28);
+      setHarbor.add(pierLh);
+
+      const pierLamp = makeStreetlamp(-1, true);
+      pierLamp.position.set(-3.4, 0, -2.5);
+      setHarbor.add(pierLamp);
+    }
+
+    // -------------------------------------------------------------------------
+    // SET 12: FOREST SHRINE (Misty Provincial Forest Trail & Ancient Arch)
+    // -------------------------------------------------------------------------
+    const setForest = new THREE.Group();
+    setForest.visible = false;
+    setsMap.forest_shrine = setForest;
+    scene.add(setForest);
+    {
+      const mossGround = new THREE.Mesh(
+        new THREE.BoxGeometry(130, 0.5, 130),
+        new THREE.MeshStandardMaterial({ color: "#14532d", roughness: 0.95 })
+      );
+      mossGround.position.y = -0.25;
+      mossGround.receiveShadow = true;
+      setForest.add(mossGround);
+
+      // Stepping stone trail down the center
+      const stoneMat = new THREE.MeshStandardMaterial({ color: "#94a3b8", roughness: 0.88 });
+      for (let z = -16; z <= 10; z += 2.1) {
+        const slab = new THREE.Mesh(new THREE.BoxGeometry(3.4 + (z % 2) * 0.4, 0.1, 1.6), stoneMat);
+        slab.position.set(Math.sin(z * 0.2) * 0.45, 0.04, z);
+        slab.receiveShadow = true;
+        setForest.add(slab);
+      }
+
+      // Ancient mossy stone shrine / chapel archway at z = -11.5
+      const archMat = new THREE.MeshStandardMaterial({ color: "#64748b", roughness: 0.9 });
+      const leftPillar = new THREE.Mesh(new THREE.BoxGeometry(1.6, 7.2, 1.6), archMat);
+      leftPillar.position.set(-3.4, 3.6, -11.5);
+      const rightPillar = new THREE.Mesh(new THREE.BoxGeometry(1.6, 7.2, 1.6), archMat);
+      rightPillar.position.set(3.4, 3.6, -11.5);
+      const lintel = new THREE.Mesh(new THREE.BoxGeometry(9.6, 1.3, 2.0), archMat);
+      lintel.position.set(0, 7.5, -11.5);
+      const shrineTop = new THREE.Mesh(new THREE.ConeGeometry(5.2, 2.2, 4), new THREE.MeshStandardMaterial({ color: "#334155", roughness: 0.85 }));
+      shrineTop.rotation.y = Math.PI / 4;
+      shrineTop.position.set(0, 9.2, -11.5);
+      setForest.add(leftPillar, rightPillar, lintel, shrineTop);
+
+      // Stone lanterns with flickering flames lining the forest path
+      for (const side of [-1, 1]) {
+        for (const lz of [-7.5, -1.5, 4.0]) {
+          const base = new THREE.Mesh(new THREE.BoxGeometry(0.75, 2.2, 0.75), stoneMat);
+          base.position.set(side * 3.8, 1.1, lz);
+          const cap = new THREE.Mesh(new THREE.ConeGeometry(0.75, 0.65, 4), stoneMat);
+          cap.rotation.y = Math.PI / 4;
+          cap.position.set(side * 3.8, 2.9, lz);
+          const flame = new THREE.Mesh(
+            new THREE.OctahedronGeometry(0.28, 0),
+            new THREE.MeshBasicMaterial({ color: "#fde047" })
+          );
+          flame.position.set(side * 3.8, 2.45, lz);
+          setForest.add(base, cap, flame);
+          animatedTorchFlames.push(flame);
+        }
+      }
+
+      // Dense ancient forest canopy flanking both sides
+      for (let i = 0; i < 20; i++) {
+        const side = i % 2 === 0 ? -1 : 1;
+        const tr = makeTree();
+        tr.scale.setScalar(1.4 + (i % 3) * 0.35);
+        tr.position.set(side * (6.5 + (i % 4) * 3.2), 0, -24 + Math.floor(i / 2) * 4.2);
+        setForest.add(tr);
+        trees.push(tr);
+      }
+    }
+
     // =========================================================================
     // WEATHER, SKY CLOUDS/STARS, ANOMALIES & PROPS
     // =========================================================================
@@ -1478,7 +1848,12 @@
     let activeMood = "day";
 
     function isIndoorLocation(loc) {
-      return loc === "house_interior" || loc === "control_room" || loc === "underground_vault";
+      return (
+        loc === "house_interior" ||
+        loc === "control_room" ||
+        loc === "underground_vault" ||
+        loc === "school_classroom"
+      );
     }
 
     function setLocation(locName) {
@@ -1551,12 +1926,14 @@
       horizonGroup.visible = !indoor && activeLocation !== "dark_alley";
       scene.background = new THREE.Color(indoor ? "#14110f" : p.skyMid);
 
-      // Update house interior window glass to match outdoor sky!
-      setHouseInterior.traverse((obj) => {
-        if (obj.userData && obj.userData.isOutdoorWindow && obj.material) {
-          obj.material.color.set(p.skyMid);
-        }
-      });
+      // Update house & classroom interior window glass to match outdoor sky!
+      for (const indoorGrp of [setHouseInterior, setSchool]) {
+        indoorGrp.traverse((obj) => {
+          if (obj.userData && obj.userData.isOutdoorWindow && obj.material) {
+            obj.material.color.set(p.skyMid);
+          }
+        });
+      }
 
       const near = indoor ? 22 : Math.max(10, 38 - fogDensity * 24);
       const far = indoor ? 75 : Math.max(36, 115 - fogDensity * 60);
@@ -1588,8 +1965,15 @@
       starGroup.visible = !indoor && p.stars;
       cloudGroup.visible = !indoor && p.clouds;
       rainGroup.visible = !indoor && activeMood === "storm";
-      moteMat.color.set(activeLocation === "underground_vault" ? "#fde047" : p.moteCol);
-      moteMat.opacity = activeLocation === "underground_vault" ? 0.65 : p.moteOpacity;
+      moteMat.color.set(
+        activeLocation === "underground_vault" || activeLocation === "forest_shrine"
+          ? "#fde047"
+          : p.moteCol
+      );
+      moteMat.opacity =
+        activeLocation === "underground_vault" || activeLocation === "forest_shrine"
+          ? 0.68
+          : p.moteOpacity;
       moteGroup.visible = moteMat.opacity > 0.01;
       anomalyGroup.visible = !indoor;
 
