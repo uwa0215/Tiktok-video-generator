@@ -634,10 +634,15 @@ def _build_custom_story_storyboard(
         ],
     )
 
-    # Extract quoted catchphrase for dynamic 3D studio screens!
-    q_match = re.search(r'["\u201c]([^"\u201d]{5,80})["\u201d]', raw_rule)
-    catchphrase = q_match.group(1).strip() if q_match else lead_name.upper()
-    short_screen_phrase = " ".join(catchphrase.split()[:4]).upper()
+    # Extract quoted catchphrase & format cleanly across up to 3 balanced screen lines (NEVER clipped!)
+    q_match = re.search(r'["\u201c]([^"\u201d]{5,90})["\u201d]', raw_rule)
+    catchphrase = q_match.group(1).strip().rstrip(".,!") if q_match else lead_name.upper()
+    cp_parts = [p.strip().upper() for p in catchphrase.split(",") if p.strip()]
+    if len(cp_parts) >= 2:
+        full_screen_phrase = "\n".join(cp_parts[:3])
+    else:
+        full_screen_phrase = f"{catchphrase.upper()[:28]}\nLIVE!"
+    hashtag_label = f"#{re.sub(r'[^A-Za-z0-9]', '', lead_name).upper()[:12]}"
 
     base_beats = _split_custom_story_beats(raw_rule)
     if 0 < target_duration <= 45:
@@ -709,8 +714,6 @@ def _build_custom_story_storyboard(
         # Authentic Lighting Mood (bright daytime / warm indoor for comedy & slice-of-life!)
         if is_comedy:
             mood = "warm_indoor" if loc in ("house_interior", "school_classroom", "luxury_mansion") else "day"
-            if loc == "main_street" and idx == n_cards - 3:
-                mood = "sunset"
         elif is_thriller:
             mood = "red_alert" if is_climax else ("night" if idx >= n_cards // 2 else "sunset")
         else:
@@ -723,7 +726,7 @@ def _build_custom_story_storyboard(
             shot = "drone_dive"
             cam = CameraConfig(shot="drone_dive", target=(0.0, 2.2, -12.0), distance=18.0, height=16.0)
             beat = "hook"
-        elif idx == 1:
+        elif idx == 1 and is_outdoor_loc:
             shot = "back_to_front_hero"
             cam = CameraConfig(shot="back_to_front_hero", target_character="lead", distance=6.5, height=2.6)
             beat = "hook"
@@ -745,89 +748,148 @@ def _build_custom_story_storyboard(
             beat = "chase" if not is_comedy else "escalation"
         elif loc in ("night_market", "town_plaza") and idx % 2 == 0:
             shot = "dutch_overhead"
-            cam = CameraConfig(shot="dutch_overhead", target_character="lead", distance=10.5, height=5.0)
+            cam = CameraConfig(shot="dutch_overhead", target_character="lead", distance=8.5, height=4.4)
             beat = "normal_life"
         elif loc in ("house_interior", "school_classroom"):
             shot = "two_shot_interaction"
-            cam = CameraConfig(shot="two_shot_interaction", target_character="lead", secondary_character="friend" if loc == "house_interior" else "elder", distance=8.0, height=3.3)
-            beat = "lore"
+            cam = CameraConfig(shot="two_shot_interaction", target_character="lead", secondary_character="friend" if loc == "house_interior" else "elder", distance=7.8, height=3.2)
+            beat = "hook" if idx == 1 else "lore"
         else:
             shot = "closeup_reaction" if idx % 2 == 1 else "wide_establishing"
-            cam = CameraConfig(shot=shot, target_character="lead", distance=6.2 if shot == "closeup_reaction" else 11.5, height=2.6 if shot == "closeup_reaction" else 4.8)
+            cam = CameraConfig(shot=shot, target_character="lead", distance=6.0 if shot == "closeup_reaction" else 11.0, height=2.5 if shot == "closeup_reaction" else 4.6)
             beat = "temptation" if idx > n_cards // 2 else "normal_life"
 
-        # Dynamic Crowd Mode (cheering friendly townsfolk for comedy, tense crowds only for thrillers!)
+        # Bespoke 3D Story Set-Piece Props & Dynamic Wall Signage!
+        scene_props: list[SceneProp] = []
+        board_label: Optional[str] = None
+        if loc == "house_interior" and _has_word(tl, ["livestream", "stream", "live", "camera", "video", "following", "social", "internet", "phrase"]):
+            scene_props.append(SceneProp(type="livestream_rig", position=(0.0, 0.0, -2.1), scale=1.0, label="● LIVE"))
+        elif loc == "night_market":
+            scene_props.append(SceneProp(type="carinderia_stall", position=(0.0, 0.0, -3.2), scale=1.0, label="CARINDERIA"))
+        elif loc == "school_classroom":
+            board_label = "CITY HALL OFFICE" if _has_word(tl, ["office", "government", "waiting", "line"]) else "COMMUNITY HALL"
+            scene_props.append(SceneProp(type="office_counter", position=(0.0, 0.0, -2.5), scale=1.0, label="NOW SERVING #42"))
+        elif loc == "main_street" and not is_first and is_comedy:
+            scene_props.append(SceneProp(type="viral_billboard", position=(0.0, 0.0, -10.8), scale=0.95, label=hashtag_label))
+
+        # Dynamic Crowd Mode (detailed smiling fans with phones for comedy, tense crowds only for thrillers!)
         crowd_mode = "none"
         if loc in ("main_street", "town_plaza", "night_market", "monitor_command"):
-            if is_comedy and (_has_word(tl, ["strangers", "recognize", "everywhere", "crowd", "carinderia", "viral", "fame", "share", "meme", "title"]) or is_climax or is_last or idx == 1):
+            if is_comedy and (_has_word(tl, ["strangers", "recognize", "everywhere", "crowd", "carinderia", "viral", "fame", "share", "meme", "title", "street", "lunch"]) or is_climax or is_last or idx == 1):
                 crowd_mode = "townsfolk_cheer"
             elif is_thriller and idx >= n_cards // 2:
                 crowd_mode = "townsfolk_bow" if is_last else ("civilians_run" if idx == 1 else "townsfolk_stare")
 
-        # Characters on stage matched to who is mentioned in THIS scene!
+        # Characters on stage with clean non-overlapping positions & rich multi-phase Blender-cinema acting!
         has_quote = '"' in txt or "'" in txt or "\u201c" in txt
-        mentions_friend = friend_name.split()[0].lower() in tl or _has_word(tl, ["sister", "brother", "friend", "she", "her"])
-        mentions_kid = names["kid"].split()[0].lower() in tl or _has_word(tl, ["nephew", "kid", "child", "uncle"])
-        mentions_elder = loc in ("night_market", "school_classroom")
+        is_livestream_beat = _has_word(tl, ["livestream", "stream", "live", "camera", "video", "following", "social", "feed"])
+        is_carinderia_beat = loc == "night_market"
+        is_office_beat = loc == "school_classroom"
+
+        # Public stranger locations (carinderia / government office) feature clerk/strangers instead of family tagging along!
+        mentions_elder = is_carinderia_beat or is_office_beat
+        mentions_friend = (not mentions_elder) and (
+            friend_name.split()[0].lower() in tl
+            or _has_word(tl, ["sister", "brother", "friend", "she", "her"])
+            or (loc == "house_interior" and idx in (1, 2, 3))
+            or loc == "monitor_command"
+        )
+        mentions_kid = (not mentions_elder) and (
+            names["kid"].split()[0].lower() in tl
+            or _has_word(tl, ["nephew", "kid", "child", "uncle"])
+            or is_last
+        )
 
         lead_expr = (
-            "happy" if (is_comedy and (is_climax or is_last or is_first))
-            else ("shocked" if _has_word(tl, ["spirals", "escape", "recognize", "out loud", "viral", "staring", "shocked"])
-                  else ("laugh" if (is_comedy and _has_word(tl, ["punchline", "destiny", "share", "embrace", "embraces"]))
-                        else ("curious" if idx < 3 else "suspicious")))
+            "laugh" if (is_comedy and (is_climax or is_last))
+            else ("happy" if (is_comedy and is_first)
+                  else ("shocked" if _has_word(tl, ["spirals", "escape", "recognize", "out loud", "viral", "staring", "shocked", "chanted", "announced"])
+                        else ("suspicious" if idx >= 3 else "curious")))
         )
-        lead_act = (
-            "celebrate" if (is_comedy and (is_climax or is_last))
-            else ("walk" if shot in ("drone_dive", "crowd_part_track", "front_chase_pullback")
-                  else ("walk_and_stop" if shot == "back_to_front_hero"
-                        else ("talk" if has_quote else "idle")))
-        )
+        if is_comedy and (is_climax or is_last):
+            lead_act = "celebrate"
+        elif shot in ("drone_dive", "crowd_part_track"):
+            lead_act = "walk"
+        elif shot == "front_chase_pullback":
+            lead_act = "sprint_camera"
+        elif shot == "back_to_front_hero":
+            lead_act = "walk_and_stop"
+        elif is_carinderia_beat:
+            lead_act = "eat_lunch"
+        elif is_comedy and (is_office_beat or (is_livestream_beat and mentions_friend and not is_climax) or _has_word(tl, ["escapes", "escape", "spirals"])):
+            lead_act = "facepalm"
+        elif has_quote:
+            lead_act = "talk"
+        else:
+            lead_act = "idle"
+
+        # Clean horizontal spacing so NO character ever clips into or blocks another!
+        if loc == "monitor_command":
+            lead_pos = (-1.15 if mentions_friend else 0.0, 0.0, 0.15)
+            lead_rot = 12 if mentions_friend else 0
+        elif shot == "drone_dive":
+            lead_pos = (0.0, 0.0, 1.4)
+            lead_rot = 180
+        elif shot == "back_to_front_hero":
+            lead_pos = (0.0, 0.0, 2.2)
+            lead_rot = 0
+        elif mentions_friend or mentions_elder:
+            lead_pos = (-1.45, 0.0, 0.75)
+            lead_rot = 48
+        else:
+            lead_pos = (0.0, 0.0, 0.6)
+            lead_rot = 0
 
         chars: list[SceneCharacterState] = [
             SceneCharacterState(
                 id="lead",
-                position=(0.0 if not mentions_friend else -1.35, 0.0, 1.4 if shot == "drone_dive" else (0.2 if loc == "monitor_command" else 0.8)),
-                rotation_y=180 if shot == "drone_dive" else (55 if mentions_friend and loc != "monitor_command" else 0),
+                position=lead_pos,
+                rotation_y=lead_rot,
                 start_expression="neutral" if idx < 2 else "curious",
                 expression=lead_expr,
-                reaction_at=0.35,
+                reaction_at=0.32,
                 action=lead_act,
-                move_to=(0.0, 0.0, -3.5) if shot == "drone_dive" else ((0.0, 0.0, 0.0) if shot == "back_to_front_hero" else ((0.0, 0.0, 3.2) if shot == "crowd_part_track" else None)),
-                look_at="friend" if (mentions_friend and loc != "monitor_command") else "camera",
+                move_to=(0.0, 0.0, -3.5) if shot == "drone_dive" else ((0.0, 0.0, 0.0) if shot == "back_to_front_hero" else ((0.0, 0.0, 3.2) if shot in ("crowd_part_track", "front_chase_pullback") else None)),
+                look_at="friend" if (mentions_friend and loc not in ("monitor_command", "main_street", "town_plaza")) else "camera",
                 speaking=has_quote and (is_climax or is_last or not mentions_friend),
             )
         ]
-        if mentions_friend and shot != "drone_dive":
+        if mentions_friend and shot not in ("drone_dive", "front_chase_pullback"):
+            f_pos = (1.25, 0.0, 0.15) if loc == "monitor_command" else ((2.4, 0.0, -2.2) if shot == "back_to_front_hero" else (1.45, 0.0, 0.75))
+            f_rot = -12 if loc == "monitor_command" else -48
+            f_act = "film_phone" if (is_livestream_beat or loc == "monitor_command") else ("point_cheer" if is_comedy else "talk")
             chars.append(
                 SceneCharacterState(
                     id="friend",
-                    position=(1.45, 0.0, 0.8 if loc != "monitor_command" else 0.2),
-                    rotation_y=-55 if loc != "monitor_command" else -15,
+                    position=f_pos,
+                    rotation_y=f_rot,
                     expression="laugh" if is_comedy else "curious",
-                    action="wave" if (is_comedy and not has_quote) else ("talk" if has_quote else "idle"),
-                    look_at="lead" if loc != "monitor_command" else "camera",
-                    speaking=has_quote and not is_climax,
+                    action=f_act,
+                    look_at="camera" if loc == "monitor_command" else "lead",
+                    speaking=has_quote and not is_climax and not is_last,
                 )
             )
-        if mentions_kid and shot != "drone_dive":
+        if mentions_kid and shot not in ("drone_dive", "front_chase_pullback", "back_to_front_hero"):
+            # Placed cleanly CENTERED in mid-ground between lead & friend — NEVER stacked behind friend!
+            k_pos = (0.05, 0.0, -0.75) if loc == "monitor_command" else (0.0, 0.0, -1.25)
             chars.append(
                 SceneCharacterState(
                     id="kid",
-                    position=(2.4 if mentions_friend else 1.5, 0.0, -0.4),
-                    rotation_y=-25,
+                    position=k_pos,
+                    rotation_y=0,
                     expression="happy" if is_comedy else "curious",
-                    action="wave" if is_comedy else "idle",
-                    look_at="lead",
+                    action="celebrate" if (is_comedy and is_last) else ("wave" if is_comedy else "idle"),
+                    look_at="camera" if loc == "monitor_command" else "lead",
                 )
             )
-        elif mentions_elder and not mentions_friend and shot != "drone_dive":
+        if mentions_elder and not mentions_friend and shot not in ("drone_dive", "front_chase_pullback"):
             chars.append(
                 SceneCharacterState(
                     id="elder",
-                    position=(1.6, 0.0, 0.5),
-                    rotation_y=-55,
-                    expression="happy" if is_comedy else "suspicious",
-                    action="talk" if has_quote else "wave",
+                    position=(1.55, 0.0, -1.2 if is_office_beat else 0.55),
+                    rotation_y=-42,
+                    expression="laugh" if is_comedy else "suspicious",
+                    action="point_cheer" if is_comedy else "talk",
                     look_at="lead",
                     speaking=has_quote,
                 )
@@ -838,11 +900,11 @@ def _build_custom_story_storyboard(
         scr_alert = False
         if loc == "monitor_command":
             if is_last:
-                scr_txt = f"SHARE NOW!\n{lead_first.upper()}" if is_comedy else f"PHASE 2\n{lead_first.upper()}"
+                scr_txt = f"SHARE THE VIDEO!\n{lead_first.upper()} LIVE" if is_comedy else f"PHASE 2\n{lead_first.upper()}"
             elif is_climax:
-                scr_txt = f"{short_screen_phrase}\nLIVE!" if is_comedy else f"ALERT:\n{lead_first.upper()}"
+                scr_txt = full_screen_phrase if is_comedy else f"ALERT:\n{lead_first.upper()}"
             else:
-                scr_txt = f"LIVE STREAM:\n{lead_name.upper()}" if is_comedy else f"SEARCH NAME:\n{lead_name.upper()}"
+                scr_txt = f"VIRAL TRENDING!\n{lead_name.upper()}" if is_comedy else f"SEARCH NAME:\n{lead_name.upper()}"
             scr_alert = is_thriller and (is_climax or is_last)
 
         sfx_list = (
@@ -863,13 +925,14 @@ def _build_custom_story_storyboard(
                 narration=txt,
                 camera=cam,
                 characters=chars,
-                props=[],
+                props=scene_props,
                 sfx=sfx_list,
                 transition="cut" if idx == 0 else ("flash" if is_climax else "cross_dissolve"),
                 screen_text=scr_txt,
                 screen_alert=scr_alert,
                 door_open=(loc == "vault_corridor" and is_climax),
                 vault_label=lead_first.upper()[:12] if loc == "vault_corridor" else None,
+                board_label=board_label,
                 crowd_mode=crowd_mode,
             )
         )

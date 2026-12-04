@@ -166,27 +166,27 @@
     }
 
     // 3 crisp cinema beats per ~9s scene (~3.0s per shot!)
-    if (progress < 0.34) {
-      // Beat 1: Scene's establishing / two-shot geography
+    if (progress < 0.42) {
+      // Beat 1: Scene's establishing / two-shot geography + center 3D set-piece props!
       return {
         shot: camCfg.shot || "wide_establishing",
-        subProgress: progress / 0.34,
+        subProgress: progress / 0.42,
         focusCharId: camCfg.target_character || leadId,
         secondCharId: camCfg.secondary_character || null,
         distScale: 1.0,
         angleSide: 0,
       };
-    } else if (progress < 0.68) {
-      // Beat 2: Speaker / Primary Front-3/4 MCU, Clue OTS, or Action Track
-      const subP = (progress - 0.34) / 0.34;
+    } else if (progress < 0.72) {
+      // Beat 2: Speaker / Primary Front-3/4 MCU (balanced framing keeping background props visible!)
+      const subP = (progress - 0.42) / 0.3;
       if (frontSpeaker) {
         return {
           shot: "mcu_character",
           subProgress: subP,
           focusCharId: frontSpeaker.id,
           secondCharId: null,
-          distScale: 0.62,
-          angleSide: 0.22,
+          distScale: 0.76,
+          angleSide: 0.2,
         };
       }
       if (frontLead && camCfg.shot === "two_shot_interaction") {
@@ -195,8 +195,8 @@
           subProgress: subP,
           focusCharId: frontLead.id,
           secondCharId: null,
-          distScale: 0.62,
-          angleSide: 0.22,
+          distScale: 0.76,
+          angleSide: 0.2,
         };
       }
       if (sceneObj && sceneObj.props && sceneObj.props.length > 0 && camCfg.shot !== "over_shoulder") {
@@ -310,26 +310,26 @@
       pos.set(-1.5 + e * 1.5, 25.0 - e * 13.5, 22.0 - e * 12.0);
       lookAt.set(0, 2.2, -16.0);
     } else if (shot === "dutch_overhead") {
-      // 00:01-00:02 Stylish tilted overhead tracking shot across striped awnings & hatches!
-      fov = 48;
-      rollRad = 0.24;
-      pos.set(target.x + 2.2 - e * 1.4, 8.8 - e * 2.2, target.z + 5.8 - e * 3.8);
-      lookAt.set(target.x + 1.8, 0.8, target.z - 2.5 - e * 3.0);
+      // Stylish tilted overhead front-hemisphere sweep keeping hero + stall banner + fans cleanly framed!
+      fov = 50;
+      rollRad = 0.13;
+      pos.set(target.x - 1.3 + e * 2.6, target.y + 3.2 - e * 0.45, target.z + 6.9 - e * 0.7);
+      lookAt.set(target.x * 0.35, target.y + 0.22, target.z - 0.7);
     } else if (shot === "back_to_front_hero") {
       // 00:03 -> 00:04 Iconic behind-hero follow -> snap cut to front-facing hero reveal!
-      if (p < 0.48) {
-        const p1 = p / 0.48;
+      if (p < 0.45) {
+        const p1 = p / 0.45;
         fov = 48;
-        pos.set(target.x, target.y + 0.55, target.z + 4.8 - p1 * 0.6);
-        lookAt.set(target.x, target.y + 0.25, target.z - 12.0);
+        pos.set(target.x, target.y + 0.52, target.z + 4.7 - p1 * 0.55);
+        lookAt.set(target.x, target.y + 0.22, target.z - 10.0);
       } else {
-        const p2 = (p - 0.48) / 0.52;
-        fov = 42;
+        const p2 = (p - 0.45) / 0.55;
+        fov = 43;
         isCloseup = true;
-        const yaw = clamp(charFacingYaw * 0.45, -0.5, 0.5) - 0.14 + p2 * 0.28;
-        const dFront = 4.2 - p2 * 0.45;
+        const yaw = -0.1 + p2 * 0.2;
+        const dFront = 4.35 - p2 * 0.42;
         pos.set(target.x + Math.sin(yaw) * dFront, target.y + 0.12, target.z + Math.cos(yaw) * dFront);
-        lookAt.set(target.x, target.y + 0.05, target.z);
+        lookAt.set(target.x, target.y + 0.04, target.z);
       }
     } else if (shot === "front_chase_pullback") {
       // 00:05-00:07 Low-angle chase pullback in front of sprinting crowd!

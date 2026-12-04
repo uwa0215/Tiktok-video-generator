@@ -653,6 +653,10 @@
       const hatchMetalMat = new THREE.MeshStandardMaterial({ color: "#64748b", roughness: 0.38, metalness: 0.65 });
       const ivyMat = new THREE.MeshStandardMaterial({ color: "#4d7c0f", roughness: 0.85 });
 
+      // Group apocalypse/bunker street props so bright sunny daytime comedy streets stay clean & cheerful!
+      const apocalypseStreetDecor = new THREE.Group();
+      setMainStreet.add(apocalypseStreetDecor);
+
       for (let z = -34; z <= 22; z += 11.0) {
         for (const side of [-1, 1]) {
           // Striped storefront awning jutting over sidewalk
@@ -662,7 +666,7 @@
           awn.castShadow = true;
           setMainStreet.add(awn);
 
-          // Circular Bunker Hatch with yellow-black hazard square on sidewalk
+          // Circular Bunker Hatch with yellow-black hazard square on sidewalk (hidden in bright daytime comedy)
           if (Math.abs(z) < 20) {
             const hFrame = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.14, 2.3), hazardMat);
             hFrame.position.set(side * 6.0, 0.16, z + 3.2);
@@ -671,7 +675,7 @@
             const hWheel = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.05, 8, 14), hatchMetalMat);
             hWheel.rotation.x = Math.PI / 2;
             hWheel.position.set(side * 6.0, 0.37, z + 3.2);
-            setMainStreet.add(hFrame, hLid, hWheel);
+            apocalypseStreetDecor.add(hFrame, hLid, hWheel);
           }
 
           // Climbing 3D green ivy vines on building corners
@@ -683,7 +687,7 @@
         }
       }
 
-      // Scattered asphalt debris, papers & grass tufts for gritty lived-in street feel
+      // Scattered asphalt debris, papers & grass tufts (apocalypse/sunset/night only)
       const paperMat = new THREE.MeshStandardMaterial({ color: "#e5e0d5", roughness: 0.9 });
       const weedMat = new THREE.MeshStandardMaterial({ color: "#65a30d", roughness: 0.9 });
       for (let d = 0; d < 28; d++) {
@@ -692,16 +696,16 @@
         if (d % 3 === 0) {
           const weed = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.45, 5), weedMat);
           weed.position.set(px, 0.22, pz);
-          setMainStreet.add(weed);
+          apocalypseStreetDecor.add(weed);
         } else {
           const paper = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.02, 0.58), paperMat);
           paper.position.set(px, 0.08, pz);
           paper.rotation.y = rand() * Math.PI;
-          setMainStreet.add(paper);
+          apocalypseStreetDecor.add(paper);
         }
       }
 
-      // Distant rising dark smoke plumes behind skyline (iconic 00:00 drone opening!)
+      // Distant rising dark smoke plumes behind skyline (sunset/night/apocalypse drone openings!)
       const smokeMat = new THREE.MeshStandardMaterial({ color: "#1c1917", roughness: 0.95, transparent: true, opacity: 0.78 });
       for (const [sx, sz, sh] of [[-24, -46, 32], [22, -52, 36], [-12, -58, 24]]) {
         const plume = new THREE.Group();
@@ -711,8 +715,9 @@
           plume.add(puff);
         }
         plume.position.set(sx, 4, sz);
-        setMainStreet.add(plume);
+        apocalypseStreetDecor.add(plume);
       }
+      setMainStreet.userData = { apocalypseStreetDecor };
 
       // Overhead Filipino power lines between poles
       const wireMat = new THREE.LineBasicMaterial({ color: 0x1e293b });
@@ -1020,14 +1025,24 @@
         setHouseInterior.add(beam);
       }
 
-      // Large Back Window + Curtains
+      // Large Back Window + White Muntin Frame + Curtain Rod + Curtains
       const winGlass = new THREE.Mesh(
         new THREE.BoxGeometry(4.2, 3.0, 0.12),
         new THREE.MeshBasicMaterial({ color: "#38bdf8" })
       );
       winGlass.position.set(0, 4.3, -6.55);
       winGlass.userData = { isOutdoorWindow: true };
-      setHouseInterior.add(winGlass);
+      const winFrameM = new THREE.MeshStandardMaterial({ color: "#f8fafc", roughness: 0.5 });
+      const winVBar = new THREE.Mesh(new THREE.BoxGeometry(0.14, 3.1, 0.18), winFrameM);
+      winVBar.position.set(0, 4.3, -6.48);
+      const winHBar = new THREE.Mesh(new THREE.BoxGeometry(4.3, 0.14, 0.18), winFrameM);
+      winHBar.position.set(0, 4.3, -6.48);
+      const winSill = new THREE.Mesh(new THREE.BoxGeometry(4.6, 0.18, 0.34), wainscotMat);
+      winSill.position.set(0, 2.75, -6.42);
+      const curRod = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 5.6, 8), poleMat);
+      curRod.rotation.z = Math.PI / 2;
+      curRod.position.set(0, 6.05, -6.36);
+      setHouseInterior.add(winGlass, winVBar, winHBar, winSill, curRod);
 
       const curtainColors = ["#fb7185", "#0284c7", "#d97706", "#059669", "#7c3aed"];
       const curtainMat = new THREE.MeshStandardMaterial({ color: curtainColors[Math.floor(rand() * curtainColors.length)], roughness: 0.88 });
@@ -1037,7 +1052,42 @@
         setHouseInterior.add(cur);
       }
 
-      // Front Door on Left Wall + Framed Family Pictures
+      // Detailed Wall Art Frames flanking the window
+      const artCols = ["#f59e0b", "#38bdf8", "#ec4899"];
+      for (const [ax, ac] of [[-4.8, artCols[0]], [4.8, artCols[1]]]) {
+        const fr = new THREE.Mesh(new THREE.BoxGeometry(1.7, 2.1, 0.12), wainscotMat);
+        fr.position.set(ax, 4.6, -6.54);
+        const pic = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.8, 0.14), new THREE.MeshStandardMaterial({ color: ac, roughness: 0.6 }));
+        pic.position.set(ax, 4.6, -6.52);
+        setHouseInterior.add(fr, pic);
+      }
+
+      // Cozy Bookshelf with colorful books (back-right) + Potted Plant (back-left)
+      const shelf = new THREE.Mesh(new THREE.BoxGeometry(2.2, 3.4, 0.8), wainscotMat);
+      shelf.position.set(6.8, 1.7, -5.8);
+      setHouseInterior.add(shelf);
+      const bkCols = ["#ef4444", "#3b82f6", "#facc15", "#10b981", "#a855f7"];
+      for (let r = 0; r < 3; r++) {
+        for (let b = 0; b < 5; b++) {
+          const bk = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.56, 0.55), new THREE.MeshStandardMaterial({ color: bkCols[(r + b) % bkCols.length], roughness: 0.6 }));
+          bk.position.set(6.1 + b * 0.35, 0.85 + r * 0.92, -5.62);
+          setHouseInterior.add(bk);
+        }
+      }
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.32, 0.72, 10), new THREE.MeshStandardMaterial({ color: "#b45309", roughness: 0.8 }));
+      pot.position.set(-7.1, 0.36, -5.2);
+      const plantFoliage = new THREE.Mesh(new THREE.SphereGeometry(0.72, 10, 8), new THREE.MeshStandardMaterial({ color: "#15803d", roughness: 0.78 }));
+      plantFoliage.position.set(-7.1, 1.35, -5.2);
+      setHouseInterior.add(pot, plantFoliage);
+
+      // Warm Hanging Ceiling Pendant Lamp
+      const cord = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.8, 6), poleMat);
+      cord.position.set(0, 8.0, -1.6);
+      const shade = new THREE.Mesh(new THREE.ConeGeometry(0.85, 0.55, 14), new THREE.MeshStandardMaterial({ color: "#fde68a", emissive: "#f59e0b", emissiveIntensity: 0.75 }));
+      shade.position.set(0, 7.0, -1.6);
+      setHouseInterior.add(cord, shade);
+
+      // Front Door on Left Wall + Cozy Sofa & Table
       const homeDoor = new THREE.Mesh(
         new THREE.BoxGeometry(0.22, 4.2, 2.2),
         new THREE.MeshStandardMaterial({ color: "#451a03", roughness: 0.7 })
@@ -1398,18 +1448,28 @@
         setSchool.add(sw);
       }
 
-      // Giant Green Chalkboard on back wall
+      // Dynamic Back-Wall Board (Classroom OR Government Office sign — raised cleanly above service counter!)
       const boardFrame = new THREE.Mesh(
-        new THREE.BoxGeometry(8.6, 3.3, 0.16),
+        new THREE.BoxGeometry(7.2, 2.5, 0.16),
         new THREE.MeshStandardMaterial({ color: "#78350f", roughness: 0.75 })
       );
-      boardFrame.position.set(0, 4.4, -6.54);
+      boardFrame.position.set(0, 5.15, -6.54);
       const boardFace = new THREE.Mesh(
-        new THREE.BoxGeometry(8.1, 2.9, 0.2),
-        new THREE.MeshBasicMaterial({ map: makeSignTexture("BABALA • PATAKARAN", "#14532d", "#f8fafc") })
+        new THREE.BoxGeometry(6.7, 2.15, 0.2),
+        new THREE.MeshBasicMaterial({ map: makeSignTexture("CITY HALL OFFICE", "#1e3a8a", "#f8fafc") })
       );
-      boardFace.position.set(0, 4.4, -6.5);
-      setSchool.add(boardFrame, boardFace);
+      boardFace.position.set(0, 5.15, -6.5);
+      boardFace.userData = { lastLabel: "CITY HALL OFFICE" };
+      // Wall clock & corner office potted plant
+      const wClock = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.52, 0.12, 16), new THREE.MeshStandardMaterial({ color: "#f8fafc", roughness: 0.4 }));
+      wClock.rotation.x = Math.PI / 2;
+      wClock.position.set(-5.2, 5.1, -6.5);
+      const oPot = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.34, 0.7, 10), new THREE.MeshStandardMaterial({ color: "#92400e", roughness: 0.8 }));
+      oPot.position.set(5.4, 0.35, -5.4);
+      const oLeaf = new THREE.Mesh(new THREE.SphereGeometry(0.75, 10, 8), new THREE.MeshStandardMaterial({ color: "#15803d", roughness: 0.78 }));
+      oLeaf.position.set(5.4, 1.35, -5.4);
+      setSchool.add(boardFrame, boardFace, wClock, oPot, oLeaf);
+      setSchool.userData = { boardFace };
 
       // Right-wall classroom windows matching live outdoor sky
       for (const wz of [-3.6, 0.4, 4.2]) {
@@ -1462,7 +1522,7 @@
       setMarket.add(marketGround);
 
       const awningPalette = ["#dc2626", "#f59e0b", "#0ea5e9", "#10b981", "#ec4899", "#8b5cf6"];
-      const shopLabels = ["ANTIGO", "TINDAHAN", "PALENGKE", "MANIKA", "KAPEHAN", "RELO"];
+      const shopLabels = ["CARINDERIA", "FOOD STALL", "PALENGKE", "KAPEHAN", "NOODLES", "DRINKS"];
       let sIdx = 0;
       for (let z = -28; z <= 16; z += 7.5) {
         for (const side of [-1, 1]) {
@@ -2217,27 +2277,82 @@
     }
 
     // -------------------------------------------------------------------------
-    // DYNAMIC SCENE CROWD POOL (Running Civilians / Zombies / Hypnotized Townsfolk / Shadow Entities!)
+    // DYNAMIC SCENE CROWD POOL (Detailed Roblox-Cinema Townsfolk / Fans with Phones / Zombies / Shadows!)
     // -------------------------------------------------------------------------
     const crowdGroup = new THREE.Group();
     crowdGroup.visible = false;
     scene.add(crowdGroup);
     const crowdActors = [];
     {
+      function makeCrowdFaceMat(bgHex, mode) {
+        const c = document.createElement("canvas");
+        c.width = 256;
+        c.height = 256;
+        const ctx = c.getContext("2d");
+        ctx.fillStyle = bgHex;
+        ctx.fillRect(0, 0, 256, 256);
+        ctx.lineCap = "round";
+        if (mode === "happy") {
+          // Warm friendly Roblox-Blender smiling fan face!
+          ctx.fillStyle = "rgba(244,114,182,0.22)";
+          ctx.beginPath(); ctx.ellipse(66, 152, 20, 10, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(190, 152, 20, 10, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#1e1b18";
+          for (const ex of [92, 164]) {
+            ctx.beginPath(); ctx.ellipse(ex, 122, 11, 16, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath(); ctx.arc(ex - 3, 116, 4, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#1e1b18";
+          }
+          ctx.strokeStyle = "#1e1b18";
+          ctx.lineWidth = 7;
+          ctx.beginPath(); ctx.arc(128, 162, 24, 0.14 * Math.PI, 0.86 * Math.PI); ctx.stroke();
+        } else if (mode === "shadow") {
+          ctx.fillStyle = "#f43f5e";
+          for (const ex of [92, 164]) {
+            ctx.beginPath(); ctx.arc(ex, 124, 15, 0, Math.PI * 2); ctx.fill();
+          }
+        } else {
+          // Eerie wide white pinprick-pupil stare for zombies / hypnotized crowds!
+          for (const ex of [92, 164]) {
+            ctx.fillStyle = "#f8fafc";
+            ctx.strokeStyle = "#18181b";
+            ctx.lineWidth = 5;
+            ctx.beginPath(); ctx.arc(ex, 124, 22, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.fillStyle = "#09090b";
+            ctx.beginPath(); ctx.arc(ex, 124, 5.5, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.fillStyle = "#7f1d1d";
+          ctx.beginPath(); ctx.ellipse(128, 174, 12, 14, 0, 0, Math.PI * 2); ctx.fill();
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        return new THREE.MeshStandardMaterial({ map: tex, roughness: 0.62 });
+      }
+
       const zSkin = new THREE.MeshStandardMaterial({ color: new THREE.Color("#8fa368").convertSRGBToLinear(), roughness: 0.65 });
+      const zFace = makeCrowdFaceMat("#8fa368", "stare");
       const paleSkin = new THREE.MeshStandardMaterial({ color: new THREE.Color("#e2d7c5").convertSRGBToLinear(), roughness: 0.65 });
+      const paleFace = makeCrowdFaceMat("#e2d7c5", "stare");
       const shadowSkin = new THREE.MeshStandardMaterial({ color: "#09090b", emissive: "#581c87", emissiveIntensity: 0.45, roughness: 0.4 });
+      const shadowFace = makeCrowdFaceMat("#09090b", "shadow");
       const shadowBodyMat = new THREE.MeshStandardMaterial({ color: "#050508", emissive: "#3b0764", emissiveIntensity: 0.35, roughness: 0.5 });
+
       const cSkins = ["#f1c27d", "#e0ac69", "#c68642", "#f5d0a9"];
-      const outfits = ["#334155", "#991b1b", "#1e3a8a", "#065f46", "#92400e", "#4c1d95", "#d97706"];
-      const eyeWhiteM = new THREE.MeshBasicMaterial({ color: "#f8fafc" });
-      const eyeRedM = new THREE.MeshBasicMaterial({ color: "#f43f5e" });
-      const pupM = new THREE.MeshBasicMaterial({ color: "#09090b" });
+      const outfits = ["#2563eb", "#dc2626", "#059669", "#d97706", "#7c3aed", "#ec4899", "#0891b2"];
+      const hairCols = ["#18181b", "#3d2314", "#451a03", "#1f2937", "#573219"];
+      const phoneCaseM = new THREE.MeshStandardMaterial({ color: "#0f172a", roughness: 0.3 });
+      const phoneGlowM = new THREE.MeshBasicMaterial({ color: "#38bdf8" });
+
       for (let i = 0; i < 14; i++) {
         const g = new THREE.Group();
-        const hSkin = new THREE.MeshStandardMaterial({ color: new THREE.Color(cSkins[i % cSkins.length]).convertSRGBToLinear(), roughness: 0.65 });
-        const tMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(outfits[i % outfits.length]).convertSRGBToLinear(), roughness: 0.7 });
+        const skHex = cSkins[i % cSkins.length];
+        const hSkin = new THREE.MeshStandardMaterial({ color: new THREE.Color(skHex).convertSRGBToLinear(), roughness: 0.65 });
+        const hFaceHappy = makeCrowdFaceMat(skHex, "happy");
+        const hFaceStare = makeCrowdFaceMat(skHex, "stare");
+        const tMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(outfits[i % outfits.length]).convertSRGBToLinear(), roughness: 0.68 });
         const pMat = new THREE.MeshStandardMaterial({ color: "#1e293b", roughness: 0.8 });
+        const hairM = new THREE.MeshStandardMaterial({ color: hairCols[i % hairCols.length], roughness: 0.72 });
 
         const body = new THREE.Group();
         const lL = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.95, 0.42), pMat);
@@ -2246,27 +2361,42 @@
         rL.position.set(0.23, 0.48, 0);
         const torso = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.02, 0.5), tMat);
         torso.position.y = 1.48;
-        const lA = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.92, 0.38), tMat);
-        lA.position.set(-0.68, 1.48, 0);
-        const rA = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.92, 0.38), tMat);
-        rA.position.set(0.68, 1.48, 0);
-        const head = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.84, 0.84), hSkin);
+        const lA = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.9, 0.36), tMat);
+        lA.position.set(-0.66, 1.48, 0);
+        const rA = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.9, 0.36), tMat);
+        rA.position.set(0.66, 1.48, 0);
+
+        // Glowing 3D smartphone attached to fan's raised hand (shown in townsfolk_cheer!)
+        const fanPhone = new THREE.Group();
+        const fBody = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.34, 0.05), phoneCaseM);
+        const fScr = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.28), phoneGlowM);
+        fScr.position.z = 0.03;
+        fanPhone.add(fBody, fScr);
+        fanPhone.position.set(0, -0.52, 0.16);
+        fanPhone.visible = false;
+        rA.add(fanPhone);
+
+        const head = new THREE.Mesh(
+          new THREE.BoxGeometry(0.86, 0.84, 0.84),
+          [hSkin, hSkin, hSkin, hSkin, hFaceHappy, hSkin]
+        );
         head.position.y = 2.42;
 
-        // Crisp staring white eyes (switch to glowing red for shadow entities!)
-        const eyes = [];
-        for (const ex of [-0.18, 0.18]) {
-          const e = new THREE.Mesh(new THREE.CircleGeometry(0.11, 10), eyeWhiteM);
-          e.position.set(ex, 2.46, 0.43);
-          const p = new THREE.Mesh(new THREE.CircleGeometry(0.035, 8), pupM);
-          p.position.set(ex, 2.46, 0.44);
-          body.add(e, p);
-          eyes.push(e);
-        }
+        // Sculpted 3D Hair Cap so crowd townspeople look like real Roblox-Blender characters!
+        const hairGrp = new THREE.Group();
+        const hTop = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.22, 0.9), hairM);
+        hTop.position.set(0, 2.88, -0.02);
+        const hBack = new THREE.Mesh(new THREE.BoxGeometry(0.9, i % 2 === 0 ? 0.62 : 0.9, 0.2), hairM);
+        hBack.position.set(0, i % 2 === 0 ? 2.52 : 2.38, -0.4);
+        hairGrp.add(hTop, hBack);
 
-        body.add(lL, rL, torso, lA, rA, head);
+        body.add(lL, rL, torso, lA, rA, head, hairGrp);
         g.add(body);
-        g.userData = { body, lL, rL, lA, rA, torso, head, eyes, hSkin, zSkin, paleSkin, shadowSkin, tMat, pMat, shadowBodyMat, eyeWhiteM, eyeRedM, idx: i };
+        g.userData = {
+          body, lL, rL, lA, rA, torso, head, hairGrp, fanPhone,
+          hSkin, hFaceHappy, hFaceStare, zSkin, zFace, paleSkin, paleFace,
+          shadowSkin, shadowFace, tMat, pMat, shadowBodyMat, idx: i,
+        };
         crowdGroup.add(g);
         crowdActors.push(g);
       }
@@ -2528,6 +2658,100 @@
           );
           glowGold.position.y = 1.25;
           g.add(chest, glowGold);
+        } else if (p.type === "livestream_rig") {
+          // Detailed 3D Ring-Light Tripod + Smartphone + Floating Glowing "● LIVE" Badge!
+          const standM = new THREE.MeshStandardMaterial({ color: "#18181b", roughness: 0.4, metalness: 0.6 });
+          const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.075, 2.5, 10), standM);
+          pole.position.y = 1.25;
+          for (let lg = 0; lg < 3; lg++) {
+            const ang = (lg / 3) * Math.PI * 2;
+            const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 1.15, 8), standM);
+            leg.position.set(Math.cos(ang) * 0.36, 0.45, Math.sin(ang) * 0.36);
+            leg.rotation.z = -Math.cos(ang) * 0.45;
+            leg.rotation.x = Math.sin(ang) * 0.45;
+            g.add(leg);
+          }
+          const ringLight = new THREE.Mesh(
+            new THREE.TorusGeometry(0.46, 0.065, 10, 24),
+            new THREE.MeshBasicMaterial({ color: "#fef9c3" })
+          );
+          ringLight.position.set(0, 2.55, 0);
+          const phoneBody = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.42, 0.06), standM);
+          phoneBody.position.set(0, 2.55, 0.04);
+          const phoneGlow = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.36), new THREE.MeshBasicMaterial({ color: "#38bdf8" }));
+          phoneGlow.position.set(0, 2.55, 0.075);
+          const liveBadge = new THREE.Mesh(
+            new THREE.BoxGeometry(1.15, 0.46, 0.08),
+            new THREE.MeshBasicMaterial({ map: makeSignTexture(p.label || "● LIVE", "#dc2626", "#ffffff") })
+          );
+          liveBadge.position.set(0, 3.35, 0);
+          g.add(pole, ringLight, phoneBody, phoneGlow, liveBadge);
+        } else if (p.type === "carinderia_stall") {
+          // Detailed Filipino Carinderia Food Counter with glass display, steaming ulam trays & stools!
+          const woodM = new THREE.MeshStandardMaterial({ color: "#92400e", roughness: 0.72 });
+          const steelM = new THREE.MeshStandardMaterial({ color: "#cbd5e1", roughness: 0.25, metalness: 0.7 });
+          const counter = new THREE.Mesh(new THREE.BoxGeometry(5.2, 1.35, 1.45), woodM);
+          counter.position.set(0, 0.68, 0);
+          counter.castShadow = true;
+          const glass = new THREE.Mesh(
+            new THREE.BoxGeometry(4.9, 0.95, 1.15),
+            new THREE.MeshStandardMaterial({ color: "#e0f2fe", transparent: true, opacity: 0.26, roughness: 0.1 })
+          );
+          glass.position.set(0, 1.82, 0);
+          const dishCols = ["#f59e0b", "#ef4444", "#22c55e", "#ea580c", "#facc15"];
+          for (let t = 0; t < 5; t++) {
+            const pan = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.18, 0.72), steelM);
+            pan.position.set(-1.8 + t * 0.9, 1.44, 0);
+            const ulam = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.14, 0.6), new THREE.MeshStandardMaterial({ color: dishCols[t], roughness: 0.7 }));
+            ulam.position.set(-1.8 + t * 0.9, 1.54, 0);
+            g.add(pan, ulam);
+          }
+          const banner = new THREE.Mesh(
+            new THREE.BoxGeometry(4.4, 0.95, 0.16),
+            new THREE.MeshBasicMaterial({ map: makeSignTexture(p.label || "CARINDERIA", "#b91c1c", "#fde047") })
+          );
+          banner.position.set(0, 3.6, -0.35);
+          for (const sx of [-1.8, 0, 1.8]) {
+            const stool = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.34, 0.72, 10), new THREE.MeshStandardMaterial({ color: "#dc2626", roughness: 0.6 }));
+            stool.position.set(sx, 0.36, 1.35);
+            g.add(stool);
+          }
+          g.add(counter, glass, banner);
+        } else if (p.type === "office_counter") {
+          // Government Office Service Counter + Glass Divider + Glowing "NOW SERVING #42" Display + Queue Posts!
+          const deskM = new THREE.MeshStandardMaterial({ color: "#334155", roughness: 0.55 });
+          const desk = new THREE.Mesh(new THREE.BoxGeometry(6.4, 1.45, 1.35), deskM);
+          desk.position.set(0, 0.72, 0);
+          const divider = new THREE.Mesh(
+            new THREE.BoxGeometry(6.2, 1.25, 0.08),
+            new THREE.MeshStandardMaterial({ color: "#bae6fd", transparent: true, opacity: 0.28, roughness: 0.1 })
+          );
+          divider.position.set(0, 2.08, 0.3);
+          const ticker = new THREE.Mesh(
+            new THREE.BoxGeometry(3.2, 0.72, 0.18),
+            new THREE.MeshBasicMaterial({ map: makeSignTexture(p.label || "NOW SERVING #42", "#0f172a", "#ef4444") })
+          );
+          ticker.position.set(0, 2.65, 0);
+          const postM = new THREE.MeshStandardMaterial({ color: "#facc15", metalness: 0.6, roughness: 0.3 });
+          for (const px of [-2.4, 2.4]) {
+            const st = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.22, 1.25, 10), postM);
+            st.position.set(px, 0.62, 2.4);
+            g.add(st);
+          }
+          g.add(desk, divider, ticker);
+        } else if (p.type === "viral_billboard") {
+          // Elevated Overhead Glowing LED Street Gantry floating cleanly above hero's head!
+          const frameM = new THREE.MeshStandardMaterial({ color: "#0f172a", roughness: 0.4, metalness: 0.6 });
+          const pL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 7.8, 0.24), frameM);
+          pL.position.set(-2.5, 3.9, 0);
+          const pR = pL.clone();
+          pR.position.x = 2.5;
+          const board = new THREE.Mesh(
+            new THREE.BoxGeometry(5.8, 1.9, 0.26),
+            new THREE.MeshBasicMaterial({ map: makeSignTexture(p.label || "#TRENDING", "#0c243b", "#38bdf8") })
+          );
+          board.position.set(0, 7.8, 0);
+          g.add(pL, pR, board);
         }
 
         propsGroup.add(g);
@@ -2693,6 +2917,9 @@
       moteGroup.visible = moteMat.opacity > 0.01;
       anomalyGroup.visible = !indoor;
 
+      if (setMainStreet.userData && setMainStreet.userData.apocalypseStreetDecor) {
+        setMainStreet.userData.apocalypseStreetDecor.visible = activeMood !== "day";
+      }
       for (const w of bgWalkers) w.visible = activeLocation === "main_street" && p.walkers;
 
       const pulse =
@@ -2748,16 +2975,19 @@
         }
 
         for (const car of cars) {
+          // Keep street cars parked out of sight whenever a dynamic crowd is filling the road!
+          car.visible = !crowdGroup.visible;
+          if (!car.visible) continue;
           const d = car.userData;
           const dt = Math.max(0, Math.min(0.1, t - (d.lastT || t)));
           d.lastT = t;
           let brakeFactor = 1.0;
           if (activeCharPositions && activeCharPositions.length) {
             for (const cp of activeCharPositions) {
-              if (Math.abs(cp.x - d.laneX) < 2.6) {
+              if (Math.abs(cp.x - d.laneX) < 3.6) {
                 const distAhead = (cp.z - d.zPos) * d.dir;
-                if (distAhead > 1.5 && distAhead < 8.5) {
-                  brakeFactor = Math.max(0, (distAhead - 3.2) / 5.3);
+                if (distAhead > -3.5 && distAhead < 14.5) {
+                  brakeFactor = Math.max(0, (distAhead - 6.5) / 8.0);
                 }
               }
             }
@@ -2864,6 +3094,18 @@
         }
       }
 
+      // 2b. Dynamic Office / Classroom Wall Board Label!
+      if (activeLocation === "school_classroom" && setSchool.userData && setSchool.userData.boardFace) {
+        const bf = setSchool.userData.boardFace;
+        const desired = (scObj.board_label || "CITY HALL • WINDOW 1").toUpperCase();
+        if (bf.userData.lastLabel !== desired) {
+          bf.userData.lastLabel = desired;
+          const bgHex = desired.includes("BABALA") || desired.includes("CLASS") ? "#14532d" : "#1e3a8a";
+          bf.material.map = makeSignTexture(desired, bgHex, "#f8fafc");
+          bf.material.needsUpdate = true;
+        }
+      }
+
       // 3. Monitor Command Center Live 3D Screen & Blue -> Blood-Red Alert Snap! (01:02-02:03)
       if (activeLocation === "monitor_command") {
         const isAlert = !!scObj.screen_alert || scObj.mood === "red_alert";
@@ -2873,7 +3115,7 @@
         updateBigCommandScreen(scObj.screen_text || "SYSTEM LIVE", isAlert, p);
       }
 
-      // 4. Dynamic Crowd Modes (Civilians / Cheering Townsfolk / Zombies / Hypnotized Townsfolk / Shadow Entities!)
+      // 4. Dynamic Crowd Modes (Detailed Smiling Fans with Phones / Civilians / Zombies / Shadows!)
       const cMode = scObj.crowd_mode || "none";
       crowdGroup.visible = cMode !== "none";
       if (cMode !== "none") {
@@ -2888,13 +3130,24 @@
         for (let i = 0; i < crowdActors.length; i++) {
           const a = crowdActors[i];
           const u = a.userData;
-          u.head.material = isShadow ? u.shadowSkin : isZombie ? u.zSkin : isTownsfolk ? u.paleSkin : u.hSkin;
+          const sideSkin = isShadow ? u.shadowSkin : isZombie ? u.zSkin : isTownsfolk ? u.paleSkin : u.hSkin;
+          const frontFace = isShadow
+            ? u.shadowFace
+            : isZombie
+            ? u.zFace
+            : isTownsfolk
+            ? u.paleFace
+            : isCheer || cMode === "civilians_run"
+            ? u.hFaceHappy
+            : u.hFaceStare;
+          u.head.material = [sideSkin, sideSkin, sideSkin, sideSkin, frontFace, sideSkin];
+          u.hairGrp.visible = !isZombie && !isShadow;
+          u.fanPhone.visible = isCheer && i % 2 === 0;
           u.torso.material = isShadow ? u.shadowBodyMat : u.tMat;
           u.lA.material = isShadow ? u.shadowBodyMat : u.tMat;
           u.rA.material = isShadow ? u.shadowBodyMat : u.tMat;
           u.lL.material = isShadow ? u.shadowBodyMat : u.pMat;
           u.rL.material = isShadow ? u.shadowBodyMat : u.pMat;
-          for (const em of u.eyes) em.material = isShadow ? u.eyeRedM : u.eyeWhiteM;
 
           u.body.position.set(0, 0, 0);
           u.body.rotation.set(0, 0, 0);
@@ -2915,18 +3168,23 @@
             u.body.position.y = Math.abs(Math.cos(ph)) * 0.14;
             u.body.rotation.x = 0.2;
           } else if (isCheer) {
-            // Excited friendly townspeople lining the street / plaza waving & cheering at the hero!
+            // Smiling fans with phones cleanly flanking the outer edges — NEVER blocking hero faces or counters!
             const isCmd = activeLocation === "monitor_command";
+            const isMarket = activeLocation === "night_market";
             const side = i % 2 === 0 ? -1 : 1;
             const row = Math.floor(i / 2);
-            const gx = isCmd ? side * (1.7 + (row % 3) * 0.9) : side * (2.3 + (i % 3) * 0.95);
-            const gz = isCmd ? 1.2 + row * 0.85 : -9.5 + row * 2.4;
-            a.position.set(gx, 0, gz);
-            a.rotation.y = Math.atan2(-gx, (isCmd ? -0.6 : 0.4) - gz);
-            const bounce = Math.abs(Math.sin(localT * 5.2 + i * 1.3));
+            const gx = isCmd
+              ? side * (3.15 + (row % 3) * 0.85)
+              : isMarket
+              ? side * (3.15 + (row % 2) * 0.85)
+              : side * (2.6 + (i % 3) * 0.95);
+            const gz = isCmd ? -1.4 + row * 0.72 : isMarket ? -6.2 + row * 2.1 : -9.5 + row * 2.4;
+            a.position.set(gx, isCmd ? -0.35 : 0, gz);
+            a.rotation.y = Math.atan2(-gx, (isCmd ? 0.2 : 0.6) - gz);
+            const bounce = Math.abs(Math.sin(localT * 5.4 + i * 1.3));
             u.body.position.y = bounce * 0.14;
-            u.rA.rotation.x = -2.25 + Math.sin(localT * 8.0 + i) * 0.28;
-            u.lA.rotation.x = (i % 2 === 0 ? -1.95 : -0.3) + Math.cos(localT * 7.0 + i) * 0.2;
+            u.rA.rotation.x = u.fanPhone.visible ? -1.65 : -2.25 + Math.sin(localT * 8.0 + i) * 0.28;
+            u.lA.rotation.x = (i % 2 === 0 ? -2.05 : -0.45) + Math.cos(localT * 7.2 + i) * 0.22;
           } else if (isChase) {
             const side = i % 2 === 0 ? -1 : 1;
             const row = Math.floor(i / 2);

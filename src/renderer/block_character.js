@@ -541,15 +541,17 @@
     }
 
     if (hasScarf) {
-      const scarfCol = accentHex === "#ffffff" ? "#dc2626" : accentHex;
-      const scarfMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(scarfCol).convertSRGBToLinear(), roughness: 0.75 });
-      const ring = new THREE.Mesh(makeChamferBox(0.76, 0.18, 0.62, 0.06, 3), scarfMat);
-      ring.position.set(0, 1.02, 0.02);
-      const bib = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.42, 4), scarfMat);
-      bib.rotation.x = Math.PI;
-      bib.rotation.y = Math.PI / 4;
-      bib.position.set(0, 0.82, 0.28);
-      waistPivot.add(ring, bib);
+      const scarfCol = accentHex === "#ffffff" || accentHex === "#f8fafc" ? "#dc2626" : accentHex;
+      const scarfMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(scarfCol).convertSRGBToLinear(), roughness: 0.72 });
+      const ring = new THREE.Mesh(makeChamferBox(0.84, 0.2, 0.66, 0.07, 3), scarfMat);
+      ring.position.set(0, 1.0, 0.01);
+      // Folded cloth drape resting cleanly against chest (no spiky cone!)
+      const tail = new THREE.Mesh(makeChamferBox(0.24, 0.42, 0.11, 0.04, 3), scarfMat);
+      tail.position.set(0.18, 0.76, 0.28);
+      tail.rotation.z = 0.08;
+      const knot = new THREE.Mesh(makeChamferBox(0.26, 0.18, 0.14, 0.05, 3), scarfMat);
+      knot.position.set(0.12, 0.94, 0.3);
+      waistPivot.add(ring, tail, knot);
     }
 
     if (acc === "badge") {
@@ -592,6 +594,77 @@
     const leftArm = makeArticulatedArm(-0.7);
     const rightArm = makeArticulatedArm(0.7);
     waistPivot.add(leftArm.shoulder, rightArm.shoulder);
+
+    // 3D Hand-Held Story Props (Smartphone for livestreams + Lunch Tray for carinderia scenes!)
+    const phoneProp = new THREE.Group();
+    {
+      const pCase = new THREE.Mesh(
+        makeChamferBox(0.24, 0.42, 0.055, 0.02, 2),
+        new THREE.MeshStandardMaterial({ color: "#0f172a", roughness: 0.25, metalness: 0.55 })
+      );
+      const pScreen = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.2, 0.35),
+        new THREE.MeshBasicMaterial({ color: "#38bdf8" })
+      );
+      pScreen.position.z = 0.03;
+      const pLiveDot = new THREE.Mesh(
+        new THREE.CircleGeometry(0.036, 10),
+        new THREE.MeshBasicMaterial({ color: "#ef4444" })
+      );
+      pLiveDot.position.set(-0.045, 0.11, 0.034);
+      // Sleek camera lens island on back face so phone looks crisp from EVERY angle!
+      const pCamBack = new THREE.Mesh(
+        makeChamferBox(0.11, 0.14, 0.02, 0.008, 2),
+        new THREE.MeshStandardMaterial({ color: "#334155", roughness: 0.2, metalness: 0.7 })
+      );
+      pCamBack.position.set(0.04, 0.11, -0.032);
+      const pLens = new THREE.Mesh(
+        new THREE.CircleGeometry(0.024, 10),
+        new THREE.MeshBasicMaterial({ color: "#38bdf8" })
+      );
+      pLens.rotation.y = Math.PI;
+      pLens.position.set(0.04, 0.13, -0.044);
+      phoneProp.add(pCase, pScreen, pLiveDot, pCamBack, pLens);
+      phoneProp.position.set(0.0, -0.5, 0.14);
+      // Counter-rotate raised forearm (-1.77 rad) so smartphone stands UPRIGHT facing camera & talent!
+      phoneProp.rotation.x = 1.68;
+      phoneProp.visible = false;
+      rightArm.elbow.add(phoneProp);
+    }
+
+    const trayProp = new THREE.Group();
+    {
+      const tray = new THREE.Mesh(
+        makeChamferBox(0.86, 0.055, 0.52, 0.018, 2),
+        new THREE.MeshStandardMaterial({ color: "#d97706", roughness: 0.55 })
+      );
+      const bowl = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.19, 0.13, 0.16, 12),
+        new THREE.MeshStandardMaterial({ color: "#f8fafc", roughness: 0.28 })
+      );
+      bowl.position.set(-0.16, 0.1, 0);
+      const food = new THREE.Mesh(
+        new THREE.SphereGeometry(0.15, 10, 8),
+        new THREE.MeshStandardMaterial({ color: "#ea580c", roughness: 0.75 })
+      );
+      food.position.set(-0.16, 0.17, 0);
+      const rice = new THREE.Mesh(
+        new THREE.SphereGeometry(0.12, 10, 8),
+        new THREE.MeshStandardMaterial({ color: "#fffbeb", roughness: 0.85 })
+      );
+      rice.position.set(0.08, 0.09, -0.05);
+      const drink = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.08, 0.065, 0.24, 10),
+        new THREE.MeshStandardMaterial({ color: "#ef4444", roughness: 0.3 })
+      );
+      drink.position.set(0.27, 0.14, 0.04);
+      trayProp.add(tray, bowl, food, rice, drink);
+      // Centered nicely between both hands and counter-rotated to stay FLAT HORIZONTAL!
+      trayProp.position.set(-0.66, -0.44, 0.18);
+      trayProp.rotation.x = 1.72;
+      trayProp.visible = false;
+      rightArm.elbow.add(trayProp);
+    }
 
     // Head Pivot (Crisp Roblox-Cinema Chamfered Head — NO sphere nose or bulging ears!)
     const headPivot = new THREE.Group();
@@ -663,18 +736,26 @@
       }
 
       if (style === "spiky" || style === "short") {
-        // Sculpted wavy-peak front fringe & tousled top tufts (matches Jake 00:04 & 00:35!)
-        for (let i = -2; i <= 2; i++) {
-          const peak = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.26, 4), hairMat);
-          peak.position.set(i * 0.17, 1.06 + (i % 2 === 0 ? 0.04 : 0), 0.12 - Math.abs(i) * 0.05);
-          peak.rotation.z = -i * 0.16;
-          peak.rotation.x = 0.2;
-          headPivot.add(peak);
+        // Smooth sculpted Roblox-Blender beveled tousled tufts (clean layered blocks, not sharp cones!)
+        const tuftSpecs = [
+          [-0.28, 1.0, 0.12, 0.28, 0.16, 0.34, 0.14, 0.18],
+          [0.0, 1.04, 0.14, 0.34, 0.18, 0.38, 0.12, -0.04],
+          [0.28, 1.0, 0.1, 0.28, 0.15, 0.34, 0.15, -0.2],
+          [-0.14, 1.02, -0.14, 0.3, 0.15, 0.32, -0.1, 0.1],
+          [0.18, 1.01, -0.14, 0.3, 0.15, 0.32, -0.1, -0.12],
+        ];
+        for (const [tx, ty, tz, tw, th, td, rx, rz] of tuftSpecs) {
+          const tuft = new THREE.Mesh(makeChamferBox(tw, th, td, 0.045, 3), hairMat);
+          tuft.position.set(tx, ty, tz);
+          tuft.rotation.set(rx, 0, rz);
+          tuft.castShadow = true;
+          headPivot.add(tuft);
         }
+        // Soft sculpted side-swept bangs along forehead
         for (let i = -2; i <= 2; i++) {
-          const bang = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.2, 4), hairMat);
-          bang.position.set(i * 0.16, 0.8, 0.45);
-          bang.rotation.x = Math.PI - 0.15;
+          const bang = new THREE.Mesh(makeChamferBox(0.22, 0.15, 0.12, 0.035, 2), hairMat);
+          bang.position.set(i * 0.18, 0.83 + (i % 2 === 0 ? 0.02 : -0.01), 0.44);
+          bang.rotation.z = -i * 0.12;
           headPivot.add(bang);
         }
       } else if (style === "long") {
@@ -862,6 +943,9 @@
         effectiveAct = state.speaking ? "talk" : "idle";
       }
 
+      phoneProp.visible = effectiveAct === "film_phone";
+      trayProp.visible = effectiveAct === "eat_lunch";
+
       let inSpeechWindow = false;
       if (state.speaking) {
         if (state.speech_window && state.speech_window.length === 2) {
@@ -953,23 +1037,85 @@
           rightArm.shoulder.rotation.x = -1.18;
         }
         bodyGroup.position.y = breath;
+      } else if (effectiveAct === "film_phone") {
+        // Energetic livestreamer holding up glowing smartphone & gesturing eagerly with free hand!
+        const sway = Math.sin(t * 3.4 + idSeed * 5);
+        rightArm.shoulder.rotation.x = -1.42 + sway * 0.08;
+        rightArm.shoulder.rotation.z = -0.14;
+        rightArm.elbow.rotation.x = -0.58;
+        leftArm.shoulder.rotation.x = -0.78 - Math.abs(sway) * 0.48;
+        leftArm.shoulder.rotation.z = 0.22;
+        leftArm.elbow.rotation.x = -0.75 + Math.sin(t * 6.5) * 0.28;
+        waistPivot.rotation.y = gazeYaw * 0.35 + sway * 0.08;
+        waistPivot.rotation.x = 0.06;
+        headPivot.rotation.y = gazeYaw * 0.72;
+        headPivot.rotation.z = sway * 0.06;
+        bodyGroup.position.y = Math.abs(sway) * 0.055;
+      } else if (effectiveAct === "facepalm") {
+        // Multi-phase comic disbelief: notice -> hand raised in front of brow (zero head clip!) -> slow embarrassed head-shake!
+        const slap = smoothstep(reactAt * 0.7, Math.min(0.95, reactAt + 0.24), progress);
+        const shake = slap * Math.sin(t * 7.5) * 0.14;
+        rightArm.shoulder.rotation.x = -1.92 * slap;
+        rightArm.shoulder.rotation.z = -0.2 * slap;
+        rightArm.elbow.rotation.x = -0.95 * slap;
+        leftArm.shoulder.rotation.z = 0.12 * slap;
+        leftArm.elbow.rotation.x = -0.35 * slap;
+        waistPivot.rotation.x = 0.08 * slap;
+        headPivot.rotation.x = 0.12 * slap;
+        headPivot.rotation.y = gazeYaw * 0.38 * (1 - slap) + shake;
+        bodyGroup.position.y = breath - 0.03 * slap;
+      } else if (effectiveAct === "point_cheer") {
+        // Joyful animated point & lean-in (for Rovelyn delivering catchphrase or fans recognizing Kerwin!)
+        const bounce = Math.abs(Math.sin(t * 6.2 + idSeed * 4));
+        const reach = smoothstep(0.06, 0.3, progress);
+        rightArm.shoulder.rotation.x = (-1.55 - bounce * 0.18) * reach;
+        rightArm.shoulder.rotation.z = -0.18 * reach;
+        rightArm.elbow.rotation.x = -0.22 * reach;
+        leftArm.shoulder.rotation.x = -0.85 * reach - bounce * 0.32;
+        leftArm.elbow.rotation.x = -0.95;
+        waistPivot.rotation.x = 0.12 * reach;
+        waistPivot.rotation.y = gazeYaw * 0.42;
+        headPivot.rotation.y = gazeYaw * 0.8;
+        headPivot.rotation.z = Math.sin(t * 5.0) * 0.09;
+        bodyGroup.position.y = bounce * 0.085;
+      } else if (effectiveAct === "eat_lunch") {
+        // Holding carinderia lunch tray, then freezing mid-meal in shock when crowd notices!
+        const shocked = smoothstep(reactAt, Math.min(0.95, reactAt + 0.2), progress);
+        rightArm.shoulder.rotation.x = -1.05;
+        rightArm.elbow.rotation.x = -0.75;
+        leftArm.shoulder.rotation.x = -1.05;
+        leftArm.elbow.rotation.x = -0.75;
+        headPivot.rotation.y = gazeYaw * 0.75 + Math.sin(t * 2.4) * 0.14 * shocked;
+        headPivot.rotation.x = -0.1 * shocked;
+        waistPivot.rotation.y = shocked * Math.sin(t * 1.8) * 0.22;
+        bodyGroup.position.y = breath + shocked * 0.03;
       } else if (effectiveAct === "talk" || effectiveAct === "warn") {
-        const lift = inSpeechWindow ? 0.85 : gestureWindow(t, 0.2, 3.0);
-        waistPivot.rotation.y = gazeYaw * 0.3;
-        rightArm.shoulder.rotation.x = -0.92 * lift;
-        rightArm.elbow.rotation.x = -0.65 * lift;
+        // Expressive natural two-hand storytelling gestures (zero stiff robot arms!)
+        const lift = inSpeechWindow ? 0.92 : Math.max(0.35, gestureWindow(t, 0.15, 2.8));
+        const waveA = Math.sin(t * 5.2 + idSeed * 4);
+        const waveB = Math.cos(t * 4.4 + idSeed * 7);
+        waistPivot.rotation.y = gazeYaw * 0.34 + waveA * 0.06;
+        waistPivot.rotation.x = 0.04 + Math.abs(waveA) * 0.04;
+        rightArm.shoulder.rotation.x = (-0.98 + waveA * 0.32) * lift;
+        rightArm.shoulder.rotation.z = -0.12 * lift;
+        rightArm.elbow.rotation.x = (-0.72 + waveB * 0.25) * lift;
+        leftArm.shoulder.rotation.x = (-0.68 - waveA * 0.26) * lift;
+        leftArm.shoulder.rotation.z = 0.12 * lift;
+        leftArm.elbow.rotation.x = (-0.64 - waveB * 0.22) * lift;
         headPivot.rotation.y = gazeYaw * 0.82;
-        headPivot.rotation.x = gazePitch * 0.65;
-        bodyGroup.position.y = breath;
+        headPivot.rotation.x = gazePitch * 0.65 + waveA * 0.06;
+        bodyGroup.position.y = breath + Math.abs(waveA) * 0.025;
       } else if (effectiveAct === "startle_jump" || effectiveAct === "step_back") {
         const tense = smoothstep(reactAt, Math.min(1, reactAt + 0.22), progress);
-        waistPivot.rotation.x = -0.1 * tense;
-        leftArm.shoulder.rotation.x = -0.78 * tense;
-        leftArm.elbow.rotation.x = -0.82 * tense;
-        rightArm.shoulder.rotation.x = -0.82 * tense;
-        rightArm.elbow.rotation.x = -0.85 * tense;
+        const hop = Math.sin(clamp((progress - reactAt) * 6.5, 0, Math.PI)) * 0.26;
+        waistPivot.rotation.x = -0.12 * tense;
+        leftArm.shoulder.rotation.x = -0.92 * tense;
+        leftArm.elbow.rotation.x = -0.88 * tense;
+        rightArm.shoulder.rotation.x = -0.95 * tense;
+        rightArm.elbow.rotation.x = -0.9 * tense;
         headPivot.rotation.y = gazeYaw * 0.82;
         headPivot.rotation.x = gazePitch * 0.7;
+        bodyGroup.position.y = Math.max(0, hop);
       } else if (effectiveAct === "look_up" || effectiveAct === "point_up") {
         const raise = smoothstep(0.08, 0.45, progress);
         headPivot.rotation.x = -0.68 * raise;
@@ -999,11 +1145,24 @@
         waistPivot.rotation.x = 0.28 * lean;
         rightArm.shoulder.rotation.x = -0.9 * lean;
         headPivot.rotation.y = gazeYaw * 0.75;
-      } else if (effectiveAct === "wave" || effectiveAct === "celebrate") {
-        const waveWin = gestureWindow(t, 0.2, 2.8);
-        rightArm.shoulder.rotation.x = -2.15 * waveWin;
-        rightArm.shoulder.rotation.z = -0.25 * waveWin + Math.sin(t * 8.0) * 0.2 * waveWin;
+      } else if (effectiveAct === "wave" || effectiveAct === "celebrate" || effectiveAct === "mic_drop") {
+        // Joyful energetic celebration bounce with both arms cheering!
+        const bounce = Math.abs(Math.sin(t * 6.8 + idSeed * 3));
+        const isCeleb = effectiveAct === "celebrate" || effectiveAct === "mic_drop";
+        rightArm.shoulder.rotation.x = isCeleb ? -2.45 + Math.sin(t * 8.5) * 0.22 : -2.15;
+        rightArm.shoulder.rotation.z = -0.28 + Math.sin(t * 8.5) * 0.22;
+        rightArm.elbow.rotation.x = -0.25;
+        if (isCeleb) {
+          leftArm.shoulder.rotation.x = -2.45 + Math.cos(t * 8.5) * 0.22;
+          leftArm.shoulder.rotation.z = 0.28 - Math.cos(t * 8.5) * 0.22;
+          leftArm.elbow.rotation.x = -0.25;
+          bodyGroup.position.y = bounce * 0.16;
+          waistPivot.rotation.z = Math.sin(t * 5.0) * 0.06;
+        } else {
+          bodyGroup.position.y = bounce * 0.06;
+        }
         headPivot.rotation.y = gazeYaw * 0.75;
+        headPivot.rotation.z = Math.sin(t * 6.0) * 0.08;
       } else if (effectiveAct === "head_turn") {
         const turnS = smoothstep(0.18, 0.58, progress) * 0.85;
         headPivot.rotation.y = gazeYaw * 0.5 + turnS;

@@ -136,7 +136,7 @@
           "rotation_y": 180.0,
           "expression": "happy",
           "start_expression": "neutral",
-          "reaction_at": 0.35,
+          "reaction_at": 0.32,
           "action": "walk",
           "move_to": [
             0.0,
@@ -159,6 +159,7 @@
       "screen_alert": false,
       "door_open": false,
       "vault_label": null,
+      "board_label": null,
       "voice_audio_path": null,
       "crowd_mode": "none"
     },
@@ -174,7 +175,7 @@
       "narration": "Kerwin Noja’s attempt to gain a modest social media following spirals out of control when his sister, Rovelyn, relentlessly introduces him on every livestream using the exact same rhythmic phrase: \"Kerwin Noja, kapatid ni Rovelyn, uncle ni Bobet.\"",
       "caption_override": null,
       "camera": {
-        "shot": "back_to_front_hero",
+        "shot": "two_shot_interaction",
         "auto_subcuts": true,
         "target": [
           0.0,
@@ -182,29 +183,25 @@
           0.0
         ],
         "target_character": "lead",
-        "secondary_character": null,
-        "distance": 6.5,
-        "height": 2.6,
+        "secondary_character": "friend",
+        "distance": 7.8,
+        "height": 3.2,
         "shake": 0.0
       },
       "characters": [
         {
           "id": "lead",
           "position": [
-            -1.35,
+            -1.45,
             0.0,
-            0.8
+            0.75
           ],
-          "rotation_y": 55.0,
+          "rotation_y": 48.0,
           "expression": "shocked",
           "start_expression": "neutral",
-          "reaction_at": 0.35,
-          "action": "walk_and_stop",
-          "move_to": [
-            0.0,
-            0.0,
-            0.0
-          ],
+          "reaction_at": 0.32,
+          "action": "facepalm",
+          "move_to": null,
           "look_at": "friend",
           "emote": "none",
           "speaking": false,
@@ -215,13 +212,13 @@
           "position": [
             1.45,
             0.0,
-            0.8
+            0.75
           ],
-          "rotation_y": -55.0,
+          "rotation_y": -48.0,
           "expression": "laugh",
           "start_expression": null,
           "reaction_at": 0.28,
-          "action": "talk",
+          "action": "film_phone",
           "move_to": null,
           "look_at": "lead",
           "emote": "none",
@@ -231,11 +228,11 @@
         {
           "id": "kid",
           "position": [
-            2.4,
             0.0,
-            -0.4
+            0.0,
+            -1.25
           ],
-          "rotation_y": -25.0,
+          "rotation_y": 0.0,
           "expression": "happy",
           "start_expression": null,
           "reaction_at": 0.28,
@@ -247,7 +244,19 @@
           "speech_window": null
         }
       ],
-      "props": [],
+      "props": [
+        {
+          "type": "livestream_rig",
+          "position": [
+            0.0,
+            0.0,
+            -2.1
+          ],
+          "scale": 1.0,
+          "color": null,
+          "label": "● LIVE"
+        }
+      ],
       "sfx": [
         "whoosh",
         "chime"
@@ -257,6 +266,7 @@
       "screen_alert": false,
       "door_open": false,
       "vault_label": null,
+      "board_label": null,
       "voice_audio_path": null,
       "crowd_mode": "none"
     },
@@ -281,23 +291,23 @@
         ],
         "target_character": "lead",
         "secondary_character": "friend",
-        "distance": 8.0,
-        "height": 3.3,
+        "distance": 7.8,
+        "height": 3.2,
         "shake": 0.0
       },
       "characters": [
         {
           "id": "lead",
           "position": [
-            -1.35,
+            -1.45,
             0.0,
-            0.8
+            0.75
           ],
-          "rotation_y": 55.0,
+          "rotation_y": 48.0,
           "expression": "curious",
           "start_expression": "curious",
-          "reaction_at": 0.35,
-          "action": "talk",
+          "reaction_at": 0.32,
+          "action": "facepalm",
           "move_to": null,
           "look_at": "friend",
           "emote": "none",
@@ -309,13 +319,13 @@
           "position": [
             1.45,
             0.0,
-            0.8
+            0.75
           ],
-          "rotation_y": -55.0,
+          "rotation_y": -48.0,
           "expression": "laugh",
           "start_expression": null,
           "reaction_at": 0.28,
-          "action": "talk",
+          "action": "film_phone",
           "move_to": null,
           "look_at": "lead",
           "emote": "none",
@@ -325,11 +335,11 @@
         {
           "id": "kid",
           "position": [
-            2.4,
             0.0,
-            -0.4
+            0.0,
+            -1.25
           ],
-          "rotation_y": -25.0,
+          "rotation_y": 0.0,
           "expression": "happy",
           "start_expression": null,
           "reaction_at": 0.28,
@@ -341,7 +351,19 @@
           "speech_window": null
         }
       ],
-      "props": [],
+      "props": [
+        {
+          "type": "livestream_rig",
+          "position": [
+            0.0,
+            0.0,
+            -2.1
+          ],
+          "scale": 1.0,
+          "color": null,
+          "label": "● LIVE"
+        }
+      ],
       "sfx": [
         "whoosh",
         "chime"
@@ -351,6 +373,7 @@
       "screen_alert": false,
       "door_open": false,
       "vault_label": null,
+      "board_label": null,
       "voice_audio_path": null,
       "crowd_mode": "none"
     },
@@ -375,31 +398,61 @@
         ],
         "target_character": "lead",
         "secondary_character": "friend",
-        "distance": 8.0,
-        "height": 3.3,
+        "distance": 7.8,
+        "height": 3.2,
         "shake": 0.0
       },
       "characters": [
         {
           "id": "lead",
           "position": [
+            -1.45,
             0.0,
-            0.0,
-            0.8
+            0.75
           ],
-          "rotation_y": 0.0,
+          "rotation_y": 48.0,
           "expression": "suspicious",
           "start_expression": "curious",
-          "reaction_at": 0.35,
-          "action": "idle",
+          "reaction_at": 0.32,
+          "action": "facepalm",
           "move_to": null,
-          "look_at": "camera",
+          "look_at": "friend",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        },
+        {
+          "id": "friend",
+          "position": [
+            1.45,
+            0.0,
+            0.75
+          ],
+          "rotation_y": -48.0,
+          "expression": "laugh",
+          "start_expression": null,
+          "reaction_at": 0.28,
+          "action": "point_cheer",
+          "move_to": null,
+          "look_at": "lead",
           "emote": "none",
           "speaking": false,
           "speech_window": null
         }
       ],
-      "props": [],
+      "props": [
+        {
+          "type": "livestream_rig",
+          "position": [
+            0.0,
+            0.0,
+            -2.1
+          ],
+          "scale": 1.0,
+          "color": null,
+          "label": "● LIVE"
+        }
+      ],
       "sfx": [
         "whoosh",
         "chime"
@@ -409,6 +462,7 @@
       "screen_alert": false,
       "door_open": false,
       "vault_label": null,
+      "board_label": null,
       "voice_audio_path": null,
       "crowd_mode": "none"
     },
@@ -441,15 +495,15 @@
         {
           "id": "lead",
           "position": [
-            -1.35,
+            -1.15,
             0.0,
-            0.2
+            0.15
           ],
-          "rotation_y": 0.0,
+          "rotation_y": 12.0,
           "expression": "suspicious",
           "start_expression": "curious",
-          "reaction_at": 0.35,
-          "action": "idle",
+          "reaction_at": 0.32,
+          "action": "facepalm",
           "move_to": null,
           "look_at": "camera",
           "emote": "none",
@@ -459,15 +513,15 @@
         {
           "id": "friend",
           "position": [
-            1.45,
+            1.25,
             0.0,
-            0.2
+            0.15
           ],
-          "rotation_y": -15.0,
+          "rotation_y": -12.0,
           "expression": "laugh",
           "start_expression": null,
           "reaction_at": 0.28,
-          "action": "wave",
+          "action": "film_phone",
           "move_to": null,
           "look_at": "camera",
           "emote": "none",
@@ -481,10 +535,11 @@
         "chime"
       ],
       "transition": "cross_dissolve",
-      "screen_text": "LIVE STREAM:\nKERWIN NOJA",
+      "screen_text": "VIRAL TRENDING!\nKERWIN NOJA",
       "screen_alert": false,
       "door_open": false,
       "vault_label": null,
+      "board_label": null,
       "voice_audio_path": null,
       "crowd_mode": "none"
     },
@@ -509,23 +564,23 @@
         ],
         "target_character": "lead",
         "secondary_character": null,
-        "distance": 6.2,
-        "height": 2.6,
+        "distance": 6.0,
+        "height": 2.5,
         "shake": 0.0
       },
       "characters": [
         {
           "id": "lead",
           "position": [
+            -1.45,
             0.0,
-            0.0,
-            0.8
+            0.75
           ],
-          "rotation_y": 0.0,
+          "rotation_y": 48.0,
           "expression": "suspicious",
           "start_expression": "curious",
-          "reaction_at": 0.35,
-          "action": "idle",
+          "reaction_at": 0.32,
+          "action": "eat_lunch",
           "move_to": null,
           "look_at": "camera",
           "emote": "none",
@@ -535,15 +590,15 @@
         {
           "id": "elder",
           "position": [
-            1.6,
+            1.55,
             0.0,
-            0.5
+            0.55
           ],
-          "rotation_y": -55.0,
-          "expression": "happy",
+          "rotation_y": -42.0,
+          "expression": "laugh",
           "start_expression": null,
           "reaction_at": 0.28,
-          "action": "wave",
+          "action": "point_cheer",
           "move_to": null,
           "look_at": "lead",
           "emote": "none",
@@ -551,7 +606,19 @@
           "speech_window": null
         }
       ],
-      "props": [],
+      "props": [
+        {
+          "type": "carinderia_stall",
+          "position": [
+            0.0,
+            0.0,
+            -3.2
+          ],
+          "scale": 1.0,
+          "color": null,
+          "label": "CARINDERIA"
+        }
+      ],
       "sfx": [
         "whoosh",
         "chime"
@@ -561,6 +628,7 @@
       "screen_alert": false,
       "door_open": false,
       "vault_label": null,
+      "board_label": null,
       "voice_audio_path": null,
       "crowd_mode": "townsfolk_cheer"
     },
@@ -585,67 +653,61 @@
         ],
         "target_character": "lead",
         "secondary_character": null,
-        "distance": 10.5,
-        "height": 5.0,
+        "distance": 8.5,
+        "height": 4.4,
         "shake": 0.0
       },
       "characters": [
         {
           "id": "lead",
           "position": [
-            -1.35,
+            -1.45,
             0.0,
-            0.8
+            0.75
           ],
-          "rotation_y": 55.0,
-          "expression": "suspicious",
+          "rotation_y": 48.0,
+          "expression": "shocked",
           "start_expression": "curious",
-          "reaction_at": 0.35,
-          "action": "talk",
+          "reaction_at": 0.32,
+          "action": "eat_lunch",
           "move_to": null,
-          "look_at": "friend",
-          "emote": "none",
-          "speaking": false,
-          "speech_window": null
-        },
-        {
-          "id": "friend",
-          "position": [
-            1.45,
-            0.0,
-            0.8
-          ],
-          "rotation_y": -55.0,
-          "expression": "laugh",
-          "start_expression": null,
-          "reaction_at": 0.28,
-          "action": "talk",
-          "move_to": null,
-          "look_at": "lead",
+          "look_at": "camera",
           "emote": "none",
           "speaking": true,
           "speech_window": null
         },
         {
-          "id": "kid",
+          "id": "elder",
           "position": [
-            2.4,
+            1.55,
             0.0,
-            -0.4
+            0.55
           ],
-          "rotation_y": -25.0,
-          "expression": "happy",
+          "rotation_y": -42.0,
+          "expression": "laugh",
           "start_expression": null,
           "reaction_at": 0.28,
-          "action": "wave",
+          "action": "point_cheer",
           "move_to": null,
           "look_at": "lead",
           "emote": "none",
-          "speaking": false,
+          "speaking": true,
           "speech_window": null
         }
       ],
-      "props": [],
+      "props": [
+        {
+          "type": "carinderia_stall",
+          "position": [
+            0.0,
+            0.0,
+            -3.2
+          ],
+          "scale": 1.0,
+          "color": null,
+          "label": "CARINDERIA"
+        }
+      ],
       "sfx": [
         "whoosh",
         "chime"
@@ -655,6 +717,7 @@
       "screen_alert": false,
       "door_open": false,
       "vault_label": null,
+      "board_label": null,
       "voice_audio_path": null,
       "crowd_mode": "townsfolk_cheer"
     },
@@ -679,67 +742,61 @@
         ],
         "target_character": "lead",
         "secondary_character": "elder",
-        "distance": 8.0,
-        "height": 3.3,
+        "distance": 7.8,
+        "height": 3.2,
         "shake": 0.0
       },
       "characters": [
         {
           "id": "lead",
           "position": [
-            -1.35,
+            -1.45,
             0.0,
-            0.8
+            0.75
           ],
-          "rotation_y": 55.0,
-          "expression": "suspicious",
+          "rotation_y": 48.0,
+          "expression": "shocked",
           "start_expression": "curious",
-          "reaction_at": 0.35,
-          "action": "talk",
+          "reaction_at": 0.32,
+          "action": "facepalm",
           "move_to": null,
-          "look_at": "friend",
-          "emote": "none",
-          "speaking": false,
-          "speech_window": null
-        },
-        {
-          "id": "friend",
-          "position": [
-            1.45,
-            0.0,
-            0.8
-          ],
-          "rotation_y": -55.0,
-          "expression": "laugh",
-          "start_expression": null,
-          "reaction_at": 0.28,
-          "action": "talk",
-          "move_to": null,
-          "look_at": "lead",
+          "look_at": "camera",
           "emote": "none",
           "speaking": true,
           "speech_window": null
         },
         {
-          "id": "kid",
+          "id": "elder",
           "position": [
-            2.4,
+            1.55,
             0.0,
-            -0.4
+            -1.2
           ],
-          "rotation_y": -25.0,
-          "expression": "happy",
+          "rotation_y": -42.0,
+          "expression": "laugh",
           "start_expression": null,
           "reaction_at": 0.28,
-          "action": "wave",
+          "action": "point_cheer",
           "move_to": null,
           "look_at": "lead",
           "emote": "none",
-          "speaking": false,
+          "speaking": true,
           "speech_window": null
         }
       ],
-      "props": [],
+      "props": [
+        {
+          "type": "office_counter",
+          "position": [
+            0.0,
+            0.0,
+            -2.5
+          ],
+          "scale": 1.0,
+          "color": null,
+          "label": "NOW SERVING #42"
+        }
+      ],
       "sfx": [
         "whoosh",
         "chime"
@@ -749,6 +806,7 @@
       "screen_alert": false,
       "door_open": false,
       "vault_label": null,
+      "board_label": "CITY HALL OFFICE",
       "voice_audio_path": null,
       "crowd_mode": "none"
     },
@@ -783,12 +841,12 @@
           "position": [
             0.0,
             0.0,
-            0.8
+            0.6
           ],
           "rotation_y": 0.0,
           "expression": "shocked",
           "start_expression": "curious",
-          "reaction_at": 0.35,
+          "reaction_at": 0.32,
           "action": "walk",
           "move_to": [
             0.0,
@@ -811,6 +869,7 @@
       "screen_alert": false,
       "door_open": false,
       "vault_label": null,
+      "board_label": null,
       "voice_audio_path": null,
       "crowd_mode": "townsfolk_cheer"
     },
@@ -819,7 +878,7 @@
       "beat": "escalation",
       "location": "main_street",
       "duration": 10.5,
-      "mood": "sunset",
+      "mood": "day",
       "streetlight_color": null,
       "fog_density": 0.05,
       "sky_anomaly": "none",
@@ -845,21 +904,37 @@
           "position": [
             0.0,
             0.0,
-            0.8
+            0.6
           ],
           "rotation_y": 0.0,
           "expression": "shocked",
           "start_expression": "curious",
-          "reaction_at": 0.35,
-          "action": "walk",
-          "move_to": null,
+          "reaction_at": 0.32,
+          "action": "sprint_camera",
+          "move_to": [
+            0.0,
+            0.0,
+            3.2
+          ],
           "look_at": "camera",
           "emote": "none",
           "speaking": false,
           "speech_window": null
         }
       ],
-      "props": [],
+      "props": [
+        {
+          "type": "viral_billboard",
+          "position": [
+            0.0,
+            0.0,
+            -10.8
+          ],
+          "scale": 0.95,
+          "color": null,
+          "label": "#KERWINNOJA"
+        }
+      ],
       "sfx": [
         "whoosh",
         "chime"
@@ -869,6 +944,7 @@
       "screen_alert": false,
       "door_open": false,
       "vault_label": null,
+      "board_label": null,
       "voice_audio_path": null,
       "crowd_mode": "townsfolk_cheer"
     },
@@ -901,14 +977,14 @@
         {
           "id": "lead",
           "position": [
-            -1.35,
+            -1.15,
             0.0,
-            0.2
+            0.15
           ],
-          "rotation_y": 0.0,
-          "expression": "happy",
+          "rotation_y": 12.0,
+          "expression": "laugh",
           "start_expression": "curious",
-          "reaction_at": 0.35,
+          "reaction_at": 0.32,
           "action": "celebrate",
           "move_to": null,
           "look_at": "camera",
@@ -919,15 +995,15 @@
         {
           "id": "friend",
           "position": [
-            1.45,
+            1.25,
             0.0,
-            0.2
+            0.15
           ],
-          "rotation_y": -15.0,
+          "rotation_y": -12.0,
           "expression": "laugh",
           "start_expression": null,
           "reaction_at": 0.28,
-          "action": "talk",
+          "action": "film_phone",
           "move_to": null,
           "look_at": "camera",
           "emote": "none",
@@ -941,10 +1017,11 @@
         "chime"
       ],
       "transition": "flash",
-      "screen_text": "KERWIN NOJA, KAPATID NI\nLIVE!",
+      "screen_text": "KERWIN NOJA\nKAPATID NI ROVELYN\nUNCLE NI BOBET",
       "screen_alert": false,
       "door_open": false,
       "vault_label": null,
+      "board_label": null,
       "voice_audio_path": null,
       "crowd_mode": "townsfolk_cheer"
     },
@@ -977,14 +1054,14 @@
         {
           "id": "lead",
           "position": [
-            -1.35,
+            -1.15,
             0.0,
-            0.2
+            0.15
           ],
-          "rotation_y": 0.0,
-          "expression": "happy",
+          "rotation_y": 12.0,
+          "expression": "laugh",
           "start_expression": "curious",
-          "reaction_at": 0.35,
+          "reaction_at": 0.32,
           "action": "celebrate",
           "move_to": null,
           "look_at": "camera",
@@ -995,15 +1072,15 @@
         {
           "id": "friend",
           "position": [
-            1.45,
+            1.25,
             0.0,
-            0.2
+            0.15
           ],
-          "rotation_y": -15.0,
+          "rotation_y": -12.0,
           "expression": "laugh",
           "start_expression": null,
           "reaction_at": 0.28,
-          "action": "talk",
+          "action": "film_phone",
           "move_to": null,
           "look_at": "camera",
           "emote": "none",
@@ -1013,17 +1090,17 @@
         {
           "id": "kid",
           "position": [
-            2.4,
+            0.05,
             0.0,
-            -0.4
+            -0.75
           ],
-          "rotation_y": -25.0,
+          "rotation_y": 0.0,
           "expression": "happy",
           "start_expression": null,
           "reaction_at": 0.28,
-          "action": "wave",
+          "action": "celebrate",
           "move_to": null,
-          "look_at": "lead",
+          "look_at": "camera",
           "emote": "none",
           "speaking": false,
           "speech_window": null
@@ -1035,10 +1112,11 @@
         "chime"
       ],
       "transition": "flash",
-      "screen_text": "SHARE NOW!\nKERWIN",
+      "screen_text": "SHARE THE VIDEO!\nKERWIN LIVE",
       "screen_alert": false,
       "door_open": false,
       "vault_label": null,
+      "board_label": null,
       "voice_audio_path": null,
       "crowd_mode": "townsfolk_cheer"
     }

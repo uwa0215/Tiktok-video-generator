@@ -74,6 +74,11 @@ ActionType = Literal[
     "touch_door",
     "type_console",
     "stare_freeze",
+    "film_phone",
+    "facepalm",
+    "point_cheer",
+    "eat_lunch",
+    "mic_drop",
     "knock_door",
     "inspect",
     "celebrate",
@@ -143,6 +148,10 @@ PropType = Literal[
     "glowing_key",
     "telescope",
     "treasure_chest",
+    "livestream_rig",
+    "carinderia_stall",
+    "office_counter",
+    "viral_billboard",
 ]
 
 
@@ -276,6 +285,7 @@ class SceneConfig(BaseModel):
     screen_alert: bool = False
     door_open: bool = False
     vault_label: Optional[str] = None
+    board_label: Optional[str] = None
     voice_audio_path: Optional[str] = None
     crowd_mode: Literal[
         "none",
