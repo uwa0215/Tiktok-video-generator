@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Literal, Optional
+from typing import Any, Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator
 
@@ -318,6 +318,7 @@ class StoryConfig(BaseModel):
     town: TownConfig = Field(default_factory=TownConfig)
     cast: list[CharacterConfig] = Field(..., min_length=1)
     scenes: list[SceneConfig] = Field(..., min_length=3)
+    research_brief: Optional[dict[str, Any]] = None
 
     @field_validator("slug")
     @classmethod

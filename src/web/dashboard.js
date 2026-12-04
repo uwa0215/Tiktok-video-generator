@@ -4,10 +4,44 @@
   let activeTab = "rule";
   let selectedPresetSlug = null;
   let currentStoryboard = null;
+  let originalStoryboardSnapshot = null;
   let currentVideo = null;
   let pollTimer = null;
 
+  const LOC_OPTIONS = [
+    "main_street", "town_plaza", "house_interior", "dark_alley", "rooftop", "control_room",
+    "underground_vault", "park_bridge", "school_classroom", "night_market", "harbor_pier",
+    "forest_shrine", "cutaway_underground", "underwater_dome", "luxury_mansion",
+    "vault_corridor", "monitor_command", "abandoned_station",
+  ];
+  const MOOD_OPTIONS = ["day", "sunset", "night", "warm_indoor", "eerie", "storm", "red_alert"];
+  const OUTFIT_OPTIONS = ["casual", "jacket", "uniform", "hoodie", "dress", "apron", "vest", "suit", "labcoat", "tattered"];
+  const HAIR_OPTIONS = ["short", "spiky", "long", "cap", "bun", "ponytail", "curly", "straw_hat", "twin_buns", "bob", "side_part", "beret", "bandana"];
+  const ACC_OPTIONS = ["none", "backpack", "scarf", "badge", "backpack_scarf"];
+  const BIOME_OPTIONS = ["metro_city", "coastal_bay", "mountain_valley", "heritage_pueblo", "forest_barrio"];
+
   // Elements
+  const brainStatusPill = document.getElementById("brainStatusPill");
+  const brainSummaryCount = document.getElementById("brainSummaryCount");
+  const brainStatsRow = document.getElementById("brainStatsRow");
+  const brainLearnedList = document.getElementById("brainLearnedList");
+  const trendGeoSelect = document.getElementById("trendGeoSelect");
+  const refreshTrendsBtn = document.getElementById("refreshTrendsBtn");
+  const liveTrendsList = document.getElementById("liveTrendsList");
+  const enableWebResearchChk = document.getElementById("enableWebResearchChk");
+  const researchNowBtn = document.getElementById("researchNowBtn");
+  const researchCard = document.getElementById("researchCard");
+  const teachKeywordInput = document.getElementById("teachKeywordInput");
+  const teachOutfitSelect = document.getElementById("teachOutfitSelect");
+  const teachHairSelect = document.getElementById("teachHairSelect");
+  const teachBiomeSelect = document.getElementById("teachBiomeSelect");
+  const teachColorInput = document.getElementById("teachColorInput");
+  const teachUseColorChk = document.getElementById("teachUseColorChk");
+  const teachNoteInput = document.getElementById("teachNoteInput");
+  const teachBrainBtn = document.getElementById("teachBrainBtn");
+  const sbResearchBanner = document.getElementById("sbResearchBanner");
+  const sbVisualEditor = document.getElementById("sbVisualEditor");
+  const teachFromEditsBtn = document.getElementById("teachFromEditsBtn");
   const tabBtns = document.querySelectorAll(".tab-btn");
   const ruleInput = document.getElementById("ruleInput");
   const presetList = document.getElementById("presetList");
@@ -372,12 +406,246 @@
     }
   }
 
-  // Render interactive storyboard editor cards (with per-scene Real Human Voice recording & upload!)
+  function escHtml(s) {
+    return String(s || "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+  }
+
+  // --- SELF-LEARNING AI BRAIN UI & LIVE ONLINE TRENDS ---
+  function renderBrainStats(stats) {
+    if (!stats) return;
+    if (brainStatusPill) {
+      brainStatusPill.innerHTML = `<span class="dot-live"></span> 🧠 Brain: ${stats.topics_researched} topics • ${stats.visual_rules_learned} rules learned`;
+    }
+    if (brainSummaryCount) {
+      brainSummaryCount.textContent = `${stats.visual_rules_learned} visual rules • ${stats.stories_remembered} stories remembered`;
+    }
+    if (brainStatsRow) {
+      brainStatsRow.innerHTML = `
+        <div class="brain-stat-box"><span class="b-num">${stats.topics_researched}</span><span class="b-lbl">Topics Researched</span></div>
+        <div class="brain-stat-box"><span class="b-num">${stats.visual_rules_learned}</span><span class="b-lbl">Visual Rules Learned</span></div>
+        <div class="brain-stat-box"><span class="b-num">${stats.user_taught_rules}</span><span class="b-lbl">Your Edits & Rules</span></div>
+        <div class="brain-stat-box"><span class="b-num">${stats.stories_remembered}</span><span class="b-lbl">Stories Remembered</span></div>
+      `;
+    }
+    if (brainLearnedList) {
+      const rules = stats.top_learned_rules || [];
+      if (!rules.length) {
+        brainLearnedList.innerHTML = `<span class="muted">Brain is ready! Research a topic, generate a story, or teach a rule above to grow its memory.</span>`;
+      } else {
+        brainLearnedList.innerHTML = rules
+          .map((r) => {
+            const isUser = r.source === "user_teach" || r.source === "user_edit";
+            const colorDot = String(r.attr_value).startsWith("#") ? `<span class="color-dot" style="background:${escHtml(r.attr_value)}"></span> ` : "";
+            return `<span class="learned-tag ${isUser ? "user-src" : ""}" title="Weight ${r.weight} (${r.source})">${isUser ? "🎓" : "🌐"} ${escHtml(r.keyword)} → ${escHtml(r.attr_type)}: ${colorDot}${escHtml(r.attr_value)}</span>`;
+          })
+          .join("");
+      }
+    }
+  }
+
+  async function loadBrainStats() {
+    try {
+      const res = await fetch("/api/brain/stats");
+      const stats = await parseApiResponse(res);
+      renderBrainStats(stats);
+    } catch {}
+  }
+
+  async function loadLiveTrends(forceRefresh = false) {
+    if (!liveTrendsList) return;
+    const geo = trendGeoSelect ? trendGeoSelect.value : "PH";
+    liveTrendsList.innerHTML = `<span class="muted">Fetching today's live ${escHtml(geo)} trends...</span>`;
+    try {
+      const res = await fetch(`/api/trends?geo=${encodeURIComponent(geo)}&refresh=${forceRefresh ? "true" : "false"}&limit=8`);
+      const data = await parseApiResponse(res);
+      if (data.brain) renderBrainStats(data.brain);
+      const trends = data.trends || [];
+      if (!trends.length) {
+        liveTrendsList.innerHTML = `<span class="muted">Could not reach live trends right now — click Refresh to retry.</span>`;
+        return;
+      }
+      liveTrendsList.innerHTML = "";
+      trends.forEach((tr) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "trend-chip";
+        btn.title = tr.news_headline || tr.title;
+        btn.innerHTML = `🔥 ${escHtml(tr.title)} <span class="t-vol">${escHtml(tr.traffic || "")}</span>`;
+        btn.addEventListener("click", () => {
+          const isEn = languageSelect && languageSelect.value === "en";
+          ruleInput.value = isEn ? (tr.suggested_rule_en || tr.title) : (tr.suggested_rule_tl || tr.title);
+          showToast(`Loaded today's trend: ${tr.title}! Click Research Online or Generate.`);
+        });
+        liveTrendsList.appendChild(btn);
+      });
+    } catch (err) {
+      liveTrendsList.innerHTML = `<span class="muted">Trends unavailable: ${escHtml(err.message)}</span>`;
+    }
+  }
+
+  function buildResearchHtml(briefOrDossier, headingLabel) {
+    if (!briefOrDossier) return "";
+    const vis = briefOrDossier.visual || briefOrDossier;
+    const lead = vis.lead_appearance || {};
+    const world = vis.world || {};
+    const facts = briefOrDossier.facts || [];
+    const sources = briefOrDossier.sources || [];
+    const reasons = vis.reasons || briefOrDossier.visual_reasons || [];
+    const pills = [];
+    if (world.biome) pills.push(`<span class="r-pill">🌍 Biome: <strong>${escHtml(world.biome)}</strong></span>`);
+    if (lead.outfit) pills.push(`<span class="r-pill">👕 Outfit: <strong>${escHtml(lead.outfit)}</strong></span>`);
+    if (lead.shirt_color) pills.push(`<span class="r-pill"><span class="color-dot" style="background:${escHtml(lead.shirt_color)}"></span> Color: ${escHtml(lead.shirt_color)}</span>`);
+    if (lead.hair_style) pills.push(`<span class="r-pill">💇 Hair/Hat: <strong>${escHtml(lead.hair_style)}</strong></span>`);
+    if (lead.accessory && lead.accessory !== "none") pills.push(`<span class="r-pill">🎒 Accessory: ${escHtml(lead.accessory)}</span>`);
+    if (world.preferred_locations && world.preferred_locations.length) {
+      pills.push(`<span class="r-pill">📍 Sets: ${escHtml(world.preferred_locations.slice(0, 3).join(", "))}</span>`);
+    }
+    const factsHtml = facts.length
+      ? `<ul class="research-facts">${facts.slice(0, 3).map((f) => `<li>${escHtml(f.slice(0, 190))}</li>`).join("")}</ul>`
+      : "";
+    const srcHtml = sources.length
+      ? `<div class="research-sources">${sources.slice(0, 4).map((s) => s.url ? `<a href="${escHtml(s.url)}" target="_blank" rel="noopener">🔗 ${escHtml(s.source)}: ${escHtml(s.title.slice(0, 32))}</a>` : `<span class="r-pill">${escHtml(s.source)}</span>`).join("")}</div>`
+      : "";
+    const trendLine = briefOrDossier.trend_angle ? `<div class="muted" style="margin-top:4px;">📈 ${escHtml(briefOrDossier.trend_angle)}</div>` : "";
+    const reasonLine = reasons.length ? `<div class="muted" style="margin-top:3px;">🧠 ${escHtml(reasons.slice(0, 2).join(" • "))}</div>` : "";
+    return `
+      <div class="research-head">
+        <strong>${escHtml(headingLabel || "🌐 Online Research & Visual Grounding")} — "${escHtml(briefOrDossier.query || "")}"</strong>
+        <span class="muted">${briefOrDossier.from_memory ? "⚡ Recalled from Brain + Refreshed" : "🌐 Live Online Search + Saved to Brain"}</span>
+      </div>
+      <div class="research-pills">${pills.join("") || '<span class="r-pill">✨ Adaptive Roblox-Cinema Visual Profile</span>'}</div>
+      ${reasonLine}
+      ${trendLine}
+      ${factsHtml}
+      ${srcHtml}
+    `;
+  }
+
+  if (trendGeoSelect) {
+    trendGeoSelect.addEventListener("change", () => loadLiveTrends(false));
+  }
+  if (refreshTrendsBtn) {
+    refreshTrendsBtn.addEventListener("click", () => loadLiveTrends(true));
+  }
+  if (researchNowBtn) {
+    researchNowBtn.addEventListener("click", async () => {
+      const topic = ruleInput.value.trim();
+      if (topic.length < 3) {
+        showToast("Type a story topic or plot first to research online!");
+        return;
+      }
+      researchNowBtn.disabled = true;
+      researchNowBtn.textContent = "⏳ Searching Web...";
+      try {
+        const res = await fetch("/api/research", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            topic,
+            language: languageSelect ? languageSelect.value : "tl",
+            force_refresh: true,
+          }),
+        });
+        const data = await parseApiResponse(res);
+        if (data.brain) renderBrainStats(data.brain);
+        if (researchCard && data.dossier) {
+          researchCard.innerHTML = buildResearchHtml(data.dossier, "🌐 Live Online Research & Visual Match");
+          researchCard.classList.remove("hidden");
+        }
+        showToast("✓ Online research complete & learned by AI Brain!");
+      } catch (err) {
+        showToast(`Research error: ${err.message}`);
+      } finally {
+        researchNowBtn.disabled = false;
+        researchNowBtn.textContent = "🔍 Research Topic Online";
+      }
+    });
+  }
+
+  if (teachBrainBtn) {
+    teachBrainBtn.addEventListener("click", async () => {
+      const kw = (teachKeywordInput && teachKeywordInput.value || "").trim();
+      if (kw.length < 2) {
+        showToast("Enter a keyword/topic (e.g. 'firefighter' or 'Siargao') to teach!");
+        return;
+      }
+      teachBrainBtn.disabled = true;
+      try {
+        const res = await fetch("/api/brain/teach", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            keyword: kw,
+            outfit: teachOutfitSelect ? teachOutfitSelect.value || null : null,
+            hair_style: teachHairSelect ? teachHairSelect.value || null : null,
+            biome: teachBiomeSelect ? teachBiomeSelect.value || null : null,
+            shirt_color: (teachUseColorChk && teachUseColorChk.checked && teachColorInput) ? teachColorInput.value : null,
+            note: teachNoteInput ? teachNoteInput.value.trim() || null : null,
+          }),
+        });
+        const data = await parseApiResponse(res);
+        if (data.brain) renderBrainStats(data.brain);
+        const nSaved = (data.learned && data.learned.rules_saved || []).length;
+        showToast(nSaved ? `🎓 AI Brain permanently learned ${nSaved} visual rules for "${kw}"!` : "Select at least one visual trait or type a note to teach.");
+        if (nSaved && teachNoteInput) teachNoteInput.value = "";
+      } catch (err) {
+        showToast(`Teach error: ${err.message}`);
+      } finally {
+        teachBrainBtn.disabled = false;
+      }
+    });
+  }
+
+  // Render interactive storyboard editor cards (with editable Cast, 3D World, Locations & Self-Learning!)
   function renderStoryboardEditor(story) {
     currentStoryboard = story;
+    originalStoryboardSnapshot = JSON.parse(JSON.stringify(story));
     storyboardPanel.classList.remove("hidden");
     sbTitle.textContent = story.title;
-    sbMeta.textContent = `${story.scenes.length} scenes • Target ~${Math.round((story.target_duration || 180) / 60)}:00 • Edit narration or record/upload your real human voice per scene!`;
+    sbMeta.textContent = `${story.scenes.length} scenes • Target ~${Math.round((story.target_duration || 180) / 60)}:00 • Edit outfit, 3D world, locations, or voice — the Brain learns every edit!`;
+
+    if (sbResearchBanner) {
+      if (story.research_brief) {
+        sbResearchBanner.innerHTML = buildResearchHtml(story.research_brief, "🧠 Web-Grounded Visual Accuracy Applied");
+        sbResearchBanner.classList.remove("hidden");
+      } else {
+        sbResearchBanner.classList.add("hidden");
+      }
+    }
+
+    if (sbVisualEditor && story.cast && story.cast.length) {
+      const lead = story.cast.find((c) => c.id === "lead") || story.cast[0];
+      const town = story.town || {};
+      sbVisualEditor.classList.remove("hidden");
+      sbVisualEditor.innerHTML = `
+        <h4>🎨 Edit Protagonist Look (${escHtml(lead.name)}) & 3D World — Brain learns your changes permanently!</h4>
+        <div class="sb-visual-grid">
+          <label>Outfit
+            <select id="sbLeadOutfit">${OUTFIT_OPTIONS.map((o) => `<option value="${o}" ${lead.outfit === o ? "selected" : ""}>${o}</option>`).join("")}</select>
+          </label>
+          <label>Shirt / Gear Color
+            <input type="color" id="sbLeadColor" value="${escHtml(lead.shirt_color || "#3a86ff")}" />
+          </label>
+          <label>Hair / Hat
+            <select id="sbLeadHair">${HAIR_OPTIONS.map((h) => `<option value="${h}" ${lead.hair_style === h ? "selected" : ""}>${h}</option>`).join("")}</select>
+          </label>
+          <label>Accessory
+            <select id="sbLeadAcc">${ACC_OPTIONS.map((a) => `<option value="${a}" ${lead.accessory === a ? "selected" : ""}>${a}</option>`).join("")}</select>
+          </label>
+          <label>3D World Biome
+            <select id="sbTownBiome">${BIOME_OPTIONS.map((b) => `<option value="${b}" ${town.biome === b ? "selected" : ""}>${b}</option>`).join("")}</select>
+          </label>
+        </div>
+      `;
+      sbVisualEditor.querySelector("#sbLeadOutfit").addEventListener("change", (e) => { lead.outfit = e.target.value; });
+      sbVisualEditor.querySelector("#sbLeadColor").addEventListener("input", (e) => { lead.shirt_color = e.target.value; });
+      sbVisualEditor.querySelector("#sbLeadHair").addEventListener("change", (e) => { lead.hair_style = e.target.value; });
+      sbVisualEditor.querySelector("#sbLeadAcc").addEventListener("change", (e) => { lead.accessory = e.target.value; });
+      sbVisualEditor.querySelector("#sbTownBiome").addEventListener("change", (e) => {
+        if (!currentStoryboard.town) currentStoryboard.town = {};
+        currentStoryboard.town.biome = e.target.value;
+      });
+    }
 
     scenesContainer.innerHTML = "";
     story.scenes.forEach((sc, idx) => {
@@ -387,10 +655,14 @@
       div.innerHTML = `
         <div class="scene-top">
           <div class="scene-pills">
-            <span class="pill pill-beat">#${idx + 1} ${sc.beat}</span>
-            <span class="pill">📍 ${sc.location || "main_street"}</span>
-            <span class="pill">🎥 ${sc.camera && sc.camera.shot ? sc.camera.shot : "cinema"}</span>
-            <span class="pill">🌅 ${sc.mood}</span>
+            <span class="pill pill-beat">#${idx + 1} ${escHtml(sc.beat)}</span>
+            <select class="scene-edit-select sc-loc-sel" title="Change 3D Location (Brain learns this!)">
+              ${LOC_OPTIONS.map((l) => `<option value="${l}" ${sc.location === l ? "selected" : ""}>📍 ${l}</option>`).join("")}
+            </select>
+            <select class="scene-edit-select sc-mood-sel" title="Change Scene Lighting Mood">
+              ${MOOD_OPTIONS.map((m) => `<option value="${m}" ${sc.mood === m ? "selected" : ""}>🌅 ${m}</option>`).join("")}
+            </select>
+            <span class="pill">🎥 ${escHtml(sc.camera && sc.camera.shot ? sc.camera.shot : "cinema")}</span>
           </div>
           <span class="muted">~${sc.duration}s</span>
         </div>
@@ -408,6 +680,12 @@
       ta.value = sc.narration;
       ta.addEventListener("input", () => {
         currentStoryboard.scenes[idx].narration = ta.value;
+      });
+      div.querySelector(".sc-loc-sel").addEventListener("change", (e) => {
+        currentStoryboard.scenes[idx].location = e.target.value;
+      });
+      div.querySelector(".sc-mood-sel").addEventListener("change", (e) => {
+        currentStoryboard.scenes[idx].mood = e.target.value;
       });
 
       const recBtn = div.querySelector(".scene-rec-btn");
@@ -494,12 +772,14 @@
             bgm_mood: bgmSelect.value,
             house_style: houseStyleSelect.value,
             gemini_api_key: geminiKeyInput ? geminiKeyInput.value.trim() : "",
+            enable_web_research: enableWebResearchChk ? enableWebResearchChk.checked : true,
             save_to_stories: false,
           }),
         });
         const data = await parseApiResponse(res);
         renderStoryboardEditor(data);
-        showToast(`Generated ${data.scenes.length}-scene cinema storyboard!`);
+        loadBrainStats();
+        showToast(`Generated ${data.scenes.length}-scene web-grounded cinema storyboard!`);
       }
     } catch (err) {
       showToast(`Error: ${err.message}`);
@@ -526,6 +806,7 @@
         rule: ruleInput.value,
         story_slug: selectedPresetSlug,
         story_data: cleanStoryData,
+        original_story_data: mode === "custom_json" ? originalStoryboardSnapshot : null,
         voice: voiceSelect.value,
         language: languageSelect ? languageSelect.value : "tl",
         custom_voice_audio: customFullVoicePath,
@@ -535,6 +816,7 @@
         gemini_api_key: geminiKeyInput ? geminiKeyInput.value.trim() : "",
         elevenlabs_api_key: elevenKeyInput ? elevenKeyInput.value.trim() : "",
         elevenlabs_voice_id: elevenVoiceIdInput ? elevenVoiceIdInput.value.trim() : "",
+        enable_web_research: enableWebResearchChk ? enableWebResearchChk.checked : true,
         save_to_stories: true,
       };
       const res = await fetch("/api/generate", {
@@ -544,8 +826,9 @@
       });
       const data = await parseApiResponse(res);
 
-      showToast("Started 3D Block-Town video generation!");
+      showToast("Started web-grounded 3D video generation!");
       loadPresets();
+      loadBrainStats();
       watchJob(data.job_id);
     } catch (err) {
       showToast(err.message);
@@ -559,6 +842,35 @@
     if (!currentStoryboard) return;
     triggerGenerate("custom_json");
   });
+  if (teachFromEditsBtn) {
+    teachFromEditsBtn.addEventListener("click", async () => {
+      if (!currentStoryboard) return;
+      teachFromEditsBtn.disabled = true;
+      try {
+        const cleanEdit = {
+          ...currentStoryboard,
+          scenes: currentStoryboard.scenes.map(({ _audio_url, ...rest }) => rest),
+        };
+        const res = await fetch("/api/brain/feedback", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            original_story: originalStoryboardSnapshot,
+            edited_story: cleanEdit,
+          }),
+        });
+        const data = await parseApiResponse(res);
+        if (data.brain) renderBrainStats(data.brain);
+        originalStoryboardSnapshot = JSON.parse(JSON.stringify(cleanEdit));
+        const diffs = (data.learned && data.learned.diffs_learned) || [];
+        showToast(diffs.length ? `🧠 AI Brain learned your ${diffs.length} visual edits permanently!` : "🧠 AI Brain reinforced this storyboard's visual style!");
+      } catch (err) {
+        showToast(`Brain feedback error: ${err.message}`);
+      } finally {
+        teachFromEditsBtn.disabled = false;
+      }
+    });
+  }
 
   // Poll job status
   function watchJob(jobId) {
@@ -717,5 +1029,7 @@
 
   loadPresets();
   loadVideos();
+  loadBrainStats();
+  loadLiveTrends(false);
   checkRunningJobs();
 })();

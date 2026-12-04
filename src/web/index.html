@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Sa Bayang Ito — 3D Tagalog TikTok Story Studio</title>
-  <link rel="stylesheet" href="/static/styles.css?v=8" />
+  <link rel="stylesheet" href="/static/styles.css?v=9" />
 </head>
 <body>
   <header class="topbar">
@@ -16,8 +16,9 @@
       </div>
     </div>
     <div class="topbar-specs">
-      <span class="spec-pill"><span class="dot-live"></span> Universal Cinema Engine (All Stories)</span>
-      <span class="spec-pill">🎙️ Real Human Voice + Studio Audio</span>
+      <span class="spec-pill" id="brainStatusPill"><span class="dot-live"></span> 🧠 Brain: Loading...</span>
+      <span class="spec-pill">🌐 Live Web Research & Trends</span>
+      <span class="spec-pill">🎙️ Real Human Voice</span>
     </div>
   </header>
 
@@ -48,6 +49,23 @@
             >ang anino ng bawat tao ay may sariling buhay pagsapit ng hatinggabi</textarea>
           </div>
 
+          <!-- LIVE ONLINE TRENDS BAR (GOOGLE TRENDS PH / GLOBAL) -->
+          <div class="trends-bar">
+            <div class="trends-head">
+              <span class="trends-title">🔥 Trending Today (Live Online)</span>
+              <div class="trends-controls">
+                <select id="trendGeoSelect" class="mini-select" title="Choose live trends region">
+                  <option value="PH" selected>🇵🇭 Philippines</option>
+                  <option value="US">🌎 Global / US</option>
+                </select>
+                <button type="button" id="refreshTrendsBtn" class="mini-btn" title="Fetch fresh live trends">↻ Refresh</button>
+              </div>
+            </div>
+            <div id="liveTrendsList" class="trends-chips">
+              <span class="muted">Loading today's live trends...</span>
+            </div>
+          </div>
+
           <div class="chips-wrap">
             <span class="chips-label">Viral Premise Ideas:</span>
             <button class="chip" data-rule="lahat ng tao ay may sariling bunker sa ilalim ng lupa dahil sa zombie apocalypse maliban sa akin" data-en="everyone has an underground bunker during the zombie apocalypse except me">☢️ Bunker & Subject Zero</button>
@@ -56,6 +74,18 @@
             <button class="chip" data-rule="lahat ng tao ay may lumulutang na numero sa ulo na nagsasabi kung ilang kasinungalingan na ang nasabi nila" data-en="everyone has a glowing countdown number floating above their head">🔢 Numero sa Ulo</button>
             <button class="chip" data-rule="tuwing hatinggabi ay nagpapalit ng mukha ang mga tao at ang mga manika sa tindahan" data-en="every midnight the porcelain dolls in the shop swap faces with anyone who smiles">🪆 Tindahan ng Manika</button>
           </div>
+
+          <!-- AUTO ONLINE RESEARCH & SELF-LEARNING CONTROL -->
+          <div class="intel-bar">
+            <label class="intel-toggle">
+              <input type="checkbox" id="enableWebResearchChk" checked />
+              <span>🌐 <strong>Auto Online Research & Trend Grounding</strong> — Searches Wikipedia, Web & Live News to match accurate outfits, colors & 3D backgrounds, and learns permanently!</span>
+            </label>
+            <button type="button" id="researchNowBtn" class="btn-intel">🔍 Research Topic Online</button>
+          </div>
+
+          <!-- LIVE RESEARCH DOSSIER RESULT CARD -->
+          <div id="researchCard" class="research-card hidden"></div>
         </div>
 
         <!-- TAB 2: PRESET STORIES -->
@@ -149,6 +179,60 @@
           </div>
         </div>
 
+        <!-- SELF-LEARNING AI BRAIN INSPECTOR & TEACH DRAWER -->
+        <details class="ai-key-drawer brain-drawer" id="brainDrawer">
+          <summary>🧠 Self-Learning AI Brain Memory (<span id="brainSummaryCount">0 learned rules</span>) — Inspect & Teach</summary>
+          <div class="brain-body">
+            <div class="brain-stats-row" id="brainStatsRow"></div>
+            <div class="teach-form">
+              <span class="teach-label">🎓 Teach the Brain a permanent visual rule (auto-applied to all future stories!):</span>
+              <div class="teach-grid">
+                <input type="text" id="teachKeywordInput" placeholder="Topic / keyword (e.g. 'jeepney driver', 'Siargao', 'firefighter')" />
+                <select id="teachOutfitSelect">
+                  <option value="">Outfit (auto)</option>
+                  <option value="casual">Casual</option>
+                  <option value="jacket">Jacket</option>
+                  <option value="uniform">Uniform</option>
+                  <option value="hoodie">Hoodie</option>
+                  <option value="suit">Suit</option>
+                  <option value="labcoat">Labcoat</option>
+                  <option value="apron">Apron</option>
+                  <option value="vest">Vest</option>
+                  <option value="dress">Dress</option>
+                  <option value="tattered">Tattered</option>
+                </select>
+                <select id="teachHairSelect">
+                  <option value="">Hair / Hat (auto)</option>
+                  <option value="cap">Cap / Helmet</option>
+                  <option value="straw_hat">Straw Hat</option>
+                  <option value="bandana">Bandana</option>
+                  <option value="beret">Beret</option>
+                  <option value="spiky">Spiky</option>
+                  <option value="short">Short</option>
+                  <option value="side_part">Side Part</option>
+                  <option value="long">Long</option>
+                  <option value="ponytail">Ponytail</option>
+                  <option value="bun">Bun</option>
+                  <option value="curly">Curly</option>
+                </select>
+                <select id="teachBiomeSelect">
+                  <option value="">3D World Biome (auto)</option>
+                  <option value="metro_city">Metro City / Skyscrapers</option>
+                  <option value="coastal_bay">Coastal Bay / Beach</option>
+                  <option value="mountain_valley">Mountain Valley</option>
+                  <option value="heritage_pueblo">Heritage Pueblo</option>
+                  <option value="forest_barrio">Forest Barrio</option>
+                </select>
+                <input type="color" id="teachColorInput" value="#dc2626" title="Preferred shirt/uniform color" />
+                <label class="chk-inline"><input type="checkbox" id="teachUseColorChk" /> Use color</label>
+                <input type="text" id="teachNoteInput" placeholder="Or type extra visual notes (e.g. 'harbor_pier, blue')" />
+                <button type="button" id="teachBrainBtn" class="btn-intel">🧠 Teach Brain</button>
+              </div>
+            </div>
+            <div id="brainLearnedList" class="brain-learned-list"></div>
+          </div>
+        </details>
+
         <details class="ai-key-drawer">
           <summary>🔑 Optional Studio API Keys (ElevenLabs Human/Cloned Voice & Gemini AI Screenwriter)</summary>
           <div class="key-grid">
@@ -203,10 +287,15 @@
         <div class="sb-header">
           <div>
             <h3 id="sbTitle">Storyboard Preview</h3>
-            <p id="sbMeta" class="muted">20 scenes • ~3:00 target duration • Editable Tagalog narration</p>
+            <p id="sbMeta" class="muted">20 scenes • ~3:00 target duration • Edit appearance, locations, or narration (Brain learns your edits!)</p>
           </div>
-          <button id="renderEditedBtn" class="btn btn-accent">🚀 Render Edited Storyboard</button>
+          <div class="sb-header-btns">
+            <button id="teachFromEditsBtn" class="btn btn-secondary">🧠 Save & Teach Brain</button>
+            <button id="renderEditedBtn" class="btn btn-accent">🚀 Render Edited Storyboard</button>
+          </div>
         </div>
+        <div id="sbResearchBanner" class="sb-research-banner hidden"></div>
+        <div id="sbVisualEditor" class="sb-visual-editor hidden"></div>
         <div id="scenesContainer" class="scenes-list"></div>
       </div>
     </section>
@@ -253,6 +342,6 @@
   </main>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="/static/dashboard.js?v=8"></script>
+  <script src="/static/dashboard.js?v=9"></script>
 </body>
 </html>

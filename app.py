@@ -26,6 +26,14 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 from src.audio import list_filipino_voices, synthesize_voice_preview
+from src.intelligence import (
+    fetch_live_trends,
+    get_brain_stats,
+    learn_from_story,
+    learn_from_user_edits,
+    research_topic_online,
+    teach_brain,
+)
 from src.pipeline import generate_story_video
 from src.story_generator import generate_story_from_rule
 from src.story_schema import StoryConfig, load_story, save_story
@@ -92,6 +100,7 @@ class PreviewStoryboardRequest(BaseModel):
     bgm_mood: Optional[str] = None
     house_style: Optional[str] = None
     gemini_api_key: Optional[str] = None
+    enable_web_research: bool = True
     save_to_stories: bool = False
 
 
@@ -100,6 +109,7 @@ class GenerateVideoRequest(BaseModel):
     rule: Optional[str] = None
     story_slug: Optional[str] = None
     story_data: Optional[dict[str, Any]] = None
+    original_story_data: Optional[dict[str, Any]] = None
     voice: str = "pinoy-kwentista-male"
     language: str = "tl"
     custom_voice_audio: Optional[str] = None
@@ -109,7 +119,31 @@ class GenerateVideoRequest(BaseModel):
     gemini_api_key: Optional[str] = None
     elevenlabs_api_key: Optional[str] = None
     elevenlabs_voice_id: Optional[str] = None
+    enable_web_research: bool = True
     save_to_stories: bool = True
+
+
+class ResearchTopicRequest(BaseModel):
+    topic: str
+    language: str = "tl"
+    force_refresh: bool = False
+
+
+class TeachBrainRequest(BaseModel):
+    keyword: str
+    outfit: Optional[str] = None
+    shirt_color: Optional[str] = None
+    hair_style: Optional[str] = None
+    accessory: Optional[str] = None
+    biome: Optional[str] = None
+    location: Optional[str] = None
+    mood: Optional[str] = None
+    note: Optional[str] = None
+
+
+class BrainFeedbackRequest(BaseModel):
+    original_story: Optional[dict[str, Any]] = None
+    edited_story: dict[str, Any]
 
 
 class VoicePreviewRequest(BaseModel):
@@ -238,6 +272,56 @@ def get_story(slug: str) -> dict[str, Any]:
     raise HTTPException(status_code=404, detail=f"Story '{slug}' not found.")
 
 
+@app.get("/api/trends")
+def get_live_trends(geo: str = "PH", refresh: bool = False, limit: int = 10) -> dict[str, Any]:
+    """Fetch today's live online trends (Google Trends + Live News) for timely viral stories."""
+    items = fetch_live_trends(geo=geo, force_refresh=refresh, limit=max(3, min(15, limit)))
+    return {"geo": geo.upper(), "trends": items, "brain": get_brain_stats()}
+
+
+@app.post("/api/research")
+def research_topic(req: ResearchTopicRequest) -> dict[str, Any]:
+    """Research any story topic live online and return factual + visual appearance/background grounding."""
+    if not req.topic or len(req.topic.strip()) < 3:
+        raise HTTPException(status_code=400, detail="Enter a story topic or premise to research online.")
+    dossier = research_topic_online(
+        raw_prompt=req.topic.strip(),
+        language=req.language,
+        force_refresh=req.force_refresh,
+    )
+    return {"dossier": dossier, "brain": get_brain_stats()}
+
+
+@app.get("/api/brain/stats")
+def brain_stats() -> dict[str, Any]:
+    return get_brain_stats()
+
+
+@app.post("/api/brain/teach")
+def brain_teach(req: TeachBrainRequest) -> dict[str, Any]:
+    if not req.keyword or len(req.keyword.strip()) < 2:
+        raise HTTPException(status_code=400, detail="Enter a topic/keyword to teach the AI Brain.")
+    res = teach_brain(
+        keyword=req.keyword,
+        outfit=req.outfit,
+        shirt_color=req.shirt_color,
+        hair_style=req.hair_style,
+        accessory=req.accessory,
+        biome=req.biome,
+        location=req.location,
+        mood=req.mood,
+        note=req.note,
+    )
+    return {"learned": res, "brain": get_brain_stats()}
+
+
+@app.post("/api/brain/feedback")
+def brain_feedback(req: BrainFeedbackRequest) -> dict[str, Any]:
+    """Learn automatically from user edits to character appearance, world biome, or scene locations."""
+    res = learn_from_user_edits(req.original_story, req.edited_story)
+    return {"learned": res, "brain": get_brain_stats()}
+
+
 @app.post("/api/storyboard/preview")
 def preview_storyboard(req: PreviewStoryboardRequest) -> dict[str, Any]:
     if not req.rule or len(req.rule.strip()) < 4:
@@ -251,6 +335,7 @@ def preview_storyboard(req: PreviewStoryboardRequest) -> dict[str, Any]:
         bgm_override=req.bgm_mood if req.bgm_mood != "auto" else None,
         house_style_override=req.house_style if req.house_style != "auto" else None,
         gemini_api_key=req.gemini_api_key,
+        enable_web_research=req.enable_web_research,
     )
     if req.save_to_stories:
         save_story(story, STORIES_DIR / f"{story.slug}.json")
@@ -274,6 +359,11 @@ def start_generation(req: GenerateVideoRequest) -> dict[str, Any]:
         story.target_duration = req.duration
         if req.custom_voice_audio:
             story.custom_voice_audio = req.custom_voice_audio
+        # Self-learn automatically from every user edit before rendering!
+        try:
+            learn_from_user_edits(req.original_story_data, story.model_dump(mode="json"))
+        except Exception:
+            pass
         if req.save_to_stories:
             save_story(story, STORIES_DIR / f"{story.slug}.json")
     elif req.mode == "preset" and req.story_slug:
@@ -292,6 +382,7 @@ def start_generation(req: GenerateVideoRequest) -> dict[str, Any]:
             bgm_override=req.bgm_mood if req.bgm_mood != "auto" else None,
             house_style_override=req.house_style if req.house_style != "auto" else None,
             gemini_api_key=req.gemini_api_key,
+            enable_web_research=req.enable_web_research,
         )
         if req.custom_voice_audio:
             story.custom_voice_audio = req.custom_voice_audio

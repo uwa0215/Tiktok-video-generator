@@ -19,6 +19,16 @@ import urllib.request
 from pathlib import Path
 from typing import Any, Literal, Optional
 
+from src.intelligence import (
+    VALID_ACCESSORIES,
+    VALID_BIOMES,
+    VALID_HAIRSTYLES,
+    VALID_HOUSE_STYLES,
+    VALID_LOCATIONS,
+    VALID_OUTFITS,
+    learn_from_story,
+    research_topic_online,
+)
 from src.story_schema import (
     CameraConfig,
     CharacterConfig,
@@ -298,6 +308,13 @@ def _extract_custom_story_cast(text: str, rng: random.Random) -> tuple[list[Char
         "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday",
         "Part", "Phase", "Video", "Social", "Media", "Internet", "Government", "Office",
         "Uncle", "Aunt", "Sister", "Brother", "Kuya", "Ate", "Lolo", "Lola", "Mang", "Aling",
+        "Filipino", "Filipina", "Pinoy", "Pinay", "Philippines", "Philippine", "Manila", "Metro",
+        "Taguig", "Bgc", "Makati", "Cebu", "Davao", "Baguio", "Siargao", "Boracay", "Palawan",
+        "Sagada", "Vigan", "Intramuros", "Iloilo", "Batangas", "Tagaytay", "Cavite", "Laguna",
+        "Tokyo", "Seoul", "Japan", "Korea", "America", "New", "York", "London", "Paris", "Dubai",
+        "City", "Town", "Island", "Beach", "Ocean", "Street", "Hall", "Today", "Meet", "Firefighter",
+        "Doctor", "Nurse", "Police", "Officer", "Surfer", "Chef", "Student", "Teacher", "Driver",
+        "Rider", "Gamer", "Streamer", "Vlogger", "Soldier", "Mayor", "President", "Typhoon", "Viral",
     }
     # Match multi-word or single capitalized names (like "Kerwin Noja", "Rovelyn", "Bobet")
     raw_matches = re.findall(r"\b([A-Z][a-z]{2,}(?:\s+[A-Z][a-z]{2,})?)\b", text)
@@ -598,6 +615,81 @@ def _expand_custom_story_beats(
     return cards
 
 
+def _apply_research_to_cast(
+    cast: list[CharacterConfig],
+    research_dossier: Optional[dict[str, Any]],
+) -> None:
+    """Apply online-researched & Brain-learned visual accuracy to the protagonist's 3D appearance."""
+    if not research_dossier or not cast:
+        return
+    lead_look = (research_dossier.get("visual") or {}).get("lead_appearance") or {}
+    if not lead_look:
+        return
+    lead = next((c for c in cast if c.id == "lead"), cast[0])
+    if lead_look.get("gender") in ("male", "female"):
+        lead.gender = lead_look["gender"]
+        lead.scale = 0.97 if lead.gender == "female" else 1.02
+    if lead_look.get("outfit") in VALID_OUTFITS:
+        lead.outfit = lead_look["outfit"]
+    if str(lead_look.get("shirt_color", "")).startswith("#"):
+        lead.shirt_color = lead_look["shirt_color"]
+    if str(lead_look.get("pants_color", "")).startswith("#"):
+        lead.pants_color = lead_look["pants_color"]
+    if str(lead_look.get("accent_color", "")).startswith("#"):
+        lead.accent_color = lead_look["accent_color"]
+    if lead_look.get("hair_style") in VALID_HAIRSTYLES:
+        lead.hair_style = lead_look["hair_style"]
+    if lead_look.get("accessory") in VALID_ACCESSORIES:
+        lead.accessory = lead_look["accessory"]
+    if isinstance(lead_look.get("glasses"), bool):
+        lead.glasses = lead_look["glasses"]
+    if lead_look.get("facial_hair") in ("none", "mustache", "beard"):
+        lead.facial_hair = lead_look["facial_hair"]
+
+
+def _apply_research_to_town(
+    town: TownConfig,
+    research_dossier: Optional[dict[str, Any]],
+    house_style_override: Optional[str] = None,
+) -> None:
+    """Apply online-researched & Brain-learned 3D geography, architecture style, and color palette."""
+    if not research_dossier:
+        return
+    w = (research_dossier.get("visual") or {}).get("world") or {}
+    if w.get("biome") in VALID_BIOMES:
+        town.biome = w["biome"]
+    if (not house_style_override or house_style_override == "auto") and w.get("house_style") in VALID_HOUSE_STYLES:
+        town.house_style = w["house_style"]
+        if town.house_style == "tiered_wealth":
+            town.house_height_mode = "tiered_extreme"
+    pal = w.get("palette")
+    if isinstance(pal, list) and len(pal) >= 4 and all(isinstance(c, str) and c.startswith("#") for c in pal):
+        town.palette = pal[:8]
+
+
+def _compact_research_brief(dossier: Optional[dict[str, Any]]) -> Optional[dict[str, Any]]:
+    if not dossier:
+        return None
+    vis = dossier.get("visual") or {}
+    return {
+        "query": dossier.get("query", ""),
+        "facts": (dossier.get("facts") or [])[:5],
+        "sources": (dossier.get("sources") or [])[:5],
+        "trend_angle": dossier.get("trend_angle", ""),
+        "from_memory": bool(dossier.get("from_memory", False)),
+        "learned_hits": (dossier.get("learned_hits") or [])[:6],
+        "visual_reasons": (vis.get("reasons") or [])[:5],
+        "lead_appearance": vis.get("lead_appearance") or {},
+        "world": {
+            "biome": (vis.get("world") or {}).get("biome"),
+            "house_style": (vis.get("world") or {}).get("house_style"),
+            "preferred_locations": (vis.get("world") or {}).get("preferred_locations", [])[:4],
+            "matched_trend": (vis.get("world") or {}).get("matched_trend", ""),
+            "billboard_label": (vis.get("world") or {}).get("billboard_label", ""),
+        },
+    }
+
+
 def _build_custom_story_storyboard(
     raw_rule: str,
     story_slug: str,
@@ -606,15 +698,19 @@ def _build_custom_story_storyboard(
     target_duration: float,
     bgm_override: Optional[str],
     house_style_override: Optional[str],
+    research_dossier: Optional[dict[str, Any]] = None,
 ) -> StoryConfig:
     """Build a 100% pure, non-merged Roblox-Cinema storyboard directly from a user's full custom story."""
     lang = _detect_text_language(raw_rule, requested_lang)
     seed = _seed_from_text(raw_rule)
     rng = random.Random(seed)
     cast, names = _extract_custom_story_cast(raw_rule, rng)
+    _apply_research_to_cast(cast, research_dossier)
     lead_name = names["lead"]
     lead_first = lead_name.split()[0]
     friend_name = names["friend"]
+    vis_world = ((research_dossier or {}).get("visual") or {}).get("world") or {}
+    pref_locs = [l for l in (vis_world.get("preferred_locations") or []) if l in VALID_LOCATIONS]
 
     r_l = raw_rule.lower()
     is_comedy = _has_word(
@@ -642,7 +738,10 @@ def _build_custom_story_storyboard(
         full_screen_phrase = "\n".join(cp_parts[:3])
     else:
         full_screen_phrase = f"{catchphrase.upper()[:28]}\nLIVE!"
-    hashtag_label = f"#{re.sub(r'[^A-Za-z0-9]', '', lead_name).upper()[:12]}"
+    hashtag_label = (
+        str(vis_world.get("billboard_label") or "").strip()
+        or f"#{re.sub(r'[^A-Za-z0-9]', '', lead_name).upper()[:12]}"
+    )
 
     base_beats = _split_custom_story_beats(raw_rule)
     if 0 < target_duration <= 45:
@@ -679,6 +778,7 @@ def _build_custom_story_storyboard(
         has_trees=True,
         palette=palette,
     )
+    _apply_research_to_town(town, research_dossier, house_style_override)
 
     scenes: list[SceneConfig] = []
     for idx, card in enumerate(cards):
@@ -689,9 +789,9 @@ def _build_custom_story_storyboard(
         is_last = idx == n_cards - 1
         is_climax = idx == n_cards - 2 or role == "climax_punchline"
 
-        # Choose authentic 3D Location matching THIS scene's actual text & beat role!
+        # Choose authentic 3D Location matching THIS scene's actual text, beat role & researched world!
         if is_first:
-            loc = "main_street"
+            loc = pref_locs[0] if (pref_locs and pref_locs[0] in ("harbor_pier", "forest_shrine", "main_street", "town_plaza")) else "main_street"
         elif role == "street_fame":
             loc = "main_street"
         elif role == "livestream_reaction":
@@ -700,6 +800,18 @@ def _build_custom_story_storyboard(
             loc = "school_classroom"
         elif role == "carinderia_beat" or _has_word(tl, ["carinderia", "lunch", "food", "eat", "restaurant", "market", "store", "shop", "karinderya", "tindahan"]):
             loc = "night_market"
+        elif _has_word(tl, ["beach", "ocean", "sea", "island", "harbor", "pier", "surf", "surfer", "boat", "bangka", "fisherman", "dagat", "isla"]):
+            loc = "underwater_dome" if _has_word(tl, ["underwater", "pearl", "coral", "diver", "deep", "ilalim"]) else "harbor_pier"
+        elif _has_word(tl, ["forest", "mountain", "jungle", "shrine", "volcano", "baguio", "sagada", "hiking", "gubat", "bundok"]):
+            loc = "forest_shrine"
+        elif _has_word(tl, ["rooftop", "skyscraper", "tower", "burning", "fire", "building", "balcony", "bubong"]):
+            loc = "rooftop" if not is_first else "main_street"
+        elif _has_word(tl, ["hospital", "clinic", "lab", "laboratory", "scientist", "police", "station", "control", "radar"]):
+            loc = "control_room"
+        elif _has_word(tl, ["mansion", "palace", "billionaire", "luxury", "rich", "hotel", "ballroom"]):
+            loc = "luxury_mansion"
+        elif _has_word(tl, ["alley", "dark", "chase", "midnight", "eskinita", "crime"]):
+            loc = "dark_alley"
         elif role in ("viral_spread", "climax_punchline") or _has_word(tl, ["livestream", "stream", "live", "internet", "viral", "video", "camera", "share", "views", "followers", "following", "social", "media", "feed"]):
             loc = "monitor_command" if (role in ("viral_spread", "climax_punchline") or is_climax or is_last) else "house_interior"
         elif _has_word(tl, ["bunker", "vault", "tunnel", "door"]):
@@ -708,6 +820,8 @@ def _build_custom_story_storyboard(
             loc = "town_plaza" if idx % 2 == 0 else "main_street"
         elif _has_word(tl, ["home", "house", "room", "sister", "family", "bahay"]):
             loc = "house_interior"
+        elif pref_locs:
+            loc = pref_locs[idx % len(pref_locs)]
         else:
             loc = ["main_street", "town_plaza", "house_interior", "night_market"][idx % 4]
 
@@ -950,6 +1064,7 @@ def _build_custom_story_storyboard(
         town=town,
         cast=cast,
         scenes=scenes,
+        research_brief=_compact_research_brief(research_dossier),
     )
 
 
@@ -1463,28 +1578,44 @@ def _try_gemini_screenwriter(
     target_duration: float,
     api_key: str,
     language: str = "tl",
+    research_dossier: Optional[dict[str, Any]] = None,
 ) -> Optional[StoryConfig]:
-    """Use Gemini 2.5 Flash to author a unique 20-scene viral Roblox-Cinema StoryConfig."""
+    """Use Gemini 2.5 Flash grounded with live web research + learned Brain memory to author a StoryConfig."""
     n_scenes = 4 if (0 < target_duration <= 45) else (8 if target_duration <= 105 else 20)
     lang_note = (
         f'Write crisp, gripping viral first-person English narration ("In this town, {clean_rule}... except me. My name is...").'
         if language == "en"
         else f'Sumulat ng nakaka-hook at natural na Tagalog first-person/cinema narration ("Sa bayang ito, {clean_rule}...").'
     )
+    research_block = ""
+    if research_dossier:
+        facts_txt = "\n".join(f"- {f}" for f in (research_dossier.get("facts") or [])[:5])
+        vis = research_dossier.get("visual") or {}
+        lead_hint = json.dumps(vis.get("lead_appearance") or {}, ensure_ascii=False)
+        world_hint = json.dumps(vis.get("world") or {}, ensure_ascii=False)
+        trend_txt = research_dossier.get("trend_angle") or ""
+        research_block = f"""
+LIVE ONLINE RESEARCH & LEARNED MEMORY (USE THIS FOR REAL-WORLD ACCURACY!):
+{facts_txt or '- No external snippets found; rely on accurate real-world knowledge.'}
+Trend Context: {trend_txt}
+Accurate Character Appearance Hints: {lead_hint}
+Accurate 3D World & Background Hints: {world_hint}
+Make sure the protagonist's outfit, colors, headwear, accessories, town.biome, town.palette, and scene locations match these real-world details accurately!
+"""
     prompt = f"""You are an elite viral Roblox-Blender 3D animated short-film director (like viral 'In This Town...' / 'Sa Bayang Ito...' TikTok mini-movies).
 Author a complete validated JSON StoryConfig for this premise: "{clean_rule}"
-
+{research_block}
 STRICT CINEMA DIRECTIVES:
 1. Exactly {n_scenes} scenes (target {int(target_duration)}s total, ~20-26 spoken words per scene). {lang_note}
-2. UNIQUE CAST: Invent a fresh protagonist (male or female) with iconic Roblox-cinema silhouette (outfit in ["casual","jacket","uniform","hoodie","dress","apron","vest","suit","labcoat","tattered"], accessory in ["backpack_scarf","backpack","scarf","badge","none"], hair_style in ["short","spiky","long","cap","bun","ponytail","curly","straw_hat","twin_buns","bob","side_part","beret","bandana"]).
+2. UNIQUE CAST: Invent a fresh protagonist (male or female) with iconic Roblox-cinema silhouette accurately reflecting the topic (outfit in ["casual","jacket","uniform","hoodie","dress","apron","vest","suit","labcoat","tattered"], accessory in ["backpack_scarf","backpack","scarf","badge","none"], hair_style in ["short","spiky","long","cap","bun","ponytail","curly","straw_hat","twin_buns","bob","side_part","beret","bandana"]).
 3. USE HIGH-IMPACT CINEMA SETS from all 18 locations: ["main_street", "cutaway_underground", "underwater_dome", "luxury_mansion", "vault_corridor", "monitor_command", "abandoned_station", "town_plaza", "house_interior", "dark_alley", "rooftop", "control_room", "underground_vault", "park_bridge", "school_classroom", "night_market", "harbor_pier", "forest_shrine"].
 4. USE SIGNATURE VIRAL CAMERA SHOTS across acts:
-   - Opening: "drone_dive", then "back_to_front_hero" (with crowd_mode="civilians_run"), then "elevator_descend" (in cutaway_underground) or "front_chase_pullback".
-   - World showcase: "orbit" (in underwater_dome, target_character=null, distance=22, height=7.2) or "wide_establishing" (in luxury_mansion, target_character=null, distance=13.8, height=5.2).
-   - Mystery & Vault reveal: "corridor_push" (in vault_corridor with door_open=true and custom vault_label), action="touch_door", sfx=["vault_open"].
-   - Command Center Twist: "screen_tilt_reveal" (in monitor_command with dynamic screen_text like "SEARCH NAME:\\nNAME" then screen_alert=true + mood="red_alert" + screen_text="ANOMALY ZERO\\nHAS RETURNED" + sfx=["red_klaxon","countdown_beep"]), plus "crowd_part_track" with crowd_mode in ["zombies_chase","zombies_stare","zombies_bow","townsfolk_stare","townsfolk_bow","shadows_chase","shadows_stare","shadows_bow"].
+   - Opening: "drone_dive", then "back_to_front_hero", then "elevator_descend" or "front_chase_pullback".
+   - World showcase: "orbit" (in underwater_dome) or "wide_establishing" (in luxury_mansion) or "dutch_overhead".
+   - Mystery & Reveal: "corridor_push" (in vault_corridor) or "two_shot_interaction" (with props like "livestream_rig", "carinderia_stall", "office_counter", "viral_billboard").
+   - Command Center / Viral Climax: "screen_tilt_reveal" (in monitor_command with dynamic screen_text), plus "crowd_part_track" with crowd_mode in ["townsfolk_cheer","civilians_run","zombies_chase","zombies_stare","zombies_bow","townsfolk_stare","townsfolk_bow","shadows_chase","shadows_stare","shadows_bow"].
 5. Moods: ["day", "sunset", "night", "eerie", "storm", "red_alert", "warm_indoor"].
-6. Actions: ["idle","walk","walk_and_stop","talking_walk","run","sprint_camera","talk","warn","startle_jump","step_back","peek","peek_counter","crouch_hide","lie_down","sit","kneel","bow_kneel","touch_door","type_console","stare_freeze","knock_door","inspect","look_up","point_up","cover_mouth","wave","shiver","freeze","head_turn"].
+6. Actions: ["idle","walk","walk_and_stop","talking_walk","run","sprint_camera","talk","warn","startle_jump","step_back","peek","peek_counter","crouch_hide","lie_down","sit","kneel","bow_kneel","touch_door","type_console","stare_freeze","film_phone","facepalm","point_cheer","eat_lunch","mic_drop","knock_door","inspect","celebrate","look_up","point_up","cover_mouth","wave","shiver","freeze","head_turn"].
 7. SFX: ["whoosh","vine_boom","heartbeat","siren_beep","gasp_sting","thunder","chime","riser","clock_toll","footsteps","vault_open","typing_clicks","red_klaxon","countdown_beep"].
 8. town.biome: ["mountain_valley", "coastal_bay", "metro_city", "heritage_pueblo", "forest_barrio"].
 
@@ -1508,7 +1639,9 @@ Return ONLY valid JSON matching StoryConfig (slug="{story_slug}", language="{lan
             body = json.loads(resp.read().decode("utf-8"))
         raw_text = body["candidates"][0]["content"]["parts"][0]["text"]
         parsed = json.loads(raw_text)
-        return StoryConfig.model_validate(parsed)
+        ai_story = StoryConfig.model_validate(parsed)
+        ai_story.research_brief = _compact_research_brief(research_dossier)
+        return ai_story
     except Exception as exc:
         print(f"  [StoryGen] Gemini API fallback to local Anthology Screenwriter ({exc})", flush=True)
         return None
@@ -1523,13 +1656,31 @@ def generate_story_from_rule(
     bgm_override: Optional[str] = None,
     house_style_override: Optional[str] = None,
     gemini_api_key: Optional[str] = None,
+    enable_web_research: bool = True,
 ) -> StoryConfig:
-    """Turn ANY Tagalog/English premise OR full custom story plot into a pure Roblox-Cinema storyboard (ZERO story merging!)."""
+    """Turn ANY Tagalog/English premise OR full custom story plot into a web-grounded, self-learning Roblox-Cinema storyboard."""
     raw_trimmed = rule.strip()
     clean_rule = raw_trimmed.rstrip(".!")
     clean_rule = re.sub(r"^(?:sa bayang ito|in this town)[,:\s]+", "", clean_rule, flags=re.IGNORECASE).strip()
     is_custom_plot = _is_full_custom_story(raw_trimmed)
     lang = _detect_text_language(clean_rule, language) if is_custom_plot else ("en" if language == "en" else "tl")
+
+    # 1. Live Online Research + Recall Persistent SQLite Brain Memory!
+    research_dossier: Optional[dict[str, Any]] = None
+    if enable_web_research:
+        try:
+            research_dossier = research_topic_online(clean_rule, language=lang)
+            vis = research_dossier.get("visual") or {}
+            print(
+                f"  [Brain] Researched '{research_dossier.get('query')}' -> "
+                f"sources={len(research_dossier.get('sources') or [])}, "
+                f"learned_hits={vis.get('learned_hits_count', 0)}, "
+                f"biome={(vis.get('world') or {}).get('biome')}, "
+                f"outfit={(vis.get('lead_appearance') or {}).get('outfit')}",
+                flush=True,
+            )
+        except Exception as exc:
+            print(f"  [Brain] Online research skipped ({exc})", flush=True)
 
     story_slug = slug or f"story_{slugify_tagalog(clean_rule)}"
     active_key = (gemini_api_key or os.environ.get("GEMINI_API_KEY") or "").strip()
@@ -1541,14 +1692,19 @@ def generate_story_from_rule(
             target_duration=target_duration,
             api_key=active_key,
             language=lang,
+            research_dossier=research_dossier,
         )
         if ai_story is not None:
+            try:
+                learn_from_story(ai_story.model_dump(mode="json"))
+            except Exception:
+                pass
             return ai_story
 
     # CRITICAL FIX: If the user pasted a multi-sentence custom story (e.g., comedy, drama, real-life plot),
     # adapt THEIR exact story, characters, places & tone — NEVER merge it into a canned horror/bunker template!
     if is_custom_plot:
-        return _build_custom_story_storyboard(
+        custom_story = _build_custom_story_storyboard(
             raw_rule=clean_rule,
             story_slug=story_slug,
             voice=voice,
@@ -1556,7 +1712,13 @@ def generate_story_from_rule(
             target_duration=target_duration,
             bgm_override=bgm_override,
             house_style_override=house_style_override,
+            research_dossier=research_dossier,
         )
+        try:
+            learn_from_story(custom_story.model_dump(mode="json"))
+        except Exception:
+            pass
+        return custom_story
 
     seed = _seed_from_text(clean_rule)
     rng = random.Random(seed)
@@ -1685,6 +1847,7 @@ def generate_story_from_rule(
             scale=0.79,
         ),
     ]
+    _apply_research_to_cast(cast, research_dossier)
 
     town = TownConfig(
         seed=seed,
@@ -1697,6 +1860,7 @@ def generate_story_from_rule(
         has_trees=True,
         palette=palette,
     )
+    _apply_research_to_town(town, research_dossier, house_style_override)
 
     # Ensure every short-rule story uses Roblox-Cinema camera choreography AND visuals that match its OWN plot!
     is_bunker_visual = arc["kind"] == "bunker_apocalypse" or lang == "en"
@@ -2127,7 +2291,7 @@ def generate_story_from_rule(
         prev_loc = sc.location
 
     title_prefix = "In This Town" if lang == "en" else "Sa Bayang Ito"
-    return StoryConfig(
+    built_story = StoryConfig(
         slug=story_slug,
         title=f"{title_prefix} ({town_name}): {clean_rule[:44]}",
         rule=clean_rule,
@@ -2139,7 +2303,13 @@ def generate_story_from_rule(
         town=town,
         cast=cast,
         scenes=scenes,
+        research_brief=_compact_research_brief(research_dossier),
     )
+    try:
+        learn_from_story(built_story.model_dump(mode="json"))
+    except Exception:
+        pass
+    return built_story
 
 
 def main() -> None:
