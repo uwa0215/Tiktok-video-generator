@@ -1,0 +1,1046 @@
+{
+  "slug": "story_kerwin_nojas_attempt_to_gain",
+  "title": "Kerwin Noja: Kerwin Noja’s attempt to gain a modest",
+  "rule": "Kerwin Noja’s attempt to gain a modest social media following spirals out of control when his sister, Rovelyn, relentlessly introduces him on every livestream using the exact same rhythmic phrase: \"Kerwin Noja, kapatid ni Rovelyn, uncle ni Bobet.\"\n\nThe catchphrase quickly escapes the internet and takes over his real-world daily life. Wherever Kerwin goes—from ordering lunch at a local carinderia to waiting in line at a government office—strangers recognize him and recite his full family credentials out loud like a royal title. Realizing he cannot escape his accidental meme fame, Kerwin finally embraces his destiny during Rovelyn's next livestream by beating her to the punchline and telling viewers to just share the video",
+  "language": "en",
+  "voice": "en-brian-storyteller",
+  "voice_rate": "+4%",
+  "custom_voice_audio": null,
+  "bgm_mood": "quirky",
+  "target_duration": 120.0,
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "town": {
+    "seed": 27483,
+    "biome": "metro_city",
+    "house_style": "colorful_suburb",
+    "house_height_mode": "varied",
+    "road_layout": "main_street",
+    "streetlight_color": "#ffd98a",
+    "has_cars": true,
+    "has_trees": true,
+    "palette": [
+      "#ec4899",
+      "#06b6d4",
+      "#84cc16",
+      "#f59e0b",
+      "#6366f1",
+      "#14b8a6"
+    ]
+  },
+  "cast": [
+    {
+      "id": "lead",
+      "name": "Kerwin Noja",
+      "gender": "male",
+      "shirt_color": "#4f46e5",
+      "pants_color": "#374151",
+      "accent_color": "#f8fafc",
+      "skin_color": "#c68642",
+      "hair_color": "#18181b",
+      "hair_style": "spiky",
+      "outfit": "jacket",
+      "accessory": "backpack_scarf",
+      "facial_hair": "none",
+      "glasses": false,
+      "is_zombie": false,
+      "scale": 1.02
+    },
+    {
+      "id": "friend",
+      "name": "Rovelyn",
+      "gender": "female",
+      "shirt_color": "#2563eb",
+      "pants_color": "#1d3557",
+      "accent_color": "#c084fc",
+      "skin_color": "#f1c27d",
+      "hair_color": "#3d2314",
+      "hair_style": "long",
+      "outfit": "hoodie",
+      "accessory": "scarf",
+      "facial_hair": "none",
+      "glasses": false,
+      "is_zombie": false,
+      "scale": 0.96
+    },
+    {
+      "id": "elder",
+      "name": "Mang Ben",
+      "gender": "male",
+      "shirt_color": "#0d9488",
+      "pants_color": "#3f3f46",
+      "accent_color": "#10b981",
+      "skin_color": "#d4a373",
+      "hair_color": "#9ca3af",
+      "hair_style": "short",
+      "outfit": "apron",
+      "accessory": "none",
+      "facial_hair": "none",
+      "glasses": true,
+      "is_zombie": false,
+      "scale": 1.0
+    },
+    {
+      "id": "kid",
+      "name": "Bobet",
+      "gender": "male",
+      "shirt_color": "#dc2626",
+      "pants_color": "#27272a",
+      "accent_color": "#1e293b",
+      "skin_color": "#e8b88a",
+      "hair_color": "#573219",
+      "hair_style": "cap",
+      "outfit": "casual",
+      "accessory": "backpack",
+      "facial_hair": "none",
+      "glasses": false,
+      "is_zombie": false,
+      "scale": 0.79
+    }
+  ],
+  "scenes": [
+    {
+      "id": "s01_hook",
+      "beat": "hook",
+      "location": "main_street",
+      "duration": 8.2,
+      "mood": "day",
+      "streetlight_color": null,
+      "fog_density": 0.05,
+      "sky_anomaly": "none",
+      "narration": "Meet Kerwin Noja. All Kerwin wanted was a normal life—until one hilarious catchphrase took over the entire town!",
+      "caption_override": null,
+      "camera": {
+        "shot": "drone_dive",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.2,
+          -12.0
+        ],
+        "target_character": null,
+        "secondary_character": null,
+        "distance": 18.0,
+        "height": 16.0,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "lead",
+          "position": [
+            0.0,
+            0.0,
+            1.4
+          ],
+          "rotation_y": 180.0,
+          "expression": "happy",
+          "start_expression": "neutral",
+          "reaction_at": 0.35,
+          "action": "walk",
+          "move_to": [
+            0.0,
+            0.0,
+            -3.5
+          ],
+          "look_at": "camera",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "whoosh",
+        "chime"
+      ],
+      "transition": "cut",
+      "screen_text": null,
+      "screen_alert": false,
+      "door_open": false,
+      "vault_label": null,
+      "voice_audio_path": null,
+      "crowd_mode": "none"
+    },
+    {
+      "id": "s02_hook",
+      "beat": "hook",
+      "location": "house_interior",
+      "duration": 14.0,
+      "mood": "warm_indoor",
+      "streetlight_color": null,
+      "fog_density": 0.05,
+      "sky_anomaly": "none",
+      "narration": "Kerwin Noja’s attempt to gain a modest social media following spirals out of control when his sister, Rovelyn, relentlessly introduces him on every livestream using the exact same rhythmic phrase: \"Kerwin Noja, kapatid ni Rovelyn, uncle ni Bobet.\"",
+      "caption_override": null,
+      "camera": {
+        "shot": "back_to_front_hero",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "lead",
+        "secondary_character": null,
+        "distance": 6.5,
+        "height": 2.6,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "lead",
+          "position": [
+            -1.35,
+            0.0,
+            0.8
+          ],
+          "rotation_y": 55.0,
+          "expression": "shocked",
+          "start_expression": "neutral",
+          "reaction_at": 0.35,
+          "action": "walk_and_stop",
+          "move_to": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "look_at": "friend",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        },
+        {
+          "id": "friend",
+          "position": [
+            1.45,
+            0.0,
+            0.8
+          ],
+          "rotation_y": -55.0,
+          "expression": "laugh",
+          "start_expression": null,
+          "reaction_at": 0.28,
+          "action": "talk",
+          "move_to": null,
+          "look_at": "lead",
+          "emote": "none",
+          "speaking": true,
+          "speech_window": null
+        },
+        {
+          "id": "kid",
+          "position": [
+            2.4,
+            0.0,
+            -0.4
+          ],
+          "rotation_y": -25.0,
+          "expression": "happy",
+          "start_expression": null,
+          "reaction_at": 0.28,
+          "action": "wave",
+          "move_to": null,
+          "look_at": "lead",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "whoosh",
+        "chime"
+      ],
+      "transition": "cross_dissolve",
+      "screen_text": null,
+      "screen_alert": false,
+      "door_open": false,
+      "vault_label": null,
+      "voice_audio_path": null,
+      "crowd_mode": "none"
+    },
+    {
+      "id": "s03_lore",
+      "beat": "lore",
+      "location": "house_interior",
+      "duration": 10.1,
+      "mood": "warm_indoor",
+      "streetlight_color": null,
+      "fog_density": 0.05,
+      "sky_anomaly": "none",
+      "narration": "Every time the livestream camera went on, Rovelyn grinned and delivered the exact same line: \"Kerwin Noja, kapatid ni Rovelyn, uncle ni Bobet.\"",
+      "caption_override": null,
+      "camera": {
+        "shot": "two_shot_interaction",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "lead",
+        "secondary_character": "friend",
+        "distance": 8.0,
+        "height": 3.3,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "lead",
+          "position": [
+            -1.35,
+            0.0,
+            0.8
+          ],
+          "rotation_y": 55.0,
+          "expression": "curious",
+          "start_expression": "curious",
+          "reaction_at": 0.35,
+          "action": "talk",
+          "move_to": null,
+          "look_at": "friend",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        },
+        {
+          "id": "friend",
+          "position": [
+            1.45,
+            0.0,
+            0.8
+          ],
+          "rotation_y": -55.0,
+          "expression": "laugh",
+          "start_expression": null,
+          "reaction_at": 0.28,
+          "action": "talk",
+          "move_to": null,
+          "look_at": "lead",
+          "emote": "none",
+          "speaking": true,
+          "speech_window": null
+        },
+        {
+          "id": "kid",
+          "position": [
+            2.4,
+            0.0,
+            -0.4
+          ],
+          "rotation_y": -25.0,
+          "expression": "happy",
+          "start_expression": null,
+          "reaction_at": 0.28,
+          "action": "wave",
+          "move_to": null,
+          "look_at": "lead",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "whoosh",
+        "chime"
+      ],
+      "transition": "cross_dissolve",
+      "screen_text": null,
+      "screen_alert": false,
+      "door_open": false,
+      "vault_label": null,
+      "voice_audio_path": null,
+      "crowd_mode": "none"
+    },
+    {
+      "id": "s04_lore",
+      "beat": "lore",
+      "location": "house_interior",
+      "duration": 6.2,
+      "mood": "warm_indoor",
+      "streetlight_color": null,
+      "fog_density": 0.05,
+      "sky_anomaly": "none",
+      "narration": "The catchphrase quickly escapes the internet and takes over his real-world daily life.",
+      "caption_override": null,
+      "camera": {
+        "shot": "two_shot_interaction",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "lead",
+        "secondary_character": "friend",
+        "distance": 8.0,
+        "height": 3.3,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "lead",
+          "position": [
+            0.0,
+            0.0,
+            0.8
+          ],
+          "rotation_y": 0.0,
+          "expression": "suspicious",
+          "start_expression": "curious",
+          "reaction_at": 0.35,
+          "action": "idle",
+          "move_to": null,
+          "look_at": "camera",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "whoosh",
+        "chime"
+      ],
+      "transition": "cross_dissolve",
+      "screen_text": null,
+      "screen_alert": false,
+      "door_open": false,
+      "vault_label": null,
+      "voice_audio_path": null,
+      "crowd_mode": "none"
+    },
+    {
+      "id": "s05_escalation",
+      "beat": "escalation",
+      "location": "monitor_command",
+      "duration": 7.8,
+      "mood": "day",
+      "streetlight_color": null,
+      "fog_density": 0.05,
+      "sky_anomaly": "none",
+      "narration": "Overnight, clips of Kerwin and Rovelyn flooded every feed across town—and suddenly everybody memorized every single word!",
+      "caption_override": null,
+      "camera": {
+        "shot": "screen_tilt_reveal",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "lead",
+        "secondary_character": null,
+        "distance": 7.8,
+        "height": 2.9,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "lead",
+          "position": [
+            -1.35,
+            0.0,
+            0.2
+          ],
+          "rotation_y": 0.0,
+          "expression": "suspicious",
+          "start_expression": "curious",
+          "reaction_at": 0.35,
+          "action": "idle",
+          "move_to": null,
+          "look_at": "camera",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        },
+        {
+          "id": "friend",
+          "position": [
+            1.45,
+            0.0,
+            0.2
+          ],
+          "rotation_y": -15.0,
+          "expression": "laugh",
+          "start_expression": null,
+          "reaction_at": 0.28,
+          "action": "wave",
+          "move_to": null,
+          "look_at": "camera",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "whoosh",
+        "chime"
+      ],
+      "transition": "cross_dissolve",
+      "screen_text": "LIVE STREAM:\nKERWIN NOJA",
+      "screen_alert": false,
+      "door_open": false,
+      "vault_label": null,
+      "voice_audio_path": null,
+      "crowd_mode": "none"
+    },
+    {
+      "id": "s06_normal_life",
+      "beat": "normal_life",
+      "location": "night_market",
+      "duration": 8.2,
+      "mood": "day",
+      "streetlight_color": null,
+      "fog_density": 0.05,
+      "sky_anomaly": "none",
+      "narration": "Wherever Kerwin goes, from ordering lunch at a local carinderia to waiting in line at a government office.",
+      "caption_override": null,
+      "camera": {
+        "shot": "closeup_reaction",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "lead",
+        "secondary_character": null,
+        "distance": 6.2,
+        "height": 2.6,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "lead",
+          "position": [
+            0.0,
+            0.0,
+            0.8
+          ],
+          "rotation_y": 0.0,
+          "expression": "suspicious",
+          "start_expression": "curious",
+          "reaction_at": 0.35,
+          "action": "idle",
+          "move_to": null,
+          "look_at": "camera",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        },
+        {
+          "id": "elder",
+          "position": [
+            1.6,
+            0.0,
+            0.5
+          ],
+          "rotation_y": -55.0,
+          "expression": "happy",
+          "start_expression": null,
+          "reaction_at": 0.28,
+          "action": "wave",
+          "move_to": null,
+          "look_at": "lead",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "whoosh",
+        "chime"
+      ],
+      "transition": "cross_dissolve",
+      "screen_text": null,
+      "screen_alert": false,
+      "door_open": false,
+      "vault_label": null,
+      "voice_audio_path": null,
+      "crowd_mode": "townsfolk_cheer"
+    },
+    {
+      "id": "s07_normal_life",
+      "beat": "normal_life",
+      "location": "night_market",
+      "duration": 10.9,
+      "mood": "day",
+      "streetlight_color": null,
+      "fog_density": 0.05,
+      "sky_anomaly": "none",
+      "narration": "Even while just trying to order lunch in peace, everyone at the carinderia turned around and chanted \"Kerwin Noja, kapatid ni Rovelyn, uncle ni Bobet.\"",
+      "caption_override": null,
+      "camera": {
+        "shot": "dutch_overhead",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "lead",
+        "secondary_character": null,
+        "distance": 10.5,
+        "height": 5.0,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "lead",
+          "position": [
+            -1.35,
+            0.0,
+            0.8
+          ],
+          "rotation_y": 55.0,
+          "expression": "suspicious",
+          "start_expression": "curious",
+          "reaction_at": 0.35,
+          "action": "talk",
+          "move_to": null,
+          "look_at": "friend",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        },
+        {
+          "id": "friend",
+          "position": [
+            1.45,
+            0.0,
+            0.8
+          ],
+          "rotation_y": -55.0,
+          "expression": "laugh",
+          "start_expression": null,
+          "reaction_at": 0.28,
+          "action": "talk",
+          "move_to": null,
+          "look_at": "lead",
+          "emote": "none",
+          "speaking": true,
+          "speech_window": null
+        },
+        {
+          "id": "kid",
+          "position": [
+            2.4,
+            0.0,
+            -0.4
+          ],
+          "rotation_y": -25.0,
+          "expression": "happy",
+          "start_expression": null,
+          "reaction_at": 0.28,
+          "action": "wave",
+          "move_to": null,
+          "look_at": "lead",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "whoosh",
+        "chime"
+      ],
+      "transition": "cross_dissolve",
+      "screen_text": null,
+      "screen_alert": false,
+      "door_open": false,
+      "vault_label": null,
+      "voice_audio_path": null,
+      "crowd_mode": "townsfolk_cheer"
+    },
+    {
+      "id": "s08_lore",
+      "beat": "lore",
+      "location": "school_classroom",
+      "duration": 11.3,
+      "mood": "warm_indoor",
+      "streetlight_color": null,
+      "fog_density": 0.05,
+      "sky_anomaly": "none",
+      "narration": "Waiting in line at the government office was no different—strangers pointed, smiled, and announced \"Kerwin Noja, kapatid ni Rovelyn, uncle ni Bobet.\" like a royal decree!",
+      "caption_override": null,
+      "camera": {
+        "shot": "two_shot_interaction",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "lead",
+        "secondary_character": "elder",
+        "distance": 8.0,
+        "height": 3.3,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "lead",
+          "position": [
+            -1.35,
+            0.0,
+            0.8
+          ],
+          "rotation_y": 55.0,
+          "expression": "suspicious",
+          "start_expression": "curious",
+          "reaction_at": 0.35,
+          "action": "talk",
+          "move_to": null,
+          "look_at": "friend",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        },
+        {
+          "id": "friend",
+          "position": [
+            1.45,
+            0.0,
+            0.8
+          ],
+          "rotation_y": -55.0,
+          "expression": "laugh",
+          "start_expression": null,
+          "reaction_at": 0.28,
+          "action": "talk",
+          "move_to": null,
+          "look_at": "lead",
+          "emote": "none",
+          "speaking": true,
+          "speech_window": null
+        },
+        {
+          "id": "kid",
+          "position": [
+            2.4,
+            0.0,
+            -0.4
+          ],
+          "rotation_y": -25.0,
+          "expression": "happy",
+          "start_expression": null,
+          "reaction_at": 0.28,
+          "action": "wave",
+          "move_to": null,
+          "look_at": "lead",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "whoosh",
+        "chime"
+      ],
+      "transition": "cross_dissolve",
+      "screen_text": null,
+      "screen_alert": false,
+      "door_open": false,
+      "vault_label": null,
+      "voice_audio_path": null,
+      "crowd_mode": "none"
+    },
+    {
+      "id": "s09_escalation",
+      "beat": "escalation",
+      "location": "town_plaza",
+      "duration": 7.0,
+      "mood": "day",
+      "streetlight_color": null,
+      "fog_density": 0.05,
+      "sky_anomaly": "none",
+      "narration": "Strangers recognize him and recite his full family credentials out loud like a royal title.",
+      "caption_override": null,
+      "camera": {
+        "shot": "crowd_part_track",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "lead",
+        "secondary_character": null,
+        "distance": 7.6,
+        "height": 2.8,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "lead",
+          "position": [
+            0.0,
+            0.0,
+            0.8
+          ],
+          "rotation_y": 0.0,
+          "expression": "shocked",
+          "start_expression": "curious",
+          "reaction_at": 0.35,
+          "action": "walk",
+          "move_to": [
+            0.0,
+            0.0,
+            3.2
+          ],
+          "look_at": "camera",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "whoosh",
+        "chime"
+      ],
+      "transition": "cross_dissolve",
+      "screen_text": null,
+      "screen_alert": false,
+      "door_open": false,
+      "vault_label": null,
+      "voice_audio_path": null,
+      "crowd_mode": "townsfolk_cheer"
+    },
+    {
+      "id": "s10_escalation",
+      "beat": "escalation",
+      "location": "main_street",
+      "duration": 10.5,
+      "mood": "sunset",
+      "streetlight_color": null,
+      "fog_density": 0.05,
+      "sky_anomaly": "none",
+      "narration": "Every corner Kerwin turned on the street, phones popped up and people waved with huge grins—there was simply no running away from viral fame.",
+      "caption_override": null,
+      "camera": {
+        "shot": "front_chase_pullback",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "lead",
+        "secondary_character": null,
+        "distance": 7.6,
+        "height": 2.8,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "lead",
+          "position": [
+            0.0,
+            0.0,
+            0.8
+          ],
+          "rotation_y": 0.0,
+          "expression": "shocked",
+          "start_expression": "curious",
+          "reaction_at": 0.35,
+          "action": "walk",
+          "move_to": null,
+          "look_at": "camera",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "whoosh",
+        "chime"
+      ],
+      "transition": "cross_dissolve",
+      "screen_text": null,
+      "screen_alert": false,
+      "door_open": false,
+      "vault_label": null,
+      "voice_audio_path": null,
+      "crowd_mode": "townsfolk_cheer"
+    },
+    {
+      "id": "s11_climax",
+      "beat": "climax",
+      "location": "monitor_command",
+      "duration": 13.3,
+      "mood": "day",
+      "streetlight_color": null,
+      "fog_density": 0.05,
+      "sky_anomaly": "none",
+      "narration": "Realizing he cannot escape his accidental meme fame, Kerwin finally embraces his destiny during Rovelyn's next livestream by beating her to the punchline and telling viewers to just share the video.",
+      "caption_override": null,
+      "camera": {
+        "shot": "screen_tilt_reveal",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "lead",
+        "secondary_character": null,
+        "distance": 7.8,
+        "height": 2.9,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "lead",
+          "position": [
+            -1.35,
+            0.0,
+            0.2
+          ],
+          "rotation_y": 0.0,
+          "expression": "happy",
+          "start_expression": "curious",
+          "reaction_at": 0.35,
+          "action": "celebrate",
+          "move_to": null,
+          "look_at": "camera",
+          "emote": "none",
+          "speaking": true,
+          "speech_window": null
+        },
+        {
+          "id": "friend",
+          "position": [
+            1.45,
+            0.0,
+            0.2
+          ],
+          "rotation_y": -15.0,
+          "expression": "laugh",
+          "start_expression": null,
+          "reaction_at": 0.28,
+          "action": "talk",
+          "move_to": null,
+          "look_at": "camera",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "whoosh",
+        "chime"
+      ],
+      "transition": "flash",
+      "screen_text": "KERWIN NOJA, KAPATID NI\nLIVE!",
+      "screen_alert": false,
+      "door_open": false,
+      "vault_label": null,
+      "voice_audio_path": null,
+      "crowd_mode": "townsfolk_cheer"
+    },
+    {
+      "id": "s12_climax",
+      "beat": "climax",
+      "location": "monitor_command",
+      "duration": 11.7,
+      "mood": "day",
+      "streetlight_color": null,
+      "fog_density": 0.05,
+      "sky_anomaly": "none",
+      "narration": "Looking straight into the camera beside Rovelyn and Bobet, Kerwin beat her to it: \"Kerwin Noja, kapatid ni Rovelyn, uncle ni Bobet.\"—and told everyone to hit share!",
+      "caption_override": null,
+      "camera": {
+        "shot": "screen_tilt_reveal",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "lead",
+        "secondary_character": null,
+        "distance": 7.8,
+        "height": 2.9,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "lead",
+          "position": [
+            -1.35,
+            0.0,
+            0.2
+          ],
+          "rotation_y": 0.0,
+          "expression": "happy",
+          "start_expression": "curious",
+          "reaction_at": 0.35,
+          "action": "celebrate",
+          "move_to": null,
+          "look_at": "camera",
+          "emote": "none",
+          "speaking": true,
+          "speech_window": null
+        },
+        {
+          "id": "friend",
+          "position": [
+            1.45,
+            0.0,
+            0.2
+          ],
+          "rotation_y": -15.0,
+          "expression": "laugh",
+          "start_expression": null,
+          "reaction_at": 0.28,
+          "action": "talk",
+          "move_to": null,
+          "look_at": "camera",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        },
+        {
+          "id": "kid",
+          "position": [
+            2.4,
+            0.0,
+            -0.4
+          ],
+          "rotation_y": -25.0,
+          "expression": "happy",
+          "start_expression": null,
+          "reaction_at": 0.28,
+          "action": "wave",
+          "move_to": null,
+          "look_at": "lead",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "whoosh",
+        "chime"
+      ],
+      "transition": "flash",
+      "screen_text": "SHARE NOW!\nKERWIN",
+      "screen_alert": false,
+      "door_open": false,
+      "vault_label": null,
+      "voice_audio_path": null,
+      "crowd_mode": "townsfolk_cheer"
+    }
+  ]
+}

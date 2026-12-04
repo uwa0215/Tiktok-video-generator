@@ -2873,13 +2873,14 @@
         updateBigCommandScreen(scObj.screen_text || "SYSTEM LIVE", isAlert, p);
       }
 
-      // 4. Dynamic Crowd Modes (Civilians / Zombies / Hypnotized Townsfolk / Shadow Entities!)
+      // 4. Dynamic Crowd Modes (Civilians / Cheering Townsfolk / Zombies / Hypnotized Townsfolk / Shadow Entities!)
       const cMode = scObj.crowd_mode || "none";
       crowdGroup.visible = cMode !== "none";
       if (cMode !== "none") {
         const isShadow = cMode.startsWith("shadows_");
         const isZombie = cMode.startsWith("zombies_");
-        const isTownsfolk = cMode.startsWith("townsfolk_");
+        const isCheer = cMode === "townsfolk_cheer";
+        const isTownsfolk = cMode.startsWith("townsfolk_") && !isCheer;
         const isChase = cMode.endsWith("_chase");
         const isStare = cMode.endsWith("_stare");
         const isBow = cMode.endsWith("_bow");
@@ -2913,6 +2914,19 @@
             u.rA.rotation.x = Math.sin(ph) * 0.9;
             u.body.position.y = Math.abs(Math.cos(ph)) * 0.14;
             u.body.rotation.x = 0.2;
+          } else if (isCheer) {
+            // Excited friendly townspeople lining the street / plaza waving & cheering at the hero!
+            const isCmd = activeLocation === "monitor_command";
+            const side = i % 2 === 0 ? -1 : 1;
+            const row = Math.floor(i / 2);
+            const gx = isCmd ? side * (1.7 + (row % 3) * 0.9) : side * (2.3 + (i % 3) * 0.95);
+            const gz = isCmd ? 1.2 + row * 0.85 : -9.5 + row * 2.4;
+            a.position.set(gx, 0, gz);
+            a.rotation.y = Math.atan2(-gx, (isCmd ? -0.6 : 0.4) - gz);
+            const bounce = Math.abs(Math.sin(localT * 5.2 + i * 1.3));
+            u.body.position.y = bounce * 0.14;
+            u.rA.rotation.x = -2.25 + Math.sin(localT * 8.0 + i) * 0.28;
+            u.lA.rotation.x = (i % 2 === 0 ? -1.95 : -0.3) + Math.cos(localT * 7.0 + i) * 0.2;
           } else if (isChase) {
             const side = i % 2 === 0 ? -1 : 1;
             const row = Math.floor(i / 2);

@@ -280,6 +280,7 @@ class SceneConfig(BaseModel):
     crowd_mode: Literal[
         "none",
         "civilians_run",
+        "townsfolk_cheer",
         "zombies_chase",
         "zombies_stare",
         "zombies_bow",

@@ -30,21 +30,21 @@
           <button class="tab-btn" data-tab="presets" id="tabPresetsBtn">📚 Saved & Preset Stories (<span id="presetCount">3</span>)</button>
         </div>
 
-        <!-- TAB 1: FROM RULE -->
+        <!-- TAB 1: FROM RULE OR FULL STORY -->
         <div class="tab-pane active" id="pane-rule">
           <div class="rule-header-row">
-            <label class="field-label" for="ruleInput">Story Premise / Town Mystery</label>
-            <select id="languageSelect" class="lang-mini-select" title="Choose narration language">
+            <label class="field-label" for="ruleInput">Short Town Rule OR Paste Your Own Full Story Plot (Any Genre!)</label>
+            <select id="languageSelect" class="lang-mini-select" title="Choose narration language (auto-detected for full stories)">
               <option value="tl" selected>🇵🇭 Tagalog ("Sa Bayang Ito...")</option>
               <option value="en">🇺🇸 English ("In This Town...")</option>
             </select>
           </div>
           <div class="rule-box">
-            <span class="rule-prefix" id="rulePrefix">Sa bayang ito,</span>
+            <span class="rule-prefix" id="rulePrefix">Story / Premise:</span>
             <textarea
               id="ruleInput"
-              rows="3"
-              placeholder="hal. ang anino ng bawat tao ay may sariling buhay pagsapit ng hatinggabi"
+              rows="4"
+              placeholder="Type a short rule (e.g. 'ang anino ng bawat tao ay may sariling buhay') OR paste a complete custom story plot (comedy, drama, slice-of-life, or mystery) — characters & scenes adapt 100% to YOUR story!"
             >ang anino ng bawat tao ay may sariling buhay pagsapit ng hatinggabi</textarea>
           </div>
 
