@@ -123,7 +123,7 @@
     ctx.font = "900 68px Arial Black, Impact, sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText((text || "BAWAL").slice(0, 14), 256, 132);
+    ctx.fillText((text || "BAWAL").slice(0, 16), 256, 132, 456);
     const tex = new THREE.CanvasTexture(c);
     tex.encoding = THREE.sRGBEncoding;
     return tex;
@@ -1975,17 +1975,17 @@
         setVaultCorridor.add(panel);
       }
 
-      // End wall + "BUNKER 100" Sign + Blinding White Portal Behind Door
+      // End wall + Dynamic Vault Sign ("BUNKER 100" / story-custom label!) + Blinding White Portal Behind Door
       const endFrame = new THREE.Mesh(new THREE.BoxGeometry(10, 8.2, 0.5), wallSteel);
       endFrame.position.set(0, 4.0, -13.6);
-      const bSign = new THREE.Mesh(
-        new THREE.BoxGeometry(4.6, 1.45, 0.18),
-        new THREE.MeshBasicMaterial({ map: makeSignTexture("BUNKER 100", "#0f172a", "#f8fafc") })
-      );
+      const vaultSignMat = new THREE.MeshBasicMaterial({ map: makeSignTexture("BUNKER 100", "#0f172a", "#f8fafc") });
+      const bSign = new THREE.Mesh(new THREE.BoxGeometry(4.6, 1.45, 0.18), vaultSignMat);
       bSign.position.set(0, 6.45, -12.6);
+      bSign.userData = { isVaultSign: true, lastLabel: "BUNKER 100" };
       const endHazard = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.85, 0.2), hazardMat);
       endHazard.position.set(0, 5.4, -12.7);
       setVaultCorridor.add(endFrame, bSign, endHazard);
+      setVaultCorridor.userData = { vaultSignMesh: bSign };
 
       vaultWhiteGlow = new THREE.Mesh(
         new THREE.CircleGeometry(3.25, 24),
@@ -2217,7 +2217,7 @@
     }
 
     // -------------------------------------------------------------------------
-    // DYNAMIC SCENE CROWD POOL (Running Civilians / Staring & Bowing Zombies!)
+    // DYNAMIC SCENE CROWD POOL (Running Civilians / Zombies / Hypnotized Townsfolk / Shadow Entities!)
     // -------------------------------------------------------------------------
     const crowdGroup = new THREE.Group();
     crowdGroup.visible = false;
@@ -2225,8 +2225,14 @@
     const crowdActors = [];
     {
       const zSkin = new THREE.MeshStandardMaterial({ color: new THREE.Color("#8fa368").convertSRGBToLinear(), roughness: 0.65 });
+      const paleSkin = new THREE.MeshStandardMaterial({ color: new THREE.Color("#e2d7c5").convertSRGBToLinear(), roughness: 0.65 });
+      const shadowSkin = new THREE.MeshStandardMaterial({ color: "#09090b", emissive: "#581c87", emissiveIntensity: 0.45, roughness: 0.4 });
+      const shadowBodyMat = new THREE.MeshStandardMaterial({ color: "#050508", emissive: "#3b0764", emissiveIntensity: 0.35, roughness: 0.5 });
       const cSkins = ["#f1c27d", "#e0ac69", "#c68642", "#f5d0a9"];
       const outfits = ["#334155", "#991b1b", "#1e3a8a", "#065f46", "#92400e", "#4c1d95", "#d97706"];
+      const eyeWhiteM = new THREE.MeshBasicMaterial({ color: "#f8fafc" });
+      const eyeRedM = new THREE.MeshBasicMaterial({ color: "#f43f5e" });
+      const pupM = new THREE.MeshBasicMaterial({ color: "#09090b" });
       for (let i = 0; i < 14; i++) {
         const g = new THREE.Group();
         const hSkin = new THREE.MeshStandardMaterial({ color: new THREE.Color(cSkins[i % cSkins.length]).convertSRGBToLinear(), roughness: 0.65 });
@@ -2247,20 +2253,20 @@
         const head = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.84, 0.84), hSkin);
         head.position.y = 2.42;
 
-        // Crisp staring white eyes on crowd faces!
-        const eyeM = new THREE.MeshBasicMaterial({ color: "#f8fafc" });
-        const pupM = new THREE.MeshBasicMaterial({ color: "#09090b" });
+        // Crisp staring white eyes (switch to glowing red for shadow entities!)
+        const eyes = [];
         for (const ex of [-0.18, 0.18]) {
-          const e = new THREE.Mesh(new THREE.CircleGeometry(0.11, 10), eyeM);
+          const e = new THREE.Mesh(new THREE.CircleGeometry(0.11, 10), eyeWhiteM);
           e.position.set(ex, 2.46, 0.43);
           const p = new THREE.Mesh(new THREE.CircleGeometry(0.035, 8), pupM);
           p.position.set(ex, 2.46, 0.44);
           body.add(e, p);
+          eyes.push(e);
         }
 
         body.add(lL, rL, torso, lA, rA, head);
         g.add(body);
-        g.userData = { body, lL, rL, lA, rA, head, hSkin, zSkin, idx: i };
+        g.userData = { body, lL, rL, lA, rA, torso, head, eyes, hSkin, zSkin, paleSkin, shadowSkin, tMat, pMat, shadowBodyMat, eyeWhiteM, eyeRedM, idx: i };
         crowdGroup.add(g);
         crowdActors.push(g);
       }
@@ -2834,8 +2840,17 @@
         cutawayElevator.position.y = -1.6 - p * 18.8;
       }
 
-      // 2. Giant Vault Door Spin & Slide Open + Blinding White Light (00:58-01:01)
+      // 2. Giant Vault Door Spin & Slide Open + Dynamic Vault Sign + Blinding White Light (00:58-01:01)
       if (activeLocation === "vault_corridor" && bigVaultDoorGroup) {
+        const vsMesh = setVaultCorridor.userData && setVaultCorridor.userData.vaultSignMesh;
+        if (vsMesh) {
+          const desiredLabel = (scObj.vault_label || "BUNKER 100").toUpperCase();
+          if (vsMesh.userData.lastLabel !== desiredLabel) {
+            vsMesh.userData.lastLabel = desiredLabel;
+            vsMesh.material.map = makeSignTexture(desiredLabel, "#0f172a", "#f8fafc");
+            vsMesh.material.needsUpdate = true;
+          }
+        }
         if (scObj.door_open) {
           const spinP = Math.min(1, p * 2.2);
           const slideP = Math.max(0, (p - 0.35) / 0.65);
@@ -2858,15 +2873,28 @@
         updateBigCommandScreen(scObj.screen_text || "SYSTEM LIVE", isAlert, p);
       }
 
-      // 4. Dynamic Crowd Modes (Running Civilians / Chasing, Staring, or Bowing Zombies!)
+      // 4. Dynamic Crowd Modes (Civilians / Zombies / Hypnotized Townsfolk / Shadow Entities!)
       const cMode = scObj.crowd_mode || "none";
       crowdGroup.visible = cMode !== "none";
       if (cMode !== "none") {
-        const isZombieMode = cMode !== "civilians_run";
+        const isShadow = cMode.startsWith("shadows_");
+        const isZombie = cMode.startsWith("zombies_");
+        const isTownsfolk = cMode.startsWith("townsfolk_");
+        const isChase = cMode.endsWith("_chase");
+        const isStare = cMode.endsWith("_stare");
+        const isBow = cMode.endsWith("_bow");
+
         for (let i = 0; i < crowdActors.length; i++) {
           const a = crowdActors[i];
           const u = a.userData;
-          u.head.material = isZombieMode ? u.zSkin : u.hSkin;
+          u.head.material = isShadow ? u.shadowSkin : isZombie ? u.zSkin : isTownsfolk ? u.paleSkin : u.hSkin;
+          u.torso.material = isShadow ? u.shadowBodyMat : u.tMat;
+          u.lA.material = isShadow ? u.shadowBodyMat : u.tMat;
+          u.rA.material = isShadow ? u.shadowBodyMat : u.tMat;
+          u.lL.material = isShadow ? u.shadowBodyMat : u.pMat;
+          u.rL.material = isShadow ? u.shadowBodyMat : u.pMat;
+          for (const em of u.eyes) em.material = isShadow ? u.eyeRedM : u.eyeWhiteM;
+
           u.body.position.set(0, 0, 0);
           u.body.rotation.set(0, 0, 0);
           u.lL.rotation.x = u.rL.rotation.x = u.lA.rotation.x = u.rA.rotation.x = 0;
@@ -2885,19 +2913,19 @@
             u.rA.rotation.x = Math.sin(ph) * 0.9;
             u.body.position.y = Math.abs(Math.cos(ph)) * 0.14;
             u.body.rotation.x = 0.2;
-          } else if (cMode === "zombies_chase") {
+          } else if (isChase) {
             const side = i % 2 === 0 ? -1 : 1;
             const row = Math.floor(i / 2);
             const z = -16 + row * 3.8 + p * 8.5;
             a.position.set(side * (1.8 + (i % 3) * 0.95), 0, z);
             a.rotation.y = 0;
-            const ph = localT * 5.2 + i * 2.1;
-            u.lL.rotation.x = Math.sin(ph) * 0.55;
-            u.rL.rotation.x = -Math.sin(ph) * 0.55;
+            const ph = localT * (isShadow ? 7.5 : 5.2) + i * 2.1;
+            u.lL.rotation.x = Math.sin(ph) * 0.58;
+            u.rL.rotation.x = -Math.sin(ph) * 0.58;
             u.lA.rotation.x = -1.35;
             u.rA.rotation.x = -1.25;
-            u.body.position.y = Math.abs(Math.cos(ph)) * 0.06;
-          } else if (cMode === "zombies_stare" || cMode === "zombies_bow") {
+            u.body.position.y = Math.abs(Math.cos(ph)) * 0.08;
+          } else if (isStare || isBow) {
             const isCmd = activeLocation === "monitor_command";
             const side = i % 2 === 0 ? -1 : 1;
             const row = Math.floor(i / 2);
@@ -2905,9 +2933,11 @@
             const gz = isCmd ? 0.6 + row * 0.85 : -8 + row * 3.0;
             a.position.set(gx, 0, gz);
             a.rotation.y = Math.atan2(-gx, (isCmd ? -0.6 : 0) - gz);
-            u.lA.rotation.x = -1.2;
-            u.rA.rotation.x = -1.2;
-            if (cMode === "zombies_bow") {
+            if (isZombie || isShadow) {
+              u.lA.rotation.x = -1.2;
+              u.rA.rotation.x = -1.2;
+            }
+            if (isBow) {
               const bow = Math.min(1, Math.max(0, (p - 0.15) * 2.4));
               u.body.position.y = -0.62 * bow;
               u.body.rotation.x = 0.72 * bow;

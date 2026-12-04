@@ -25,30 +25,104 @@ from src.story_schema import CharacterConfig, SceneConfig, StoryConfig
 SAMPLE_RATE = 44100
 ProgressCallback = Optional[Callable[[float, str], None]]
 
-# Curated Natural Filipino Voiceover Personas
+# Curated Natural Human & Studio Storyteller Voice Personas
 FILIPINO_VOICE_PROFILES: dict[str, dict[str, Any]] = {
-    "gtl-pinay-kwento": {
-        "id": "gtl-pinay-kwento",
-        "label": "🇵🇭 Ate Malaya — Pure Native Tagalog (Viral Pinay Kwento)",
-        "engine": "google_tl",
-        "base_voice": "tl",
+    "human-custom": {
+        "id": "human-custom",
+        "label": "🎙️ Real Human Voice (Record Mic or Upload Audio — Zero AI)",
+        "engine": "human",
+        "base_voice": "human",
         "rate": "+0%",
         "pitch": "+0Hz",
-        "rb_tempo": 1.08,
+        "rb_tempo": 1.00,
         "rb_pitch": 1.00,
-        "chest_db": 2.6,
-        "gender": "female",
+        "chest_db": 2.2,
+        "gender": "male",
     },
     "pinoy-kwentista-male": {
         "id": "pinoy-kwentista-male",
-        "label": "🎙️ Kuya Makisig — Natural Pinoy Kwentista (Warm Male)",
+        "label": "🇵🇭 Kuya Makisig — Clean Natural Filipino Male Storyteller",
         "engine": "edge",
         "base_voice": "fil-PH-AngeloNeural",
-        "rate": "+1%",
-        "pitch": "-2Hz",
-        "rb_tempo": 1.01,
-        "rb_pitch": 0.97,
-        "chest_db": 3.4,
+        "rate": "+2%",
+        "pitch": "+0Hz",
+        "rb_tempo": 1.00,
+        "rb_pitch": 1.00,
+        "chest_db": 2.4,
+        "gender": "male",
+    },
+    "pinay-drama-female": {
+        "id": "pinay-drama-female",
+        "label": "🇵🇭 Ate Clara — Clean Natural Filipina Storyteller",
+        "engine": "edge",
+        "base_voice": "fil-PH-BlessicaNeural",
+        "rate": "+2%",
+        "pitch": "+0Hz",
+        "rb_tempo": 1.00,
+        "rb_pitch": 1.00,
+        "chest_db": 2.2,
+        "gender": "female",
+    },
+    "en-brian-storyteller": {
+        "id": "en-brian-storyteller",
+        "label": "🎬 Brian — Natural Viral English Storyteller (Reference Video Style)",
+        "engine": "edge",
+        "base_voice": "en-US-BrianMultilingualNeural",
+        "rate": "+3%",
+        "pitch": "+0Hz",
+        "rb_tempo": 1.00,
+        "rb_pitch": 1.00,
+        "chest_db": 2.2,
+        "gender": "male",
+    },
+    "en-andrew-storyteller": {
+        "id": "en-andrew-storyteller",
+        "label": "🎙️ Andrew — Warm Conversational English Storyteller",
+        "engine": "edge",
+        "base_voice": "en-US-AndrewMultilingualNeural",
+        "rate": "+2%",
+        "pitch": "+0Hz",
+        "rb_tempo": 1.00,
+        "rb_pitch": 1.00,
+        "chest_db": 2.2,
+        "gender": "male",
+    },
+    "en-ava-storyteller": {
+        "id": "en-ava-storyteller",
+        "label": "🎙️ Ava — Warm Conversational English Female Storyteller",
+        "engine": "edge",
+        "base_voice": "en-US-AvaMultilingualNeural",
+        "rate": "+2%",
+        "pitch": "+0Hz",
+        "rb_tempo": 1.00,
+        "rb_pitch": 1.00,
+        "chest_db": 2.0,
+        "gender": "female",
+    },
+    "elevenlabs-brian": {
+        "id": "elevenlabs-brian",
+        "label": "🌟 ElevenLabs Human Studio — Brian / Cloned Voice (Tagalog & English)",
+        "engine": "elevenlabs",
+        "base_voice": "nPczCjzI2devNBz1zQrb",
+        "fallback_id": "pinoy-kwentista-male",
+        "rate": "+0%",
+        "pitch": "+0Hz",
+        "rb_tempo": 1.00,
+        "rb_pitch": 1.00,
+        "chest_db": 1.6,
+        "gender": "male",
+    },
+    "elevenlabs-adam": {
+        "id": "elevenlabs-adam",
+        "label": "🌟 ElevenLabs Human Studio — Adam Deep Narrator (Tagalog & English)",
+        "engine": "elevenlabs",
+        "base_voice": "pNInz6obpgDQGcFmaJgB",
+        "fallback_id": "pinoy-kwentista-male",
+        "rate": "+0%",
+        "pitch": "+0Hz",
+        "rb_tempo": 1.00,
+        "rb_pitch": 1.00,
+        "chest_db": 1.6,
         "gender": "male",
     },
     "pinoy-lagim-deep": {
@@ -57,72 +131,72 @@ FILIPINO_VOICE_PROFILES: dict[str, dict[str, Any]] = {
         "engine": "edge",
         "base_voice": "fil-PH-AngeloNeural",
         "rate": "-3%",
-        "pitch": "-6Hz",
-        "rb_tempo": 0.97,
-        "rb_pitch": 0.93,
-        "chest_db": 4.2,
+        "pitch": "-4Hz",
+        "rb_tempo": 1.00,
+        "rb_pitch": 1.00,
+        "chest_db": 3.4,
         "gender": "male",
-    },
-    "gtl-pinay-kalma": {
-        "id": "gtl-pinay-kalma",
-        "label": "🌙 Ate Tala — Pure Native Tagalog (Calm Mystery Narrator)",
-        "engine": "google_tl",
-        "base_voice": "tl",
-        "rate": "+0%",
-        "pitch": "+0Hz",
-        "rb_tempo": 0.99,
-        "rb_pitch": 0.97,
-        "chest_db": 3.0,
-        "gender": "female",
-    },
-    "pinay-drama-female": {
-        "id": "pinay-drama-female",
-        "label": "🌸 Ate Clara — Expressive Filipina Drama Storyteller",
-        "engine": "edge",
-        "base_voice": "fil-PH-BlessicaNeural",
-        "rate": "+2%",
-        "pitch": "-2Hz",
-        "rb_tempo": 1.01,
-        "rb_pitch": 0.98,
-        "chest_db": 2.8,
-        "gender": "female",
     },
     "pinoy-tiktok-fast": {
         "id": "pinoy-tiktok-fast",
         "label": "⚡ Kuya Carlo — Fast Viral Pinoy TikTok Narrator",
         "engine": "edge",
         "base_voice": "fil-PH-AngeloNeural",
-        "rate": "+9%",
-        "pitch": "+1Hz",
-        "rb_tempo": 1.04,
+        "rate": "+10%",
+        "pitch": "+0Hz",
+        "rb_tempo": 1.00,
         "rb_pitch": 1.00,
-        "chest_db": 2.8,
+        "chest_db": 2.2,
         "gender": "male",
+    },
+    "gtl-pinay-kwento": {
+        "id": "gtl-pinay-kwento",
+        "label": "🇵🇭 Ate Malaya — Classic Native Tagalog Accent",
+        "engine": "google_tl",
+        "base_voice": "tl",
+        "rate": "+0%",
+        "pitch": "+0Hz",
+        "rb_tempo": 1.00,
+        "rb_pitch": 1.00,
+        "chest_db": 2.4,
+        "gender": "female",
+    },
+    "gtl-pinay-kalma": {
+        "id": "gtl-pinay-kalma",
+        "label": "🌙 Ate Tala — Classic Calm Tagalog Narrator",
+        "engine": "google_tl",
+        "base_voice": "tl",
+        "rate": "+0%",
+        "pitch": "+0Hz",
+        "rb_tempo": 1.00,
+        "rb_pitch": 1.00,
+        "chest_db": 2.6,
+        "gender": "female",
     },
     "gemini-pinoy-male": {
         "id": "gemini-pinoy-male",
-        "label": "✨ AI Native Pinoy Male — Kuya Rafael (Gemini 2.5 Audio)",
+        "label": "✨ Gemini 2.5 Native Audio — Kuya Rafael (Natural Acting)",
         "engine": "gemini_tts",
         "base_voice": "Charon",
         "fallback_id": "pinoy-kwentista-male",
         "rate": "+0%",
         "pitch": "+0Hz",
-        "rb_tempo": 1.02,
+        "rb_tempo": 1.00,
         "rb_pitch": 1.00,
-        "chest_db": 2.2,
+        "chest_db": 1.8,
         "gender": "male",
     },
     "gemini-pinay-female": {
         "id": "gemini-pinay-female",
-        "label": "✨ AI Native Pinay Female — Ate Amihan (Gemini 2.5 Audio)",
+        "label": "✨ Gemini 2.5 Native Audio — Ate Amihan (Natural Acting)",
         "engine": "gemini_tts",
         "base_voice": "Aoede",
-        "fallback_id": "gtl-pinay-kwento",
+        "fallback_id": "pinay-drama-female",
         "rate": "+0%",
         "pitch": "+0Hz",
-        "rb_tempo": 1.02,
+        "rb_tempo": 1.00,
         "rb_pitch": 1.00,
-        "chest_db": 2.0,
+        "chest_db": 1.6,
         "gender": "female",
     },
 }
@@ -141,14 +215,26 @@ def list_filipino_voices() -> list[dict[str, str]]:
     ]
 
 
-def _resolve_voice_profile(voice_id: str, gemini_api_key: Optional[str] = None) -> dict[str, Any]:
+def _resolve_voice_profile(
+    voice_id: str,
+    gemini_api_key: Optional[str] = None,
+    elevenlabs_api_key: Optional[str] = None,
+    elevenlabs_voice_id: Optional[str] = None,
+) -> dict[str, Any]:
     mapped = VOICE_ALIASES.get(voice_id, voice_id)
-    prof = dict(FILIPINO_VOICE_PROFILES.get(mapped, FILIPINO_VOICE_PROFILES["gtl-pinay-kwento"]))
+    prof = dict(FILIPINO_VOICE_PROFILES.get(mapped, FILIPINO_VOICE_PROFILES["pinoy-kwentista-male"]))
     if prof["engine"] == "gemini_tts":
         active_key = (gemini_api_key or os.environ.get("GEMINI_API_KEY") or "").strip()
         if not active_key:
-            fb = prof.get("fallback_id", "gtl-pinay-kwento")
+            fb = prof.get("fallback_id", "pinoy-kwentista-male")
             prof = dict(FILIPINO_VOICE_PROFILES[fb])
+    elif prof["engine"] == "elevenlabs":
+        el_key = (elevenlabs_api_key or os.environ.get("ELEVENLABS_API_KEY") or "").strip()
+        if not el_key:
+            fb = prof.get("fallback_id", "pinoy-kwentista-male")
+            prof = dict(FILIPINO_VOICE_PROFILES[fb])
+        elif elevenlabs_voice_id and elevenlabs_voice_id.strip():
+            prof["base_voice"] = elevenlabs_voice_id.strip()
     return prof
 
 
@@ -182,20 +268,8 @@ def _naturalize_tagalog_for_tts(text: str) -> str:
 
 
 def _beat_prosody_multipliers(beat: str, is_quote: bool) -> tuple[float, float]:
-    """Return (tempo_mult, pitch_mult) so narration breathes dynamically across story acts."""
-    if is_quote:
-        return (1.0, 1.0)
-    table = {
-        "hook": (1.03, 0.99),
-        "normal_life": (1.00, 1.00),
-        "lore": (0.99, 0.99),
-        "temptation": (0.98, 0.985),
-        "escalation": (1.05, 1.015),
-        "chase": (1.05, 1.015),
-        "climax": (1.02, 0.99),
-        "outro": (1.01, 1.00),
-    }
-    return table.get(beat, (1.0, 1.0))
+    """Keep native vocal formants pure (zero rubberband phase distortion)."""
+    return (1.0, 1.0)
 
 
 @dataclasses.dataclass
@@ -218,10 +292,22 @@ class AudioBuildResult:
 def _select_character_voice_spec(
     char_cfg: Optional[CharacterConfig], narrator_prof: dict[str, Any]
 ) -> dict[str, Any]:
-    """Return a distinct voice profile dict tailored to a specific cast member."""
+    """Return a clean, artifact-free voice profile dict tailored to a specific cast member."""
     narrator_id = narrator_prof["id"]
+    if narrator_prof.get("engine") in ("elevenlabs", "gemini_tts"):
+        return dict(narrator_prof)
+
+    is_english = narrator_prof.get("base_voice", "").startswith("en-")
+    if is_english:
+        is_fem = char_cfg is not None and getattr(char_cfg, "gender", "male") == "female"
+        if is_fem:
+            return dict(FILIPINO_VOICE_PROFILES["en-ava-storyteller"])
+        if narrator_id == "en-brian-storyteller":
+            return dict(FILIPINO_VOICE_PROFILES["en-andrew-storyteller"])
+        return dict(FILIPINO_VOICE_PROFILES["en-brian-storyteller"])
+
     if char_cfg is None:
-        alt_id = "gtl-pinay-kwento" if narrator_prof["gender"] == "male" else "pinoy-kwentista-male"
+        alt_id = "pinay-drama-female" if narrator_prof["gender"] == "male" else "pinoy-kwentista-male"
         return dict(FILIPINO_VOICE_PROFILES[alt_id])
 
     name_l = char_cfg.name.lower()
@@ -237,45 +323,24 @@ def _select_character_voice_spec(
             "engine": "edge",
             "base_voice": "fil-PH-BlessicaNeural",
             "rate": "+6%",
-            "pitch": "+12Hz",
-            "rb_tempo": 1.03,
-            "rb_pitch": 1.05,
-            "chest_db": 1.4,
+            "pitch": "+8Hz",
+            "rb_tempo": 1.00,
+            "rb_pitch": 1.00,
+            "chest_db": 1.2,
             "gender": "female",
         }
 
-    # 2. Female Adult / Elder Woman (uses explicit gender field + hair/name fallback)
+    # 2. Female Adult / Elder Woman
     is_female = (
         getattr(char_cfg, "gender", "male") == "female"
         or char_cfg.hair_style in ("long", "ponytail", "bun", "twin_buns", "bob")
         or any(
             k in name_l or k in cid_l
             for k in [
-                "aling",
-                "lola",
-                "tita",
-                "ma'am",
-                "lara",
-                "bea",
-                "trisha",
-                "nena",
-                "minda",
-                "ising",
-                "cheska",
-                "yna",
-                "mika",
-                "nadine",
-                "sofia",
-                "camille",
-                "gwen",
-                "kyla",
-                "aira",
-                "bianca",
-                "clarisse",
-                "daniela",
-                "amihan",
-                "samantha",
-                "patricia",
+                "aling", "lola", "tita", "ma'am", "lara", "bea", "trisha", "nena",
+                "minda", "ising", "cheska", "yna", "mika", "nadine", "sofia", "camille",
+                "gwen", "kyla", "aira", "bianca", "clarisse", "daniela", "amihan",
+                "samantha", "patricia",
             ]
         )
     )
@@ -285,17 +350,14 @@ def _select_character_voice_spec(
                 "id": "char-elder-female",
                 "engine": "edge",
                 "base_voice": "fil-PH-BlessicaNeural",
-                "rate": "-1%",
-                "pitch": "-5Hz",
-                "rb_tempo": 0.98,
-                "rb_pitch": 0.94,
-                "chest_db": 3.2,
+                "rate": "-2%",
+                "pitch": "-4Hz",
+                "rb_tempo": 1.00,
+                "rb_pitch": 1.00,
+                "chest_db": 2.6,
                 "gender": "female",
             }
-        # Contrast against narrator engine so female dialogue sounds like a distinct Filipina actor!
-        if narrator_id.startswith("gtl-"):
-            return dict(FILIPINO_VOICE_PROFILES["pinay-drama-female"])
-        return dict(FILIPINO_VOICE_PROFILES["gtl-pinay-kwento"])
+        return dict(FILIPINO_VOICE_PROFILES["pinay-drama-female"])
 
     # 3. Older Male / Elder / Authority
     if any(
@@ -307,10 +369,10 @@ def _select_character_voice_spec(
             "engine": "edge",
             "base_voice": "fil-PH-AngeloNeural",
             "rate": "-3%",
-            "pitch": "-8Hz",
-            "rb_tempo": 0.97,
-            "rb_pitch": 0.92,
-            "chest_db": 4.2,
+            "pitch": "-5Hz",
+            "rb_tempo": 1.00,
+            "rb_pitch": 1.00,
+            "chest_db": 3.4,
             "gender": "male",
         }
 
@@ -319,11 +381,11 @@ def _select_character_voice_spec(
         "id": "char-young-male",
         "engine": "edge",
         "base_voice": "fil-PH-AngeloNeural",
-        "rate": "+6%",
-        "pitch": "+4Hz",
-        "rb_tempo": 1.03,
-        "rb_pitch": 1.03,
-        "chest_db": 2.4,
+        "rate": "+4%",
+        "pitch": "+2Hz",
+        "rb_tempo": 1.00,
+        "rb_pitch": 1.00,
+        "chest_db": 2.2,
         "gender": "male",
     }
 
@@ -442,11 +504,11 @@ def _synthesize_google_tl_sync(spoken_text: str, mp3_path: Path) -> None:
 def _synthesize_gemini_tts_sync(
     spoken_text: str, voice_name: str, api_key: str, wav_raw_path: Path
 ) -> None:
-    """Synthesize ultra-natural Manila-Tagalog speech via Gemini 2.5 Native Audio TTS."""
+    """Synthesize ultra-natural human-like storyteller speech via Gemini 2.5 Native Audio TTS."""
     url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key={api_key.strip()}"
     prompt = (
-        "Basahin nang malinaw sa natural at purong puntong Pilipino (native Manila Tagalog accent), "
-        "parang isang madamdaming Pinoy storyteller: "
+        "Speak like a real young human storyteller talking intimately into a close podcast microphone "
+        "(natural human breaths, conversational rhythm, emotional suspense pauses, zero robotic announcer tone): "
         f"{spoken_text}"
     )
     payload = json.dumps(
@@ -472,6 +534,40 @@ def _synthesize_gemini_tts_sync(
         wf.setsampwidth(2)
         wf.setframerate(24000)
         wf.writeframes(raw_pcm24k)
+
+
+def _synthesize_elevenlabs_sync(
+    spoken_text: str, voice_id: str, api_key: str, mp3_path: Path
+) -> None:
+    """Synthesize ultra-natural studio/cloned human voice via ElevenLabs Multilingual v2."""
+    url = f"https://api.elevenlabs.io/v1/text-to-speech/{voice_id.strip()}"
+    payload = json.dumps(
+        {
+            "text": spoken_text,
+            "model_id": "eleven_multilingual_v2",
+            "voice_settings": {
+                "stability": 0.42,
+                "similarity_boost": 0.80,
+                "style": 0.35,
+                "use_speaker_boost": True,
+            },
+        }
+    ).encode("utf-8")
+    req = urllib.request.Request(
+        url,
+        data=payload,
+        headers={
+            "xi-api-key": api_key.strip(),
+            "Content-Type": "application/json",
+            "Accept": "audio/mpeg",
+        },
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        data = resp.read()
+    if len(data) < 200:
+        raise RuntimeError("ElevenLabs returned empty audio.")
+    mp3_path.write_bytes(data)
 
 
 async def _synthesize_edge_tts(
@@ -503,22 +599,35 @@ async def _synthesize_edge_tts(
 
 
 def _master_voice_to_pcm(
-    src_audio_path: Path, wav_path: Path, spec: dict[str, Any]
+    src_audio_path: Path, wav_path: Path, spec: dict[str, Any], is_real_human: bool = False
 ) -> np.ndarray:
-    """Apply rubberband formant-preserving tempo/pitch & studio podcast vocal EQ, then trim excess dead air."""
+    """Apply transparent studio podcast vocal EQ & leveling (zero rubberband artifacts when 1.0x)."""
     ffmpeg_exe = imageio_ffmpeg.get_ffmpeg_exe()
     rb_tempo = float(spec.get("rb_tempo", 1.0))
     rb_pitch = float(spec.get("rb_pitch", 1.0))
-    chest_db = float(spec.get("chest_db", 2.8))
+    chest_db = float(spec.get("chest_db", 2.2))
 
-    af = (
-        f"rubberband=tempo={rb_tempo:.3f}:pitch={rb_pitch:.3f}:formant=preserved,"
-        f"highpass=f=72,"
-        f"equalizer=f=168:width_type=o:width=1.15:g={chest_db:.1f},"
-        f"equalizer=f=3250:width_type=o:width=1.0:g=-2.0,"
-        f"equalizer=f=7900:width_type=o:width=1.4:g=1.7,"
-        f"acompressor=threshold=-19dB:ratio=2.4:attack=10:release=140"
-    )
+    filters: list[str] = []
+    if (not is_real_human) and (abs(rb_tempo - 1.0) > 0.005 or abs(rb_pitch - 1.0) > 0.005):
+        filters.append(f"rubberband=tempo={rb_tempo:.3f}:pitch={rb_pitch:.3f}:formant=preserved")
+    filters.append("highpass=f=75")
+    if is_real_human:
+        # Clean podcast broadcast chain for real human mic recordings (warm, clear, studio presence!)
+        filters.extend([
+            "afftdn=nf=-26",
+            f"equalizer=f=165:width_type=o:width=1.2:g={chest_db:.1f}",
+            "equalizer=f=3100:width_type=o:width=1.1:g=1.8",
+            "equalizer=f=7800:width_type=o:width=1.4:g=1.2",
+            "acompressor=threshold=-20dB:ratio=2.8:attack=8:release=120:makeup=2",
+        ])
+    else:
+        filters.extend([
+            f"equalizer=f=168:width_type=o:width=1.15:g={chest_db:.1f}",
+            "equalizer=f=3250:width_type=o:width=1.0:g=-1.2",
+            "equalizer=f=7900:width_type=o:width=1.4:g=1.4",
+            "acompressor=threshold=-19dB:ratio=2.2:attack=10:release=140",
+        ])
+    af = ",".join(filters)
     subprocess.run(
         [
             ffmpeg_exe,
@@ -545,18 +654,107 @@ def _master_voice_to_pcm(
     pcm = np.frombuffer(raw, dtype=np.int16).astype(np.float32) / 32768.0
 
     # Trim excessive leading/trailing dead air (> 35ms) so sentences & karaoke words lock tightly
-    active = np.where(np.abs(pcm) > 0.008)[0]
+    thresh = 0.012 if is_real_human else 0.008
+    active = np.where(np.abs(pcm) > thresh)[0]
     if len(active) > 10:
-        pad = int(0.035 * SAMPLE_RATE)
+        pad = int(0.045 * SAMPLE_RATE)
         s_idx = max(0, int(active[0]) - pad)
         e_idx = min(len(pcm), int(active[-1]) + pad)
         pcm = pcm[s_idx:e_idx]
+
+    # Normalize per-clip speech loudness cleanly so human recordings match BGM/SFX balance!
+    if is_real_human and len(pcm) > 100:
+        rms = float(np.sqrt(np.mean(pcm * pcm))) + 1e-6
+        gain = min(4.5, 0.16 / rms)
+        pcm = np.tanh(pcm * gain) * 0.92
     return pcm
+
+
+def _align_words_to_human_audio(
+    text: str, pcm: np.ndarray, start_offset: float
+) -> list[tuple[str, float, float]]:
+    """Align narration words to real human speech bursts & pauses using RMS voice-activity energy."""
+    words = [w for w in text.strip().split() if w]
+    dur = len(pcm) / SAMPLE_RATE
+    if not words or dur < 0.15:
+        return _estimate_word_timings(text, start_offset, max(0.25, dur))
+
+    # Build 20ms energy envelope to weight voiced speech frames over silent breath pauses
+    hop = max(1, int(0.02 * SAMPLE_RATE))
+    n_frames = max(1, len(pcm) // hop)
+    trimmed = pcm[: n_frames * hop].reshape(n_frames, hop)
+    rms = np.sqrt(np.mean(trimmed * trimmed, axis=1))
+    med = float(np.percentile(rms, 65)) + 1e-5
+    voiced = np.clip((rms - med * 0.14) / (med * 0.85), 0.06, 1.0)
+    cum = np.cumsum(voiced)
+    total_e = float(cum[-1]) if len(cum) else 1.0
+
+    weights: list[float] = []
+    for w in words:
+        syl = float(_count_tagalog_syllables(w))
+        pause_bonus = 1.45 if w[-1:] in ".!?" else (0.85 if w[-1:] in ",;:—" else 0.0)
+        weights.append(syl + pause_bonus)
+    total_w = sum(weights) or 1.0
+
+    out: list[tuple[str, float, float]] = []
+    w_acc = 0.0
+    for w, wt in zip(words, weights):
+        f0 = float(np.searchsorted(cum, (w_acc / total_w) * total_e)) * (hop / SAMPLE_RATE)
+        w_acc += wt
+        f1 = float(np.searchsorted(cum, (w_acc / total_w) * total_e)) * (hop / SAMPLE_RATE)
+        f1 = max(f0 + 0.09, min(dur, f1))
+        out.append((w, start_offset + f0, start_offset + f1))
+    return out
+
+
+def _slice_full_human_audio_to_scenes(
+    full_pcm: np.ndarray, scenes: list[SceneConfig]
+) -> list[np.ndarray]:
+    """Auto-slice one continuous real human voiceover track into per-scene clips at natural pauses."""
+    n_scenes = len(scenes)
+    if n_scenes <= 1 or len(full_pcm) < SAMPLE_RATE:
+        return [full_pcm] * max(1, n_scenes)
+
+    weights = [
+        max(3.0, sum(_count_tagalog_syllables(w) for w in sc.narration.split()))
+        for sc in scenes
+    ]
+    total_w = sum(weights) or 1.0
+    total_len = len(full_pcm)
+
+    # 30ms smoothed RMS envelope to locate quietest breath boundary near proportional cut point
+    win = max(1, int(0.03 * SAMPLE_RATE))
+    n_bins = max(1, total_len // win)
+    env = np.sqrt(np.mean(full_pcm[: n_bins * win].reshape(n_bins, win) ** 2, axis=1))
+
+    cuts = [0]
+    acc = 0.0
+    for i in range(n_scenes - 1):
+        acc += weights[i]
+        target_bin = int((acc / total_w) * n_bins)
+        search_rad = max(8, int(n_bins / n_scenes * 0.42))
+        lo = max(cuts[-1] // win + 4, target_bin - search_rad)
+        hi = min(n_bins - 4, target_bin + search_rad)
+        if hi > lo:
+            best_bin = lo + int(np.argmin(env[lo:hi]))
+        else:
+            best_bin = max(cuts[-1] // win + 2, min(n_bins - 2, target_bin))
+        cuts.append(best_bin * win)
+    cuts.append(total_len)
+
+    slices: list[np.ndarray] = []
+    for i in range(n_scenes):
+        chunk = full_pcm[cuts[i] : cuts[i + 1]]
+        if len(chunk) < int(0.25 * SAMPLE_RATE):
+            chunk = np.zeros(int(0.5 * SAMPLE_RATE), dtype=np.float32)
+        slices.append(chunk)
+    return slices
 
 
 async def _synthesize_all_segments_async(
     seg_jobs: list[tuple[str, str, dict[str, Any], Path]],
     gemini_api_key: Optional[str] = None,
+    elevenlabs_api_key: Optional[str] = None,
     on_progress: ProgressCallback = None,
 ) -> dict[str, list[tuple[str, float, float]]]:
     sem = asyncio.Semaphore(4)
@@ -564,14 +762,31 @@ async def _synthesize_all_segments_async(
     done_count = 0
     total = len(seg_jobs)
     active_key = (gemini_api_key or os.environ.get("GEMINI_API_KEY") or "").strip()
+    active_el_key = (elevenlabs_api_key or os.environ.get("ELEVENLABS_API_KEY") or "").strip()
 
     async def _worker(key: str, display_txt: str, spec: dict[str, Any], raw_path: Path) -> None:
         nonlocal done_count
-        spoken_txt = _naturalize_tagalog_for_tts(display_txt)
+        is_english = spec.get("base_voice", "").startswith("en-")
+        spoken_txt = display_txt.strip() if is_english else _naturalize_tagalog_for_tts(display_txt)
         async with sem:
             engine = spec.get("engine", "edge")
             timings: list[tuple[str, float, float]] = []
-            if engine == "gemini_tts" and active_key:
+
+            if engine == "elevenlabs" and active_el_key:
+                try:
+                    await asyncio.to_thread(
+                        _synthesize_elevenlabs_sync,
+                        spoken_txt,
+                        spec["base_voice"],
+                        active_el_key,
+                        raw_path,
+                    )
+                except Exception:
+                    fb_spec = FILIPINO_VOICE_PROFILES[spec.get("fallback_id", "pinoy-kwentista-male")]
+                    engine = fb_spec["engine"]
+                    spec = fb_spec
+
+            if engine == "gemini_tts" and active_key and (not raw_path.exists() or raw_path.stat().st_size < 100):
                 try:
                     await asyncio.to_thread(
                         _synthesize_gemini_tts_sync,
@@ -581,7 +796,7 @@ async def _synthesize_all_segments_async(
                         raw_path,
                     )
                 except Exception:
-                    fb_spec = FILIPINO_VOICE_PROFILES[spec.get("fallback_id", "gtl-pinay-kwento")]
+                    fb_spec = FILIPINO_VOICE_PROFILES[spec.get("fallback_id", "pinoy-kwentista-male")]
                     engine = fb_spec["engine"]
                     spec = fb_spec
 
@@ -590,7 +805,7 @@ async def _synthesize_all_segments_async(
                     await asyncio.to_thread(_synthesize_google_tl_sync, spoken_txt, raw_path)
                 except Exception:
                     timings = await _synthesize_edge_tts(
-                        spoken_txt, "fil-PH-BlessicaNeural", "+2%", "-2Hz", raw_path
+                        spoken_txt, "fil-PH-BlessicaNeural", "+2%", "+0Hz", raw_path
                     )
             elif engine == "edge" and (not raw_path.exists() or raw_path.stat().st_size < 100):
                 timings = await _synthesize_edge_tts(
@@ -602,7 +817,7 @@ async def _synthesize_all_segments_async(
             if on_progress:
                 on_progress(
                     done_count / max(1, total) * 0.78,
-                    f"Synthesizing Natural Filipino Voiceover ({done_count}/{total} segments)",
+                    f"Synthesizing Natural Storyteller Voiceover ({done_count}/{total} segments)",
                 )
 
     await asyncio.gather(*(_worker(*job) for job in seg_jobs))
@@ -645,18 +860,37 @@ def synthesize_voice_preview(
     voice_id: str,
     sample_text: Optional[str] = None,
     gemini_api_key: Optional[str] = None,
+    elevenlabs_api_key: Optional[str] = None,
+    elevenlabs_voice_id: Optional[str] = None,
 ) -> bytes:
     """Synthesize a quick studio-mastered MP3 audition clip for the Web Dashboard."""
-    prof = _resolve_voice_profile(voice_id, gemini_api_key=gemini_api_key)
+    prof = _resolve_voice_profile(
+        voice_id,
+        gemini_api_key=gemini_api_key,
+        elevenlabs_api_key=elevenlabs_api_key,
+        elevenlabs_voice_id=elevenlabs_voice_id,
+    )
+    if prof["engine"] == "human":
+        prof = dict(FILIPINO_VOICE_PROFILES["en-brian-storyteller"])
+
+    is_english = prof.get("base_voice", "").startswith("en-")
     raw_txt = (sample_text or "").strip()
-    if len(raw_txt) < 6:
-        raw_txt = (
-            "Sa bayang ito, bawal na bawal lumabas ng bahay pagsapit ng alas-sais ng gabi—dahil may nagmamasid mula sa dilim!"
-        )
-    elif not raw_txt.lower().startswith("sa bayang ito"):
-        raw_txt = f"Sa bayang ito, {raw_txt[:150]}"
+    if is_english:
+        if len(raw_txt) < 6 or any(k in raw_txt.lower() for k in ("bayan", "lahat ng tao", "bawal", "anino")):
+            raw_txt = (
+                "In this town, everyone has an underground bunker... except me. My name is Jake, and ten years ago everything changed."
+            )
+        else:
+            raw_txt = raw_txt[:180]
     else:
-        raw_txt = raw_txt[:180]
+        if len(raw_txt) < 6:
+            raw_txt = (
+                "Sa bayang ito, bawal na bawal lumabas ng bahay pagsapit ng alas-sais ng gabi—dahil may nagmamasid mula sa dilim!"
+            )
+        elif not raw_txt.lower().startswith("sa bayang ito"):
+            raw_txt = f"Sa bayang ito, {raw_txt[:150]}"
+        else:
+            raw_txt = raw_txt[:180]
 
     with tempfile.TemporaryDirectory() as tmp:
         tdir = Path(tmp)
@@ -669,6 +903,7 @@ def synthesize_voice_preview(
             _synthesize_all_segments_async(
                 [("preview", raw_txt, prof, raw_file)],
                 gemini_api_key=gemini_api_key,
+                elevenlabs_api_key=elevenlabs_api_key,
             )
         )
         _master_voice_to_pcm(raw_file, master_wav, prof)
@@ -1093,12 +1328,19 @@ def build_story_audio(
     voice_override: Optional[str] = None,
     target_duration_override: Optional[float] = None,
     gemini_api_key: Optional[str] = None,
+    elevenlabs_api_key: Optional[str] = None,
+    elevenlabs_voice_id: Optional[str] = None,
     on_progress: ProgressCallback = None,
 ) -> AudioBuildResult:
-    """Synthesize multi-voice Filipino narration + character dialogue, compute speech windows & karaoke captions, and master cinema audio."""
+    """Build real human voiceover (recorded/uploaded) OR studio storyteller voice, sync captions & master cinema audio."""
     work_dir.mkdir(parents=True, exist_ok=True)
     narrator_voice_id = voice_override or story.voice
-    narrator_prof = _resolve_voice_profile(narrator_voice_id, gemini_api_key=gemini_api_key)
+    narrator_prof = _resolve_voice_profile(
+        narrator_voice_id,
+        gemini_api_key=gemini_api_key,
+        elevenlabs_api_key=elevenlabs_api_key,
+        elevenlabs_voice_id=elevenlabs_voice_id,
+    )
     target_dur = (
         target_duration_override
         if target_duration_override is not None
@@ -1106,12 +1348,53 @@ def build_story_audio(
     )
     cast_map = {c.id: c for c in story.cast}
 
-    # 1. Split every scene into Narrator vs. Multi-Character Dialogue segments
+    # Check for Real Human Voiceover attachments (1 full track OR per-scene recordings!)
+    full_human_path: Optional[Path] = None
+    if story.custom_voice_audio:
+        cand = Path(story.custom_voice_audio)
+        if cand.exists() and cand.stat().st_size > 200:
+            full_human_path = cand
+
+    scene_human_paths: dict[int, Path] = {}
+    for idx, sc in enumerate(story.scenes):
+        if sc.voice_audio_path:
+            cand = Path(sc.voice_audio_path)
+            if cand.exists() and cand.stat().st_size > 200:
+                scene_human_paths[idx] = cand
+
+    if narrator_prof["engine"] == "human" and not full_human_path and not scene_human_paths:
+        raise RuntimeError(
+            "Real Human Voice mode is selected, pero wala pang naka-record o naka-upload na voiceover audio! "
+            "I-click ang '⏺️ Record Mic' o '📁 Upload Audio' (o pumili ng ibang voice)."
+        )
+
+    # If a real human voice covers some scenes and narrator_prof is "human", use clean studio fallback for unrecorded scenes
+    fallback_tts_prof = (
+        FILIPINO_VOICE_PROFILES["en-brian-storyteller"]
+        if getattr(story, "language", "tl") == "en"
+        else FILIPINO_VOICE_PROFILES["pinoy-kwentista-male"]
+    )
+    effective_tts_prof = fallback_tts_prof if narrator_prof["engine"] == "human" else narrator_prof
+
+    # Pre-slice full-story real human track across scenes if attached!
+    full_human_slices: Optional[list[np.ndarray]] = None
+    if full_human_path is not None:
+        if on_progress:
+            on_progress(0.25, f"Mastering real human voiceover ({full_human_path.name}) & auto-syncing scenes...")
+        print(f"  [Human Voice] Mastering full real human voiceover -> {full_human_path.name}", flush=True)
+        full_wav = work_dir / "human_full_master.wav"
+        full_pcm = _master_voice_to_pcm(full_human_path, full_wav, narrator_prof, is_real_human=True)
+        full_human_slices = _slice_full_human_audio_to_scenes(full_pcm, story.scenes)
+
+    # 1. Plan TTS only for scenes that do NOT have a real human recording/slice
     scene_seg_plans: list[list[tuple[str, str, dict[str, Any], Path, Optional[str]]]] = []
     flat_jobs: list[tuple[str, str, dict[str, Any], Path]] = []
 
     for idx, sc in enumerate(story.scenes):
-        segs = _split_scene_segments(sc, cast_map, narrator_prof)
+        if idx in scene_human_paths or full_human_slices is not None:
+            scene_seg_plans.append([])
+            continue
+        segs = _split_scene_segments(sc, cast_map, effective_tts_prof)
         plan = []
         for s_i, (seg_txt, spec, sp_char_id) in enumerate(segs):
             key = f"{idx:02d}_{s_i:02d}"
@@ -1121,81 +1404,105 @@ def build_story_audio(
             flat_jobs.append((key, seg_txt, spec, raw_path))
         scene_seg_plans.append(plan)
 
-    print(
-        f"  [TTS] Synthesizing {len(flat_jobs)} Natural Filipino segments ({narrator_prof['id']}) across {len(story.scenes)} scenes...",
-        flush=True,
-    )
-    try:
-        timings_map = asyncio.run(
-            _synthesize_all_segments_async(
-                flat_jobs, gemini_api_key=gemini_api_key, on_progress=on_progress
-            )
+    timings_map: dict[str, list[tuple[str, float, float]]] = {}
+    if flat_jobs:
+        print(
+            f"  [TTS] Synthesizing {len(flat_jobs)} Natural Storyteller segments ({effective_tts_prof['id']}) across {len(story.scenes)} scenes...",
+            flush=True,
         )
-    except Exception as exc:
-        raise RuntimeError(
-            f"Filipino TTS synthesis failed: {exc}. Check internet access."
-        ) from exc
+        try:
+            timings_map = asyncio.run(
+                _synthesize_all_segments_async(
+                    flat_jobs,
+                    gemini_api_key=gemini_api_key,
+                    elevenlabs_api_key=elevenlabs_api_key,
+                    on_progress=on_progress,
+                )
+            )
+        except Exception as exc:
+            raise RuntimeError(
+                f"Voice synthesis failed: {exc}. Check internet access or attach a real human voice recording."
+            ) from exc
 
-    # 2. Master per-scene PCMs with studio vocal EQ & track per-character speech windows!
+    # 2. Master per-scene PCMs (Real Human recordings OR TTS) & compute word/speech timings!
     vo_clips: list[np.ndarray] = []
     scene_rel_words: list[list[tuple[str, float, float]]] = []
     scene_char_spans: list[dict[str, tuple[float, float]]] = []
     scene_durations: list[float] = []
     vo_delays: list[float] = []
 
-    base_delay = 0.22
-    base_tail = 0.42
+    base_delay = 0.16 if (full_human_slices is not None or scene_human_paths) else 0.22
+    base_tail = 0.28 if (full_human_slices is not None or scene_human_paths) else 0.42
     pause_samples = int(0.18 * SAMPLE_RATE)
     pause_pcm = np.zeros(pause_samples, dtype=np.float32)
 
     for idx, (sc, plan) in enumerate(zip(story.scenes, scene_seg_plans)):
-        parts_pcm: list[np.ndarray] = []
-        rel_words: list[tuple[str, float, float]] = []
         char_spans: dict[str, tuple[float, float]] = {}
-        local_cursor = 0.0
 
-        for s_i, (key, seg_txt, spec, raw_path, sp_char_id) in enumerate(plan):
-            wav_path = work_dir / f"seg_{key}_master.wav"
-            seg_pcm = _master_voice_to_pcm(raw_path, wav_path, spec)
-            seg_dur = len(seg_pcm) / SAMPLE_RATE
+        if idx in scene_human_paths:
+            h_wav = work_dir / f"human_scene_{idx:02d}_master.wav"
+            full_scene_pcm = _master_voice_to_pcm(scene_human_paths[idx], h_wav, narrator_prof, is_real_human=True)
+            rel_words = _align_words_to_human_audio(sc.narration, full_scene_pcm, 0.0)
+            vo_dur = len(full_scene_pcm) / SAMPLE_RATE
+            if any(c.speaking for c in sc.characters):
+                sp_id = next(c.id for c in sc.characters if c.speaking)
+                char_spans[sp_id] = (0.0, vo_dur)
+            min_dur = max(3.2, vo_dur + base_delay + base_tail)
+        elif full_human_slices is not None:
+            full_scene_pcm = full_human_slices[idx]
+            rel_words = _align_words_to_human_audio(sc.narration, full_scene_pcm, 0.0)
+            vo_dur = len(full_scene_pcm) / SAMPLE_RATE
+            if any(c.speaking for c in sc.characters):
+                sp_id = next(c.id for c in sc.characters if c.speaking)
+                char_spans[sp_id] = (0.0, vo_dur)
+            min_dur = max(2.4, vo_dur + 0.06)
+        else:
+            parts_pcm: list[np.ndarray] = []
+            rel_words = []
+            local_cursor = 0.0
 
-            if s_i > 0:
-                parts_pcm.append(pause_pcm)
-                local_cursor += 0.18
+            for s_i, (key, seg_txt, spec, raw_path, sp_char_id) in enumerate(plan):
+                wav_path = work_dir / f"seg_{key}_master.wav"
+                seg_pcm = _master_voice_to_pcm(raw_path, wav_path, spec)
+                seg_dur = len(seg_pcm) / SAMPLE_RATE
 
-            raw_wt = timings_map.get(key, [])
-            display_words = [w for w in seg_txt.strip().split() if w]
-            if raw_wt and len(raw_wt) == len(display_words) and raw_wt[-1][2] > 0.1:
-                scale_t = seg_dur / raw_wt[-1][2]
-                for d_word, (_wt, ws, we) in zip(display_words, raw_wt):
-                    rel_words.append((d_word, local_cursor + ws * scale_t, local_cursor + we * scale_t))
-            else:
-                rel_words.extend(_estimate_word_timings(seg_txt, local_cursor, seg_dur))
+                if s_i > 0:
+                    parts_pcm.append(pause_pcm)
+                    local_cursor += 0.18
 
-            if sp_char_id:
-                q_start = local_cursor
-                q_end = local_cursor + seg_dur
-                prev = char_spans.get(sp_char_id)
-                char_spans[sp_char_id] = (
-                    (min(prev[0], q_start), max(prev[1], q_end)) if prev else (q_start, q_end)
-                )
+                raw_wt = timings_map.get(key, [])
+                display_words = [w for w in seg_txt.strip().split() if w]
+                if raw_wt and len(raw_wt) == len(display_words) and raw_wt[-1][2] > 0.1:
+                    scale_t = seg_dur / raw_wt[-1][2]
+                    for d_word, (_wt, ws, we) in zip(display_words, raw_wt):
+                        rel_words.append((d_word, local_cursor + ws * scale_t, local_cursor + we * scale_t))
+                else:
+                    rel_words.extend(_estimate_word_timings(seg_txt, local_cursor, seg_dur))
 
-            parts_pcm.append(seg_pcm)
-            local_cursor += seg_dur
+                if sp_char_id:
+                    q_start = local_cursor
+                    q_end = local_cursor + seg_dur
+                    prev = char_spans.get(sp_char_id)
+                    char_spans[sp_char_id] = (
+                        (min(prev[0], q_start), max(prev[1], q_end)) if prev else (q_start, q_end)
+                    )
 
-        full_scene_pcm = np.concatenate(parts_pcm) if parts_pcm else np.zeros(4410, dtype=np.float32)
-        vo_dur = len(full_scene_pcm) / SAMPLE_RATE
-        min_dur = max(sc.duration, vo_dur + base_delay + base_tail)
+                parts_pcm.append(seg_pcm)
+                local_cursor += seg_dur
+
+            full_scene_pcm = np.concatenate(parts_pcm) if parts_pcm else np.zeros(4410, dtype=np.float32)
+            vo_dur = len(full_scene_pcm) / SAMPLE_RATE
+            min_dur = max(sc.duration, vo_dur + base_delay + base_tail)
 
         vo_clips.append(full_scene_pcm)
         scene_rel_words.append(rel_words)
         scene_char_spans.append(char_spans)
         scene_durations.append(round(min_dur, 3))
-        vo_delays.append(base_delay)
+        vo_delays.append(0.02 if full_human_slices is not None else base_delay)
 
-    # 3. Calibrate target duration smoothly
+    # 3. Calibrate target duration smoothly (skip artificial padding when synced to a real continuous human track!)
     raw_total = sum(scene_durations)
-    if target_dur and target_dur > raw_total and len(scene_durations) > 0:
+    if full_human_slices is None and not scene_human_paths and target_dur and target_dur > raw_total and len(scene_durations) > 0:
         shortfall = target_dur - raw_total
         extra_total = min(shortfall, len(scene_durations) * 2.2)
         per_scene_extra = extra_total / len(scene_durations)

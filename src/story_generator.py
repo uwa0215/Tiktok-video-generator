@@ -552,33 +552,238 @@ def _build_archetype(
     }
 
 
+def _cinema_pack_for_kind(kind: str, town_name: str, lead_name: str, clean_rule: str) -> dict[str, Any]:
+    """Return story-matched Vault Door sign, themed crowds, and 3D Command Monitor readouts for ANY story."""
+    lead_u = lead_name.upper()
+    town_u = town_name.upper()
+    if kind == "bunker_apocalypse":
+        return {
+            "vault_label": "BUNKER 100",
+            "crowd_chase": "zombies_chase",
+            "crowd_stare": "zombies_stare",
+            "crowd_bow": "zombies_bow",
+            "scr_live": f"{town_u}\nLIVE MONITOR",
+            "scr_search": f"SEARCH NAME:\n{lead_u}",
+            "scr_alert": "SUBJECT ZERO\nHAS RETURNED",
+            "scr_lock": "ALL BUNKERS:\nLOCKDOWN",
+            "scr_truth": "THE FIRST\nINFECTED",
+            "scr_count": "10  •  9  •  8\nACTIVATED",
+            "scr_outro": "PHASE 2\nHAS BEGUN",
+        }
+    if kind == "shadow":
+        return {
+            "vault_label": "SHADOW VAULT",
+            "crowd_chase": "shadows_chase",
+            "crowd_stare": "shadows_stare",
+            "crowd_bow": "shadows_bow",
+            "scr_live": f"{town_u}\nSHADOW GRID",
+            "scr_search": f"SEARCH HOST:\n{lead_u}",
+            "scr_alert": "SHADOW BREACH\nDETECTED",
+            "scr_lock": "MIDNIGHT:\nBLACKOUT",
+            "scr_truth": "ORIGINAL HOST\nIDENTIFIED",
+            "scr_count": "10  •  9  •  8\nSWAP BEGINS",
+            "scr_outro": "THE MIRRORS\nARE OPEN",
+        }
+    if kind == "timer":
+        return {
+            "vault_label": "TOWER CORE",
+            "crowd_chase": "townsfolk_stare",
+            "crowd_stare": "townsfolk_stare",
+            "crowd_bow": "townsfolk_bow",
+            "scr_live": f"{town_u}\nTIME REGISTRY",
+            "scr_search": f"SEARCH ID:\n{lead_u}",
+            "scr_alert": "TIME ANOMALY\n00:00:00",
+            "scr_lock": "ALL SECTORS:\nLOCKDOWN",
+            "scr_truth": "INFINITE TIME\nDETECTED",
+            "scr_count": "10  •  9  •  8\nRESETTING",
+            "scr_outro": "NEW CYCLE\nBEGINS",
+        }
+    if kind == "doll_smile":
+        return {
+            "vault_label": "VAULT 00",
+            "crowd_chase": "townsfolk_stare",
+            "crowd_stare": "townsfolk_stare",
+            "crowd_bow": "townsfolk_bow",
+            "scr_live": f"{town_u}\nFACE ARCHIVE",
+            "scr_search": f"SCAN FACE:\n{lead_u}",
+            "scr_alert": "SMILE BREACH\nCONTAINMENT",
+            "scr_lock": "ALL DOORS:\nSEALED",
+            "scr_truth": "THE ORIGINAL\nVESSEL",
+            "scr_count": "10  •  9  •  8\nAWAKENING",
+            "scr_outro": "DO NOT\nSMILE NOW",
+        }
+    if kind == "sky_rain":
+        return {
+            "vault_label": "DOME CORE",
+            "crowd_chase": "townsfolk_stare",
+            "crowd_stare": "townsfolk_stare",
+            "crowd_bow": "townsfolk_bow",
+            "scr_live": f"{town_u}\nDOME CONTROL",
+            "scr_search": f"MEMORY LOG:\n{lead_u}",
+            "scr_alert": "SKY BREACH\nALERT",
+            "scr_lock": "MEMORY WIPE:\nACTIVE",
+            "scr_truth": "IMMUNE SUBJECT\nFOUND",
+            "scr_count": "10  •  9  •  8\nOPENING SKY",
+            "scr_outro": "THE DOME\nIS FALLING",
+        }
+    if kind == "silence":
+        return {
+            "vault_label": "SILENT VAULT",
+            "crowd_chase": "shadows_chase",
+            "crowd_stare": "townsfolk_stare",
+            "crowd_bow": "townsfolk_bow",
+            "scr_live": f"{town_u}\nAUDIO RADAR",
+            "scr_search": f"VOICE PRINT:\n{lead_u}",
+            "scr_alert": "SOUND BREACH\nDETECTED",
+            "scr_lock": "RED PROTOCOL:\nLOCKDOWN",
+            "scr_truth": "THE VOICE IT\nOBEYS",
+            "scr_count": "10  •  9  •  8\nAWAKENING",
+            "scr_outro": "IT HEARD\nEVERYTHING",
+        }
+    # Adaptive custom story premise!
+    return {
+        "vault_label": "SECTOR 100",
+        "crowd_chase": "shadows_chase",
+        "crowd_stare": "townsfolk_stare",
+        "crowd_bow": "townsfolk_bow",
+        "scr_live": f"{town_u}\nLIVE MONITOR",
+        "scr_search": f"SEARCH NAME:\n{lead_u}",
+        "scr_alert": "ANOMALY ZERO\nHAS RETURNED",
+        "scr_lock": "ALL SECTORS:\nLOCKDOWN",
+        "scr_truth": "RULE BREAKER\nIDENTIFIED",
+        "scr_count": "10  •  9  •  8\nACTIVATED",
+        "scr_outro": "PHASE 2\nHAS BEGUN",
+    }
+
+
+def _build_english_archetype(
+    clean_rule: str,
+    town_name: str,
+    lead: str,
+    friend: str,
+    elder: str,
+    kid: str,
+) -> dict[str, Any]:
+    """Viral first-person English mystery script matching reference video cadence ('In this town...')."""
+    r = clean_rule.lower()
+    is_bunker = any(k in r for k in ["bunker", "zombie", "apocalypse", "subject zero", "underground"])
+    kind = "bunker_apocalypse" if is_bunker else (
+        "shadow" if any(k in r for k in ["shadow", "midnight", "dark"]) else
+        "timer" if any(k in r for k in ["number", "timer", "clock", "age", "years"]) else
+        "doll_smile" if any(k in r for k in ["smile", "laugh", "doll", "mask"]) else
+        "sky_rain" if any(k in r for k in ["rain", "sky", "look up", "cloud"]) else
+        "silence" if any(k in r for k in ["speak", "silent", "sound", "voice", "red light"]) else
+        "custom"
+    )
+    if is_bunker:
+        return {
+            "kind": "bunker_apocalypse",
+            "bgm_mood": "eerie",
+            "hook_mood": "sunset",
+            "day_mood": "day",
+            "dusk_mood": "sunset",
+            "night_mood": "night",
+            "alert_mood": "red_alert",
+            "sky_anomaly": "red_moon",
+            "prop_type": "warning_sign",
+            "prop_label": "BUNKER 100",
+            "secret_loc": "monitor_command",
+            "house_height_mode": "varied",
+            "streetlight_color": "#ff9e64",
+            "climax_light": "#ef4444",
+            "cold_open": f"In this town, everyone has an underground bunker... except me. My name is {lead}.",
+            "hook_intro": f"Ten years ago, the apocalypse hit {town_name}. Every family was given a secret bunker—but no two bunkers were the same.",
+            "personal_stake": f"Deep beneath the ground, the central shaft dropped past dozens of numbered worlds, each stranger than the last.",
+            "home_dialogue": f"Bunker number one was built entirely out of curved glass beneath the ocean, where people watched glowing fish drift overhead.",
+            "elder_lore": f"Bunker number seven was a gilded mansion run by {elder}, with gold chandeliers, a warm indoor pool, and endless banquets.",
+            "rooftop_clue": f"Bunker sixty-six was a cold steel corridor with a hundred sealed doors—and they said nobody ever opened the final vault.",
+            "bridge_clue": f"While everyone lived safe underground, I slept on flattened cardboard inside an abandoned gas station, hiding every single night.",
+            "curfew_panic": f"Until one night, peering over the counter through the dark glass, I noticed something terrifying about the creatures outside.",
+            "alley_sneak": f"They chased everyone else across the empty streets of {town_name}... yet whenever I walked straight through them, they never attacked.",
+            "friend_warn": f"Instead, every single one of them froze dead in their tracks, turned their heads in unison, and stared straight into my eyes.",
+            "kid_danger": f"So I followed them down a hidden passage beneath the ruins, straight toward a colossal steel vault marked Bunker One Hundred.",
+            "eruption": f"My hand trembled as I touched the freezing metal door—and in a blinding blast of white light, the giant vault unlocked itself!",
+            "rescue": f"Inside stood a circular command room lined with hundreds of live monitors watching every bunker across {town_name}.",
+            "violation": f"Every survivor in the city was listed on the main terminal... so I typed my own name, {lead}, and hit search.",
+            "closeup_terror": f"Instantly every screen snapped blood-red! The warning blared: Subject Zero has returned. All bunkers initiate lockdown!",
+            "loophole": f"I spun around as hundreds of them poured into the room behind me—not attacking, just staring as if they had waited ten years for me.",
+            "chamber_reveal": f"An old lab recording flickered on: {elder} holding a newborn baby with a barcode on the blanket... that baby was me. The first infected.",
+            "confession": f"That was the moment the truth hit me. The bunkers were never built to protect them from the monsters—they were built to protect them from me.",
+            "climax_sky": f"For the first time in ten years, every single creature dropped to one knee and bowed as the giant screen counted down: ten, nine, eight!",
+            "outro_cta": f"Across {town_name}, every bunker door unlocked at once, and a voice whispered: Phase two has begun. Would you save them? Comment below!",
+        }
+
+    return {
+        "kind": kind,
+        "bgm_mood": "eerie",
+        "hook_mood": "sunset",
+        "day_mood": "day",
+        "dusk_mood": "sunset",
+        "night_mood": "night",
+        "alert_mood": "red_alert",
+        "sky_anomaly": "purple_rift",
+        "prop_type": "warning_sign",
+        "prop_label": "WARNING",
+        "secret_loc": "monitor_command",
+        "house_height_mode": "varied",
+        "streetlight_color": "#ff9e64",
+        "climax_light": "#ef4444",
+        "cold_open": f"In this town, {clean_rule}... and everyone obeys without question. Everyone except me. My name is {lead}.",
+        "hook_intro": f"Ten years ago, the strange law took over {town_name}. People panicked in the streets, racing indoors before the signal sounded.",
+        "personal_stake": f"Beneath the quiet surface of {town_name}, hidden levels kept the powerful safe while everyone else lived in fear.",
+        "home_dialogue": f"Some families hid inside glass domes beneath the water, pretending the rule outside could never reach them.",
+        "elder_lore": f"Others lived behind marble pillars and gold chandeliers under {elder}, whispering that breaking the rule meant disappearing forever.",
+        "rooftop_clue": f"Yet deep beneath the town stretched a cold steel corridor of sealed doors—and rumors said the final vault held the real answer.",
+        "bridge_clue": f"While everyone else followed orders blindly, I hid alone in an abandoned station at night, piecing together clues about my missing family.",
+        "curfew_panic": f"One night, peeking over the counter into the dark street, I realized the rule was not protecting anyone at all.",
+        "alley_sneak": f"Whenever the siren sounded, the others ran for their lives—yet when I stepped directly into the open street, nothing touched me.",
+        "friend_warn": f"Instead, every figure in the darkness froze at the exact same second and slowly turned to stare directly at my face.",
+        "kid_danger": f"My heart pounded as they parted to clear a path down a steel tunnel leading straight to the giant locked vault at the end.",
+        "eruption": f"I pressed my palm against the freezing steel door—and in a blinding flash of white light, the massive locks spun open for me!",
+        "rescue": f"Inside waited a circular surveillance center watching every street, home, and citizen across all of {town_name}.",
+        "violation": f"Every single resident had a live file on the giant terminal... so I walked up to the console and typed my name: {lead}.",
+        "closeup_terror": f"Every screen flashed crimson red! Sirens screamed across the room as the giant display warned that Anomaly Zero had returned!",
+        "loophole": f"I spun around as silent figures surrounded the console—not attacking, not moving, just waiting for my command.",
+        "chamber_reveal": f"An old recording played of {elder} confessing why the rule existed in the first place... and the face on the original file was mine.",
+        "confession": f"My hands went cold as the truth clicked into place. The rule was never made to protect me from this town—it was made to protect the town from me.",
+        "climax_sky": f"One by one, the entire crowd dropped to their knees before me as the red screen began counting down: ten, nine, eight!",
+        "outro_cta": f"Every lock in {town_name} snapped open at once as the screen flashed Phase Two. If you were {lead}, what would you do next? Comment below!",
+    }
+
+
 def _try_gemini_screenwriter(
     clean_rule: str,
     story_slug: str,
     voice: str,
     target_duration: float,
     api_key: str,
+    language: str = "tl",
 ) -> Optional[StoryConfig]:
-    """Use Gemini 2.5 Flash to author a unique 20-scene Tagalog StoryConfig with fresh cast & locations."""
+    """Use Gemini 2.5 Flash to author a unique 20-scene viral Roblox-Cinema StoryConfig."""
     n_scenes = 4 if (0 < target_duration <= 45) else (8 if target_duration <= 105 else 20)
-    prompt = f"""Ikaw ay isang premyadong Pinoy film/TikTok mystery screenwriter ('Sa Bayang Ito...' genre).
-Sumulat ng kumpletong, nakaka-hook, at parang TOTOONG PELIKULA na JSON storyboard para sa premise na ito:
-PREMISE: "Sa bayang ito, {clean_rule}"
+    lang_note = (
+        f'Write crisp, gripping viral first-person English narration ("In this town, {clean_rule}... except me. My name is...").'
+        if language == "en"
+        else f'Sumulat ng nakaka-hook at natural na Tagalog first-person/cinema narration ("Sa bayang ito, {clean_rule}...").'
+    )
+    prompt = f"""You are an elite viral Roblox-Blender 3D animated short-film director (like viral 'In This Town...' / 'Sa Bayang Ito...' TikTok mini-movies).
+Author a complete validated JSON StoryConfig for this premise: "{clean_rule}"
 
-MAHALAGANG BATAS:
-1. Gumawa ng eksaktong {n_scenes} scenes (target {int(target_duration)}s total, ~20-26 natural Tagalog words bawat scene).
-2. NATATANGING CAST AT BIDA: Gumawa ng bagong bida (babae o lalaki), ibang kasama, at ibang outfits ("casual","jacket","uniform","hoodie","dress","apron","vest"), accessories ("none","backpack","scarf","badge"), at hair_style ("short","spiky","long","cap","bun","ponytail","curly","straw_hat","twin_buns","bob","side_part","beret","bandana").
-3. IBA'T IBANG LOKASYON: Gumamit ng halo ng mga lokasyong babagay sa kwento mula sa 12 sets na ito: ["main_street", "town_plaza", "house_interior", "dark_alley", "rooftop", "control_room", "underground_vault", "park_bridge", "school_classroom", "night_market", "harbor_pier", "forest_shrine"].
-4. COLD OPEN, TWO-SPEAKER DIALOGUE ('Linya 1!' ... 'Linya 2!' na may `"speaking": true`), PREMISE-SPECIFIC LOOPHOLE, at CLIFFHANGER!
+STRICT CINEMA DIRECTIVES:
+1. Exactly {n_scenes} scenes (target {int(target_duration)}s total, ~20-26 spoken words per scene). {lang_note}
+2. UNIQUE CAST: Invent a fresh protagonist (male or female) with iconic Roblox-cinema silhouette (outfit in ["casual","jacket","uniform","hoodie","dress","apron","vest","suit","labcoat","tattered"], accessory in ["backpack_scarf","backpack","scarf","badge","none"], hair_style in ["short","spiky","long","cap","bun","ponytail","curly","straw_hat","twin_buns","bob","side_part","beret","bandana"]).
+3. USE HIGH-IMPACT CINEMA SETS from all 18 locations: ["main_street", "cutaway_underground", "underwater_dome", "luxury_mansion", "vault_corridor", "monitor_command", "abandoned_station", "town_plaza", "house_interior", "dark_alley", "rooftop", "control_room", "underground_vault", "park_bridge", "school_classroom", "night_market", "harbor_pier", "forest_shrine"].
+4. USE SIGNATURE VIRAL CAMERA SHOTS across acts:
+   - Opening: "drone_dive", then "back_to_front_hero" (with crowd_mode="civilians_run"), then "elevator_descend" (in cutaway_underground) or "front_chase_pullback".
+   - World showcase: "orbit" (in underwater_dome, target_character=null, distance=22, height=7.2) or "wide_establishing" (in luxury_mansion, target_character=null, distance=13.8, height=5.2).
+   - Mystery & Vault reveal: "corridor_push" (in vault_corridor with door_open=true and custom vault_label), action="touch_door", sfx=["vault_open"].
+   - Command Center Twist: "screen_tilt_reveal" (in monitor_command with dynamic screen_text like "SEARCH NAME:\\nNAME" then screen_alert=true + mood="red_alert" + screen_text="ANOMALY ZERO\\nHAS RETURNED" + sfx=["red_klaxon","countdown_beep"]), plus "crowd_part_track" with crowd_mode in ["zombies_chase","zombies_stare","zombies_bow","townsfolk_stare","townsfolk_bow","shadows_chase","shadows_stare","shadows_bow"].
 5. Moods: ["day", "sunset", "night", "eerie", "storm", "red_alert", "warm_indoor"].
-6. camera.shot: ["wide_establishing", "push_in", "pull_out", "orbit", "over_shoulder", "closeup_reaction", "low_angle_sky", "high_angle_town", "dolly_track", "dramatic_tilt_up", "two_shot_interaction"].
-7. expression: ["neutral", "happy", "laugh", "curious", "talking", "shocked", "scared", "panic", "suspicious", "angry", "whisper"].
-8. action: ["idle", "walk", "walk_and_stop", "talking_walk", "run", "talk", "warn", "startle_jump", "step_back", "peek", "crouch_hide", "sit", "kneel", "knock_door", "inspect", "look_up", "point_up", "cover_mouth", "wave", "shiver", "freeze", "head_turn"].
-9. props.type: ["clock_tower", "red_signal_beam", "gold_tower", "tiny_shack", "warning_sign", "glowing_shadow", "spotlight", "glowing_key", "telescope", "treasure_chest"].
-10. sfx: ["whoosh", "vine_boom", "heartbeat", "siren_beep", "gasp_sting", "thunder", "chime", "riser", "clock_toll", "footsteps"].
-11. town.biome: ["mountain_valley", "coastal_bay", "metro_city", "heritage_pueblo", "forest_barrio"].
+6. Actions: ["idle","walk","walk_and_stop","talking_walk","run","sprint_camera","talk","warn","startle_jump","step_back","peek","peek_counter","crouch_hide","lie_down","sit","kneel","bow_kneel","touch_door","type_console","stare_freeze","knock_door","inspect","look_up","point_up","cover_mouth","wave","shiver","freeze","head_turn"].
+7. SFX: ["whoosh","vine_boom","heartbeat","siren_beep","gasp_sting","thunder","chime","riser","clock_toll","footsteps","vault_open","typing_clicks","red_klaxon","countdown_beep"].
+8. town.biome: ["mountain_valley", "coastal_bay", "metro_city", "heritage_pueblo", "forest_barrio"].
 
-Return ONLY valid JSON matching StoryConfig (slug="{story_slug}", voice="{voice}", target_duration={target_duration})."""
+Return ONLY valid JSON matching StoryConfig (slug="{story_slug}", language="{language}", voice="{voice}", target_duration={target_duration})."""
 
     url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key.strip()}"
     payload = json.dumps(
@@ -607,15 +812,17 @@ Return ONLY valid JSON matching StoryConfig (slug="{story_slug}", voice="{voice}
 def generate_story_from_rule(
     rule: str,
     slug: Optional[str] = None,
-    voice: str = "gtl-pinay-kwento",
+    voice: str = "pinoy-kwentista-male",
+    language: str = "tl",
     target_duration: float = 180.0,
     bgm_override: Optional[str] = None,
     house_style_override: Optional[str] = None,
     gemini_api_key: Optional[str] = None,
 ) -> StoryConfig:
-    """Turn any Tagalog premise/rule into a unique movie-grade storyboard with a fresh cast & setting."""
+    """Turn ANY Tagalog or English premise into a full Roblox-Cinema 3D storyboard with fresh cast & world."""
     clean_rule = rule.strip().rstrip(".!")
-    clean_rule = re.sub(r"^sa bayang ito[,:\s]+", "", clean_rule, flags=re.IGNORECASE).strip()
+    clean_rule = re.sub(r"^(?:sa bayang ito|in this town)[,:\s]+", "", clean_rule, flags=re.IGNORECASE).strip()
+    lang = "en" if language == "en" else "tl"
 
     story_slug = slug or f"story_{slugify_tagalog(clean_rule)}"
     active_key = (gemini_api_key or os.environ.get("GEMINI_API_KEY") or "").strip()
@@ -626,6 +833,7 @@ def generate_story_from_rule(
             voice=voice,
             target_duration=target_duration,
             api_key=active_key,
+            language=lang,
         )
         if ai_story is not None:
             return ai_story
@@ -643,14 +851,14 @@ def generate_story_from_rule(
 
     town_name = _pick_fresh(TOWN_NAMES, used_towns, lambda x: x, rng)
     r_low = clean_rule.lower()
-    if re.search(r"\b(manika|tindahan|ngiti|ngumiti|tawa|tumawa|palengke)\b", r_low):
-        world = dict(WORLD_SETTINGS[2])  # heritage_market (night_market stalls & lanterns!)
-    elif re.search(r"\b(dagat|isla|ulan|umuulan|asul|mangingisda|baybayin)\b", r_low):
-        world = dict(WORLD_SETTINGS[0])  # coastal_harbor (harbor_pier & bangka boats!)
-    elif re.search(r"\b(numero|oras|yaman|paaralan|eskwela|mabubuhay)\b", r_low):
-        world = dict(WORLD_SETTINGS[3])  # metro_academy (school_classroom & skyscrapers!)
-    elif re.search(r"\b(anino|hatinggabi|gubat|multo|engkanto|sumpa)\b", r_low):
-        world = dict(WORLD_SETTINGS[1])  # mountain_shrine (forest_shrine & lanterns!)
+    if re.search(r"\b(manika|tindahan|ngiti|ngumiti|tawa|tumawa|palengke|doll|smile)\b", r_low):
+        world = dict(WORLD_SETTINGS[2])  # heritage_market
+    elif re.search(r"\b(dagat|isla|ulan|umuulan|asul|mangingisda|baybayin|ocean|rain)\b", r_low):
+        world = dict(WORLD_SETTINGS[0])  # coastal_harbor
+    elif re.search(r"\b(numero|oras|yaman|paaralan|eskwela|mabubuhay|number|timer|clock)\b", r_low):
+        world = dict(WORLD_SETTINGS[3])  # metro_academy
+    elif re.search(r"\b(anino|hatinggabi|gubat|multo|engkanto|sumpa|shadow|midnight)\b", r_low):
+        world = dict(WORLD_SETTINGS[1])  # mountain_shrine
     else:
         world = dict(_pick_fresh(WORLD_SETTINGS, used_biomes, lambda x: x["biome"], rng))
 
@@ -658,16 +866,28 @@ def generate_story_from_rule(
     shirts = rng.sample(SHIRT_COLORS, 4)
     accents = rng.sample(ACCENT_COLORS, 4)
 
-    arc = _build_archetype(
-        clean_rule=clean_rule,
-        town_name=town_name,
-        lead=lead_prof["name"],
-        lead_honorific=lead_prof["honorific"],
-        friend=friend_prof["name"],
-        elder=elder_prof["name"],
-        kid=kid_prof["name"],
-        world=world,
-    )
+    if lang == "en":
+        arc = _build_english_archetype(
+            clean_rule=clean_rule,
+            town_name=town_name,
+            lead=lead_prof["name"],
+            friend=friend_prof["name"],
+            elder=elder_prof["name"],
+            kid=kid_prof["name"],
+        )
+    else:
+        arc = _build_archetype(
+            clean_rule=clean_rule,
+            town_name=town_name,
+            lead=lead_prof["name"],
+            lead_honorific=lead_prof["honorific"],
+            friend=friend_prof["name"],
+            elder=elder_prof["name"],
+            kid=kid_prof["name"],
+            world=world,
+        )
+
+    cpack = _cinema_pack_for_kind(arc["kind"], town_name, lead_prof["name"], clean_rule)
 
     if bgm_override and bgm_override in ("mysterious", "tense", "quirky", "eerie"):
         arc["bgm_mood"] = bgm_override
@@ -694,7 +914,7 @@ def generate_story_from_rule(
             hair_color=rng.choice(HAIR_COLORS),
             hair_style=lead_prof["hair_style"],
             outfit="jacket" if arc["kind"] == "bunker_apocalypse" else lead_prof["outfit"],
-            accessory="backpack_scarf" if arc["kind"] == "bunker_apocalypse" else lead_prof["accessory"],
+            accessory=lead_prof["accessory"] if lead_prof["accessory"] != "none" else "backpack_scarf",
             facial_hair=lead_prof["facial_hair"],
             glasses=lead_prof["glasses"],
             scale=0.97 if lead_prof["gender"] == "female" else 1.02,
@@ -758,12 +978,21 @@ def generate_story_from_rule(
         palette=palette,
     )
 
+    # Universal Reference-Video Cinema Choreography for EVERY future story (with unique sets/crowds/screens per premise!)
+    outdoor_drone_loc = "main_street" if world["cold_open_loc"] in ("dark_alley", "school_classroom", "house_interior") else world["cold_open_loc"]
+    if arc["kind"] == "bunker_apocalypse":
+        outdoor_drone_loc = "main_street"
+    showcase_a_loc = "underwater_dome" if arc["kind"] in ("bunker_apocalypse", "sky_rain", "custom") else world["hub_loc"]
+    showcase_b_loc = "luxury_mansion" if arc["kind"] in ("bunker_apocalypse", "timer", "custom", "doll_smile") else world["stake_loc"]
+    is_dome_a = showcase_a_loc == "underwater_dome"
+    is_mansion_b = showcase_b_loc == "luxury_mansion"
+
     scenes: list[SceneConfig] = [
-        # === ACT 1: DRONE CITY DIVE, HERO REVEAL, CHASE & UNDERGROUND CUTAWAY ===
+        # === ACT 1: DRONE CITY DIVE, BEHIND-TO-FRONT HERO REVEAL, CHAOS & CUTAWAY / CHASE ===
         SceneConfig(
             id="s01_drone_opening",
             beat="hook",
-            location="main_street" if arc["kind"] == "bunker_apocalypse" else world["cold_open_loc"],
+            location=outdoor_drone_loc,
             duration=7.6,
             mood=arc["hook_mood"],
             fog_density=0.22,
@@ -779,7 +1008,7 @@ def generate_story_from_rule(
         SceneConfig(
             id="s02_hero_reveal_and_chaos",
             beat="hook",
-            location="main_street" if arc["kind"] == "bunker_apocalypse" else world["hub_loc"],
+            location="main_street",
             duration=8.2,
             mood=arc["hook_mood"],
             fog_density=0.14,
@@ -792,18 +1021,18 @@ def generate_story_from_rule(
             props=[SceneProp(type=arc["prop_type"], position=(-3.6, 0.0, -7.5), scale=1.05, label=arc["prop_label"])],
             sfx=["clock_toll"],
             transition="cut",
-            crowd_mode="civilians_run" if arc["kind"] == "bunker_apocalypse" else "none",
+            crowd_mode="civilians_run",
         ),
         SceneConfig(
             id="s03_underground_cutaway",
             beat="normal_life",
-            location="cutaway_underground" if arc["kind"] in ("bunker_apocalypse", "timer", "custom") else world["stake_loc"],
+            location="cutaway_underground",
             duration=8.4,
             mood=arc["hook_mood"],
             fog_density=0.06,
             narration=arc["personal_stake"],
             camera=CameraConfig(
-                shot="elevator_descend" if arc["kind"] in ("bunker_apocalypse", "timer", "custom") else "front_chase_pullback",
+                shot="elevator_descend",
                 target=(0.0, -6.0, -4.0),
                 distance=15.0,
                 height=3.4,
@@ -815,29 +1044,27 @@ def generate_story_from_rule(
             props=[],
             sfx=["chime", "whoosh"],
             transition="cross_dissolve",
-            crowd_mode="none" if arc["kind"] in ("bunker_apocalypse", "timer", "custom") else "civilians_run",
         ),
 
-        # === ACT 2: HIGH-CONCEPT WORLD MONTAGE (UNDERWATER DOME, GOLD MANSION, VAULT CORRIDOR) ===
+        # === ACT 2: HIGH-CONCEPT WORLD MONTAGE (UNIQUE PER STORY: DOME, MANSION, HARBOR, MARKET, SHRINE) ===
         SceneConfig(
             id="s04_world_showcase_a",
             beat="normal_life",
-            location="underwater_dome" if arc["kind"] == "bunker_apocalypse" else world["indoor_loc"],
+            location=showcase_a_loc,
             duration=8.8,
-            mood="day" if arc["kind"] == "bunker_apocalypse" else "warm_indoor",
+            mood="day" if is_dome_a else arc["day_mood"],
             fog_density=0.05,
             narration=arc["home_dialogue"],
             camera=CameraConfig(
-                shot="orbit" if arc["kind"] == "bunker_apocalypse" else "two_shot_interaction",
-                target=(0.0, 3.6, -3.5) if arc["kind"] == "bunker_apocalypse" else (0.0, 1.8, 0.0),
-                target_character=None if arc["kind"] == "bunker_apocalypse" else "friend",
-                secondary_character=None if arc["kind"] == "bunker_apocalypse" else "lead",
-                distance=22.0 if arc["kind"] == "bunker_apocalypse" else 8.2,
-                height=7.2 if arc["kind"] == "bunker_apocalypse" else 3.6,
+                shot="orbit" if is_dome_a else "dutch_overhead",
+                target=(0.0, 3.6, -3.5) if is_dome_a else (0.0, 2.0, -2.0),
+                target_character=None if is_dome_a else "lead",
+                distance=22.0 if is_dome_a else 11.0,
+                height=7.2 if is_dome_a else 5.2,
             ),
             characters=[
-                SceneCharacterState(id="friend", position=(1.4, 0.9 if arc["kind"] == "bunker_apocalypse" else 0.0, -2.8 if arc["kind"] == "bunker_apocalypse" else 1.0), rotation_y=-75, start_expression="scared", expression="panic", reaction_at=0.25, action="warn", look_at="lead", speaking=True),
-                SceneCharacterState(id="lead", position=(-1.4, 0.9 if arc["kind"] == "bunker_apocalypse" else 0.0, -2.8 if arc["kind"] == "bunker_apocalypse" else 1.0), rotation_y=75, start_expression="curious", expression="angry", reaction_at=0.45, action="talk", look_at="friend", speaking=True),
+                SceneCharacterState(id="friend", position=(1.4, 0.9 if is_dome_a else 0.0, -2.8 if is_dome_a else 0.6), rotation_y=-75, start_expression="scared", expression="panic", reaction_at=0.25, action="warn", look_at="lead", speaking=True),
+                SceneCharacterState(id="lead", position=(-1.4, 0.9 if is_dome_a else 0.0, -2.8 if is_dome_a else 0.6), rotation_y=75, start_expression="curious", expression="angry", reaction_at=0.45, action="talk", look_at="friend", speaking=True),
             ],
             props=[],
             sfx=["whoosh"],
@@ -846,23 +1073,22 @@ def generate_story_from_rule(
         SceneConfig(
             id="s05_world_showcase_b",
             beat="lore",
-            location="luxury_mansion" if arc["kind"] in ("bunker_apocalypse", "timer") else world["indoor_loc"],
+            location=showcase_b_loc,
             duration=8.8,
-            mood="warm_indoor",
+            mood="warm_indoor" if is_mansion_b else arc["dusk_mood"],
             fog_density=0.06,
             narration=arc["elder_lore"],
             camera=CameraConfig(
-                shot="wide_establishing" if arc["kind"] in ("bunker_apocalypse", "timer") else "two_shot_interaction",
-                target=(0.0, 3.6, -3.5) if arc["kind"] in ("bunker_apocalypse", "timer") else (0.0, 1.8, 0.0),
-                target_character=None if arc["kind"] in ("bunker_apocalypse", "timer") else "elder",
-                secondary_character=None if arc["kind"] in ("bunker_apocalypse", "timer") else "lead",
-                distance=13.8 if arc["kind"] in ("bunker_apocalypse", "timer") else 8.6,
-                height=5.2 if arc["kind"] in ("bunker_apocalypse", "timer") else 3.6,
+                shot="wide_establishing",
+                target=(0.0, 3.6, -3.5) if is_mansion_b else (0.0, 2.0, -2.0),
+                target_character=None,
+                distance=13.8 if is_mansion_b else 12.0,
+                height=5.2 if is_mansion_b else 4.8,
             ),
             characters=[
-                SceneCharacterState(id="elder", position=(2.9, 0.0, -5.8), rotation_y=-35, start_expression="happy", expression="suspicious", reaction_at=0.35, action="talk", look_at="lead", speaking=True),
-                SceneCharacterState(id="lead", position=(-1.8, 0.0, -6.4), rotation_y=25, start_expression="curious", expression="shocked", reaction_at=0.4, action="idle", look_at="elder"),
-                SceneCharacterState(id="kid", position=(1.2, 0.0, -7.2), rotation_y=-15, expression="happy", action="idle", look_at="elder"),
+                SceneCharacterState(id="elder", position=(2.9 if is_mansion_b else 2.2, 0.0, -5.8 if is_mansion_b else -1.4), rotation_y=-35, start_expression="happy", expression="suspicious", reaction_at=0.35, action="talk", look_at="lead", speaking=True),
+                SceneCharacterState(id="lead", position=(-1.8 if is_mansion_b else -2.0, 0.0, -6.4 if is_mansion_b else -1.4), rotation_y=25, start_expression="curious", expression="shocked", reaction_at=0.4, action="idle", look_at="elder"),
+                SceneCharacterState(id="kid", position=(1.2 if is_mansion_b else 0.0, 0.0, -7.2 if is_mansion_b else -3.0), rotation_y=-15, expression="happy", action="idle", look_at="elder"),
             ],
             props=[],
             sfx=["chime"],
@@ -871,38 +1097,35 @@ def generate_story_from_rule(
         SceneConfig(
             id="s06_mystery_corridor_or_clue",
             beat="lore",
-            location="vault_corridor" if arc["kind"] == "bunker_apocalypse" else world["clue_loc"],
+            location="vault_corridor",
             duration=8.4,
-            mood="night" if arc["kind"] == "bunker_apocalypse" else arc["dusk_mood"],
+            mood="night",
             fog_density=0.14,
             narration=arc["rooftop_clue"],
-            camera=CameraConfig(shot="corridor_push" if arc["kind"] == "bunker_apocalypse" else "dutch_overhead", target_character="lead", distance=8.8, height=3.5),
+            camera=CameraConfig(shot="corridor_push", target_character="lead", distance=8.8, height=3.5),
             characters=[
                 SceneCharacterState(id="lead", position=(0.0, 0.0, 1.0), rotation_y=180, start_expression="curious", expression="shocked", reaction_at=0.32, action="walk_and_stop", move_to=(0.0, 0.0, -5.0)),
             ],
             props=[],
             sfx=["riser"],
             transition="cross_dissolve",
+            vault_label=cpack["vault_label"],
         ),
         SceneConfig(
             id="s07_lonely_hideout",
             beat="lore",
-            location="abandoned_station" if arc["kind"] == "bunker_apocalypse" else world["kid_loc"],
+            location="abandoned_station",
             duration=8.6,
-            mood="night" if arc["kind"] == "bunker_apocalypse" else arc["dusk_mood"],
+            mood="night",
             fog_density=0.18,
             narration=arc["bridge_clue"],
             camera=CameraConfig(
-                shot="high_angle_town" if arc["kind"] == "bunker_apocalypse" else "two_shot_interaction",
-                target_character="lead" if arc["kind"] == "bunker_apocalypse" else "kid",
-                secondary_character=None if arc["kind"] == "bunker_apocalypse" else "lead",
+                shot="high_angle_town",
+                target_character="lead",
                 distance=7.2,
                 height=4.8,
             ),
             characters=[
-                SceneCharacterState(id="lead", position=(0.0, 0.0, 0.4), rotation_y=0, expression="scared", action="lie_down" if arc["kind"] == "bunker_apocalypse" else "kneel", look_at="camera"),
-                SceneCharacterState(id="kid", position=(-1.4, 0.0, 1.2), rotation_y=75, expression="scared", action="talk", look_at="lead", speaking=True),
-            ] if arc["kind"] != "bunker_apocalypse" else [
                 SceneCharacterState(id="lead", position=(0.0, 0.0, 0.4), rotation_y=0, expression="scared", action="lie_down"),
             ],
             props=[],
@@ -910,65 +1133,61 @@ def generate_story_from_rule(
             transition="cross_dissolve",
         ),
 
-        # === ACT 3: DISCOVERING THE ANOMALY & STARING CROWD ===
+        # === ACT 3: WINDOW DISCOVERY, CROWD CHASE & EERIE FREEZE-STARE ===
         SceneConfig(
             id="s08_window_discovery",
             beat="temptation",
-            location="abandoned_station" if arc["kind"] == "bunker_apocalypse" else world["rush_loc"],
+            location="abandoned_station",
             duration=8.4,
-            mood="night" if arc["kind"] == "bunker_apocalypse" else arc["dusk_mood"],
+            mood="night",
             fog_density=0.22,
             narration=arc["curfew_panic"],
-            camera=CameraConfig(shot="over_shoulder" if arc["kind"] == "bunker_apocalypse" else "front_chase_pullback", target_character="lead", distance=6.5, height=2.6),
+            camera=CameraConfig(shot="over_shoulder", target_character="lead", distance=6.5, height=2.6),
             characters=[
-                SceneCharacterState(id="lead", position=(0.0, 0.0, -1.2), rotation_y=180, start_expression="scared", expression="shocked", reaction_at=0.35, action="peek_counter" if arc["kind"] == "bunker_apocalypse" else "head_turn"),
+                SceneCharacterState(id="lead", position=(0.0, 0.0, -1.2), rotation_y=180, start_expression="scared", expression="shocked", reaction_at=0.35, action="peek_counter"),
             ],
             props=[],
             sfx=["footsteps", "clock_toll"],
             transition="cut",
-            crowd_mode="civilians_run" if arc["kind"] != "bunker_apocalypse" else "none",
         ),
         SceneConfig(
             id="s09_crowd_chase_anomaly",
             beat="temptation",
-            location="main_street" if arc["kind"] == "bunker_apocalypse" else world["sneak_loc"],
+            location="main_street",
             duration=8.6,
             mood=arc["hook_mood"] if arc["kind"] == "bunker_apocalypse" else arc["night_mood"],
             fog_density=0.26,
             narration=arc["alley_sneak"],
             camera=CameraConfig(shot="crowd_part_track", target_character="lead", distance=7.8, height=2.8),
             characters=[
-                SceneCharacterState(id="lead", position=(0.0, 0.0, -2.5), rotation_y=0, start_expression="scared", expression="shocked", reaction_at=0.35, action="walk", move_to=(0.0, 0.0, 3.8)),
+                SceneCharacterState(id="lead", position=(0.0, 0.0, -2.5), rotation_y=0, start_expression="scared", expression="shocked", reaction_at=0.35, action="sprint_camera", move_to=(0.0, 0.0, 3.8)),
             ],
             props=[],
             sfx=["footsteps", "heartbeat"],
             transition="cross_dissolve",
-            crowd_mode="zombies_chase",
+            crowd_mode=cpack["crowd_chase"],
         ),
         SceneConfig(
             id="s10_they_freeze_and_stare",
             beat="temptation",
-            location="main_street" if arc["kind"] == "bunker_apocalypse" else world["sneak_loc"],
+            location="main_street",
             duration=8.8,
             mood=arc["hook_mood"] if arc["kind"] == "bunker_apocalypse" else arc["night_mood"],
             fog_density=0.28,
             narration=arc["friend_warn"],
-            camera=CameraConfig(shot="closeup_reaction" if arc["kind"] == "bunker_apocalypse" else "two_shot_interaction", target_character="lead", secondary_character="friend", distance=5.6, height=2.6),
+            camera=CameraConfig(shot="closeup_reaction", target_character="lead", distance=5.6, height=2.6),
             characters=[
                 SceneCharacterState(id="lead", position=(0.0, 0.0, 0.6), rotation_y=0, start_expression="curious", expression="shocked", reaction_at=0.28, action="stare_freeze", look_at="camera"),
-            ] if arc["kind"] == "bunker_apocalypse" else [
-                SceneCharacterState(id="friend", position=(-1.4, 0.0, 0.8), rotation_y=80, start_expression="scared", expression="panic", reaction_at=0.2, action="warn", look_at="lead", speaking=True),
-                SceneCharacterState(id="lead", position=(1.2, 0.0, 0.8), rotation_y=-80, start_expression="shocked", expression="angry", reaction_at=0.45, action="talk", look_at="friend", speaking=True),
             ],
             props=[],
             sfx=["gasp_sting", "heartbeat"],
             transition="cut",
-            crowd_mode="zombies_stare",
+            crowd_mode=cpack["crowd_stare"],
         ),
 
-        # === ACT 4: GIANT VAULT DOOR (BUNKER 100) OPENING IN BLINDING WHITE LIGHT ===
+        # === ACT 4: GIANT VAULT DOOR OPENING IN BLINDING WHITE LIGHT ===
         SceneConfig(
-            id="s11_leading_to_bunker_100",
+            id="s11_leading_to_vault",
             beat="temptation",
             location="vault_corridor",
             duration=8.6,
@@ -982,6 +1201,7 @@ def generate_story_from_rule(
             props=[],
             sfx=["footsteps", "riser"],
             transition="cross_dissolve",
+            vault_label=cpack["vault_label"],
         ),
         SceneConfig(
             id="s12_vault_door_opens",
@@ -999,9 +1219,10 @@ def generate_story_from_rule(
             sfx=["vault_open", "riser"],
             transition="cut",
             door_open=True,
+            vault_label=cpack["vault_label"],
         ),
 
-        # === ACT 5: CIRCULAR 48-SCREEN COMMAND CENTER -> SEARCHING NAME -> RED ALERT LOCKDOWN! ===
+        # === ACT 5: CIRCULAR 48-SCREEN COMMAND CENTER -> LIVE NAME SEARCH -> RED ALERT LOCKDOWN! ===
         SceneConfig(
             id="s13_enter_monitor_room",
             beat="escalation",
@@ -1017,7 +1238,7 @@ def generate_story_from_rule(
             props=[],
             sfx=["chime", "whoosh"],
             transition="flash",
-            screen_text=f"{town_name}\nLIVE MONITOR",
+            screen_text=cpack["scr_live"],
             screen_alert=False,
         ),
         SceneConfig(
@@ -1035,11 +1256,11 @@ def generate_story_from_rule(
             props=[],
             sfx=["typing_clicks", "riser"],
             transition="cut",
-            screen_text=f"SEARCH NAME:\n{lead_prof['name'].upper()}",
+            screen_text=cpack["scr_search"],
             screen_alert=False,
         ),
         SceneConfig(
-            id="s15_red_alert_subject_zero",
+            id="s15_red_alert_twist",
             beat="escalation",
             location="monitor_command",
             duration=8.8,
@@ -1053,11 +1274,11 @@ def generate_story_from_rule(
             props=[],
             sfx=["red_klaxon", "vine_boom"],
             transition="flash",
-            screen_text="SUBJECT ZERO\nHAS RETURNED",
+            screen_text=cpack["scr_alert"],
             screen_alert=True,
         ),
 
-        # === ACT 6: SURROUNDED, MIND-BLOWING IDENTITY TWIST & PHASE 2 COUNTDOWN CLIFFHANGER ===
+        # === ACT 6: SURROUNDED, RECORDING FLASHBACK, BOWING CROWD & COUNTDOWN CLIFFHANGER ===
         SceneConfig(
             id="s16_surrounded_waiting",
             beat="chase",
@@ -1073,16 +1294,16 @@ def generate_story_from_rule(
             props=[],
             sfx=["heartbeat", "riser"],
             transition="cut",
-            screen_text="ALL BUNKERS:\nLOCKDOWN",
+            screen_text=cpack["scr_lock"],
             screen_alert=True,
-            crowd_mode="zombies_stare",
+            crowd_mode=cpack["crowd_stare"],
         ),
         SceneConfig(
             id="s17_recording_flashback",
             beat="chase",
-            location="school_classroom" if arc["kind"] == "bunker_apocalypse" else arc["secret_loc"],
+            location="school_classroom",
             duration=9.0,
-            mood="warm_indoor" if arc["kind"] == "bunker_apocalypse" else "night",
+            mood="warm_indoor",
             fog_density=0.1,
             narration=arc["chamber_reveal"],
             camera=CameraConfig(shot="closeup_reaction", target_character="elder", distance=5.4, height=2.6),
@@ -1094,7 +1315,7 @@ def generate_story_from_rule(
             transition="flash",
         ),
         SceneConfig(
-            id="s18_protect_them_from_me",
+            id="s18_truth_realization",
             beat="chase",
             location="monitor_command",
             duration=9.2,
@@ -1108,9 +1329,9 @@ def generate_story_from_rule(
             props=[],
             sfx=["riser", "heartbeat"],
             transition="cross_dissolve",
-            screen_text="THE FIRST\nINFECTED",
+            screen_text=cpack["scr_truth"],
             screen_alert=True,
-            crowd_mode="zombies_stare",
+            crowd_mode=cpack["crowd_stare"],
         ),
         SceneConfig(
             id="s19_bow_and_countdown",
@@ -1127,9 +1348,9 @@ def generate_story_from_rule(
             props=[],
             sfx=["countdown_beep", "vine_boom"],
             transition="cut",
-            screen_text="10  •  9  •  8\nACTIVATED",
+            screen_text=cpack["scr_count"],
             screen_alert=True,
-            crowd_mode="zombies_bow",
+            crowd_mode=cpack["crowd_bow"],
         ),
         SceneConfig(
             id="s20_phase_two_cliffhanger",
@@ -1146,9 +1367,9 @@ def generate_story_from_rule(
             props=[],
             sfx=["gasp_sting", "red_klaxon"],
             transition="fade",
-            screen_text="PHASE 2\nHAS BEGUN",
+            screen_text=cpack["scr_outro"],
             screen_alert=True,
-            crowd_mode="zombies_bow",
+            crowd_mode=cpack["crowd_bow"],
         ),
     ]
 
@@ -1175,10 +1396,12 @@ def generate_story_from_rule(
             sc.camera.shake = 0.0
         prev_loc = sc.location
 
+    title_prefix = "In This Town" if lang == "en" else "Sa Bayang Ito"
     return StoryConfig(
         slug=story_slug,
-        title=f"Sa Bayang Ito ({town_name}): {clean_rule[:44]}",
+        title=f"{title_prefix} ({town_name}): {clean_rule[:44]}",
         rule=clean_rule,
+        language=lang,
         voice=voice,
         voice_rate="+4%",
         bgm_mood=arc["bgm_mood"],
@@ -1191,16 +1414,17 @@ def generate_story_from_rule(
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Generate a 3-minute multi-location Tagalog storyboard JSON from a rule."
+        description="Generate a 3-minute multi-location Roblox-Cinema storyboard JSON from a rule."
     )
-    parser.add_argument("--rule", required=True, help="Tagalog premise/rule for the town.")
+    parser.add_argument("--rule", required=True, help="Story premise/rule for the town.")
     parser.add_argument("--out", help="Output JSON path (defaults to stories/<slug>.json).")
     parser.add_argument("--slug", help="Optional custom slug.")
+    parser.add_argument("--language", default="tl", choices=["tl", "en"], help="Story language: tl or en.")
     parser.add_argument("--duration", type=float, default=180.0, help="Target duration in seconds (default: 180).")
     parser.add_argument(
         "--voice",
-        default="gtl-pinay-kwento",
-        help="Filipino TTS voice profile (default: gtl-pinay-kwento).",
+        default="pinoy-kwentista-male",
+        help="Voice profile (default: pinoy-kwentista-male).",
     )
     args = parser.parse_args()
 
@@ -1208,6 +1432,7 @@ def main() -> None:
         args.rule,
         slug=args.slug,
         voice=args.voice,
+        language=args.language,
         target_duration=args.duration,
     )
     out_path = Path(args.out) if args.out else Path("stories") / f"{story.slug}.json"

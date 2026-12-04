@@ -275,15 +275,30 @@ class SceneConfig(BaseModel):
     screen_text: Optional[str] = None
     screen_alert: bool = False
     door_open: bool = False
-    crowd_mode: Literal["none", "civilians_run", "zombies_chase", "zombies_stare", "zombies_bow"] = "none"
+    vault_label: Optional[str] = None
+    voice_audio_path: Optional[str] = None
+    crowd_mode: Literal[
+        "none",
+        "civilians_run",
+        "zombies_chase",
+        "zombies_stare",
+        "zombies_bow",
+        "townsfolk_stare",
+        "townsfolk_bow",
+        "shadows_chase",
+        "shadows_stare",
+        "shadows_bow",
+    ] = "none"
 
 
 class StoryConfig(BaseModel):
     slug: str = Field(..., min_length=2)
     title: str
     rule: str
-    voice: str = "fil-PH-AngeloNeural"
+    language: Literal["tl", "en"] = "tl"
+    voice: str = "pinoy-kwentista-male"
     voice_rate: str = "+4%"
+    custom_voice_audio: Optional[str] = None
     bgm_mood: Literal["mysterious", "tense", "quirky", "eerie"] = "mysterious"
     target_duration: float = Field(default=180.0, ge=0.0, le=600.0)
     fps: int = Field(default=30, ge=24, le=60)

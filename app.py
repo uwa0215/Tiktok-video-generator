@@ -20,7 +20,7 @@ from typing import Any, Optional
 
 import imageio_ffmpeg
 import uvicorn
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -33,14 +33,17 @@ from src.story_schema import StoryConfig, load_story, save_story
 ROOT_DIR = Path(__file__).resolve().parent
 STORIES_DIR = ROOT_DIR / "stories"
 OUTPUT_DIR = ROOT_DIR / "output"
+VOICEOVERS_DIR = OUTPUT_DIR / "voiceovers"
 WEB_DIR = ROOT_DIR / "src" / "web"
 
 STORIES_DIR.mkdir(exist_ok=True)
 OUTPUT_DIR.mkdir(exist_ok=True)
+VOICEOVERS_DIR.mkdir(parents=True, exist_ok=True)
 
-app = FastAPI(title="Sa Bayang Ito — 3D Tagalog Story Studio")
+app = FastAPI(title="Sa Bayang Ito — 3D Story Studio")
 app.mount("/static", StaticFiles(directory=str(WEB_DIR)), name="static")
 app.mount("/videos", StaticFiles(directory=str(OUTPUT_DIR)), name="videos")
+app.mount("/voiceovers", StaticFiles(directory=str(VOICEOVERS_DIR)), name="voiceovers")
 
 
 @app.exception_handler(Exception)
@@ -83,7 +86,8 @@ _JOBS_LOCK = threading.Lock()
 
 class PreviewStoryboardRequest(BaseModel):
     rule: str
-    voice: str = "gtl-pinay-kwento"
+    voice: str = "pinoy-kwentista-male"
+    language: str = "tl"
     duration: float = 180.0
     bgm_mood: Optional[str] = None
     house_style: Optional[str] = None
@@ -96,18 +100,24 @@ class GenerateVideoRequest(BaseModel):
     rule: Optional[str] = None
     story_slug: Optional[str] = None
     story_data: Optional[dict[str, Any]] = None
-    voice: str = "gtl-pinay-kwento"
+    voice: str = "pinoy-kwentista-male"
+    language: str = "tl"
+    custom_voice_audio: Optional[str] = None
     duration: float = 180.0
     bgm_mood: Optional[str] = None
     house_style: Optional[str] = None
     gemini_api_key: Optional[str] = None
+    elevenlabs_api_key: Optional[str] = None
+    elevenlabs_voice_id: Optional[str] = None
     save_to_stories: bool = True
 
 
 class VoicePreviewRequest(BaseModel):
-    voice: str = "gtl-pinay-kwento"
+    voice: str = "pinoy-kwentista-male"
     text: Optional[str] = None
     gemini_api_key: Optional[str] = None
+    elevenlabs_api_key: Optional[str] = None
+    elevenlabs_voice_id: Optional[str] = None
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -127,8 +137,70 @@ def preview_voice(req: VoicePreviewRequest) -> Response:
         voice_id=req.voice,
         sample_text=req.text,
         gemini_api_key=req.gemini_api_key,
+        elevenlabs_api_key=req.elevenlabs_api_key,
+        elevenlabs_voice_id=req.elevenlabs_voice_id,
     )
     return Response(content=mp3_bytes, media_type="audio/mpeg")
+
+
+@app.post("/api/voice/upload")
+async def upload_human_voice(
+    file: UploadFile = File(...),
+    label: str = Form("human_vo"),
+) -> dict[str, Any]:
+    """Save a real human microphone recording or uploaded audio file and normalize to clean MP3 for playback & rendering."""
+    raw_bytes = await file.read()
+    if not raw_bytes or len(raw_bytes) < 256:
+        raise HTTPException(status_code=400, detail="Audio file is empty or too short.")
+
+    safe_label = re.sub(r"[^a-zA-Z0-9_-]+", "_", label).strip("_")[:32] or "human_vo"
+    uid = uuid.uuid4().hex[:8]
+    orig_ext = Path(file.filename or "rec.webm").suffix.lower()
+    if orig_ext not in (".mp3", ".wav", ".m4a", ".ogg", ".webm", ".flac", ".aac"):
+        orig_ext = ".webm"
+    raw_path = VOICEOVERS_DIR / f"{safe_label}_{uid}_raw{orig_ext}"
+    clean_mp3 = VOICEOVERS_DIR / f"{safe_label}_{uid}.mp3"
+    raw_path.write_bytes(raw_bytes)
+
+    ffmpeg_exe = imageio_ffmpeg.get_ffmpeg_exe()
+    proc = subprocess.run(
+        [
+            ffmpeg_exe,
+            "-y",
+            "-hide_banner",
+            "-loglevel",
+            "error",
+            "-i",
+            str(raw_path),
+            "-vn",
+            "-ac",
+            "1",
+            "-ar",
+            "44100",
+            "-c:a",
+            "libmp3lame",
+            "-b:a",
+            "192k",
+            str(clean_mp3),
+        ],
+        capture_output=True,
+        text=True,
+    )
+    try:
+        raw_path.unlink(missing_ok=True)
+    except Exception:
+        pass
+    if proc.returncode != 0 or not clean_mp3.exists():
+        raise HTTPException(status_code=400, detail=f"Could not decode audio: {proc.stderr[:180]}")
+
+    dur = _probe_video_duration(clean_mp3)
+    return {
+        "audio_path": str(clean_mp3),
+        "audio_url": f"/voiceovers/{clean_mp3.name}?t={int(time.time())}",
+        "filename": clean_mp3.name,
+        "duration_sec": dur,
+        "duration_formatted": _fmt_mmss(dur),
+    }
 
 
 @app.get("/api/stories")
@@ -174,6 +246,7 @@ def preview_storyboard(req: PreviewStoryboardRequest) -> dict[str, Any]:
     story = generate_story_from_rule(
         rule=req.rule,
         voice=req.voice,
+        language=req.language,
         target_duration=req.duration,
         bgm_override=req.bgm_mood if req.bgm_mood != "auto" else None,
         house_style_override=req.house_style if req.house_style != "auto" else None,
@@ -199,6 +272,8 @@ def start_generation(req: GenerateVideoRequest) -> dict[str, Any]:
         story = StoryConfig.model_validate(req.story_data)
         story.voice = req.voice or story.voice
         story.target_duration = req.duration
+        if req.custom_voice_audio:
+            story.custom_voice_audio = req.custom_voice_audio
         if req.save_to_stories:
             save_story(story, STORIES_DIR / f"{story.slug}.json")
     elif req.mode == "preset" and req.story_slug:
@@ -206,15 +281,20 @@ def start_generation(req: GenerateVideoRequest) -> dict[str, Any]:
         story = StoryConfig.model_validate(data)
         story.voice = req.voice or story.voice
         story.target_duration = req.duration
+        if req.custom_voice_audio:
+            story.custom_voice_audio = req.custom_voice_audio
     elif req.rule and len(req.rule.strip()) >= 4:
         story = generate_story_from_rule(
             rule=req.rule,
             voice=req.voice,
+            language=req.language,
             target_duration=req.duration,
             bgm_override=req.bgm_mood if req.bgm_mood != "auto" else None,
             house_style_override=req.house_style if req.house_style != "auto" else None,
             gemini_api_key=req.gemini_api_key,
         )
+        if req.custom_voice_audio:
+            story.custom_voice_audio = req.custom_voice_audio
         if req.save_to_stories:
             save_story(story, STORIES_DIR / f"{story.slug}.json")
     else:
@@ -260,6 +340,8 @@ def start_generation(req: GenerateVideoRequest) -> dict[str, Any]:
                 voice_override=story.voice,
                 target_duration_override=story.target_duration,
                 gemini_api_key=req.gemini_api_key,
+                elevenlabs_api_key=req.elevenlabs_api_key,
+                elevenlabs_voice_id=req.elevenlabs_voice_id,
                 on_progress=_on_prog,
             )
             res["video_url"] = f"/videos/{out_mp4.name}?t={int(time.time())}"

@@ -4,20 +4,20 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Sa Bayang Ito — 3D Tagalog TikTok Story Studio</title>
-  <link rel="stylesheet" href="/static/styles.css?v=7" />
+  <link rel="stylesheet" href="/static/styles.css?v=8" />
 </head>
 <body>
   <header class="topbar">
     <div class="brand">
       <div class="logo-cube">🏘️</div>
       <div>
-        <h1>Sa Bayang Ito <span class="badge-accent">3D Studio</span></h1>
-        <p>Reusable Tagalog Animated Story Generator • 9:16 Vertical (1080×1920 @ 30fps)</p>
+        <h1>Sa Bayang Ito <span class="badge-accent">3D Cinema Studio</span></h1>
+        <p>Roblox-Blender Cinema Story Generator • 9:16 Vertical (1080×1920 @ 30fps)</p>
       </div>
     </div>
     <div class="topbar-specs">
-      <span class="spec-pill"><span class="dot-live"></span> Default: 3:00 Mini-Movie (20 Scenes)</span>
-      <span class="spec-pill">Filipino Neural TTS</span>
+      <span class="spec-pill"><span class="dot-live"></span> Universal Cinema Engine (All Stories)</span>
+      <span class="spec-pill">🎙️ Real Human Voice + Studio Audio</span>
     </div>
   </header>
 
@@ -32,9 +32,15 @@
 
         <!-- TAB 1: FROM RULE -->
         <div class="tab-pane active" id="pane-rule">
-          <label class="field-label" for="ruleInput">Patakaran o Misteryo ng Bayan ("Sa bayang ito...")</label>
+          <div class="rule-header-row">
+            <label class="field-label" for="ruleInput">Story Premise / Town Mystery</label>
+            <select id="languageSelect" class="lang-mini-select" title="Choose narration language">
+              <option value="tl" selected>🇵🇭 Tagalog ("Sa Bayang Ito...")</option>
+              <option value="en">🇺🇸 English ("In This Town...")</option>
+            </select>
+          </div>
           <div class="rule-box">
-            <span class="rule-prefix">Sa bayang ito,</span>
+            <span class="rule-prefix" id="rulePrefix">Sa bayang ito,</span>
             <textarea
               id="ruleInput"
               rows="3"
@@ -44,43 +50,71 @@
 
           <div class="chips-wrap">
             <span class="chips-label">Viral Premise Ideas:</span>
-            <button class="chip" data-rule="lahat ng tao ay may sariling bunker sa ilalim ng lupa dahil sa zombie apocalypse maliban sa akin">☢️ Bunker & Subject Zero</button>
-            <button class="chip" data-rule="ang anino ng bawat tao ay may sariling buhay pagsapit ng hatinggabi">👤 Buhay na Anino</button>
-            <button class="chip" data-rule="bawal na bawal ngumiti kapag umuulan ng asul na ulan">🌧️ Asul na Ulan</button>
-            <button class="chip" data-rule="lahat ng tao ay may lumulutang na numero sa ulo na nagsasabi kung ilang kasinungalingan na ang nasabi nila">🔢 Numero sa Ulo</button>
-            <button class="chip" data-rule="tuwing hatinggabi ay nagpapalit ng mukha ang mga tao at ang mga manika sa tindahan">🪆 Tindahan ng Manika</button>
+            <button class="chip" data-rule="lahat ng tao ay may sariling bunker sa ilalim ng lupa dahil sa zombie apocalypse maliban sa akin" data-en="everyone has an underground bunker during the zombie apocalypse except me">☢️ Bunker & Subject Zero</button>
+            <button class="chip" data-rule="ang anino ng bawat tao ay may sariling buhay pagsapit ng hatinggabi" data-en="everyone's shadow comes alive at midnight and tries to swap places with them">👤 Buhay na Anino</button>
+            <button class="chip" data-rule="bawal na bawal ngumiti kapag umuulan ng asul na ulan" data-en="smiling is strictly forbidden whenever the blue rain falls">🌧️ Asul na Ulan</button>
+            <button class="chip" data-rule="lahat ng tao ay may lumulutang na numero sa ulo na nagsasabi kung ilang kasinungalingan na ang nasabi nila" data-en="everyone has a glowing countdown number floating above their head">🔢 Numero sa Ulo</button>
+            <button class="chip" data-rule="tuwing hatinggabi ay nagpapalit ng mukha ang mga tao at ang mga manika sa tindahan" data-en="every midnight the porcelain dolls in the shop swap faces with anyone who smiles">🪆 Tindahan ng Manika</button>
           </div>
         </div>
 
         <!-- TAB 2: PRESET STORIES -->
         <div class="tab-pane" id="pane-presets">
-          <p class="hint-text">Pumili ng kumpletong 20-scene (3-minute) Tagalog story config mula sa <code>stories/</code>:</p>
+          <p class="hint-text">Pumili ng kumpletong 20-scene (3-minute) story config mula sa <code>stories/</code>:</p>
           <div id="presetList" class="preset-grid"></div>
         </div>
 
         <!-- STUDIO CONTROLS -->
         <div class="settings-grid">
-          <div class="field">
-            <label for="voiceSelect">Natural Filipino Voiceover (Tagalog Accent)</label>
+          <div class="field field-wide">
+            <label for="voiceSelect">Voiceover Source (Real Human Voice or Natural Storyteller)</label>
             <div class="voice-select-row">
               <select id="voiceSelect">
-                <optgroup label="🇵🇭 Pure Native Tagalog Accent (Recommended)">
-                  <option value="gtl-pinay-kwento" selected>🇵🇭 Ate Malaya — Pure Native Tagalog (Viral Pinay Kwento)</option>
-                  <option value="gtl-pinay-kalma">🌙 Ate Tala — Pure Native Tagalog (Calm Mystery Narrator)</option>
+                <optgroup label="🎙️ 100% Real Human Voice (Zero AI — Recommended)">
+                  <option value="human-custom">🎙️ Real Human Voice — Record Mic or Upload Audio (Zero AI)</option>
                 </optgroup>
-                <optgroup label="🎙️ Studio Pinoy Radio & TikTok Personas">
-                  <option value="pinoy-kwentista-male">🎙️ Kuya Makisig — Natural Pinoy Kwentista (Warm Male)</option>
-                  <option value="pinoy-lagim-deep">🕯️ Mang Tasyo — Gabi ng Lagim (Deep Horror-Mystery)</option>
-                  <option value="pinay-drama-female">🌸 Ate Clara — Expressive Filipina Drama Storyteller</option>
-                  <option value="pinoy-tiktok-fast">⚡ Kuya Carlo — Fast Viral Pinoy TikTok Narrator</option>
+                <optgroup label="🎬 Clean Natural Storytellers (Artifact-Free)">
+                  <option value="pinoy-kwentista-male" selected>🇵🇭 Kuya Makisig — Clean Natural Filipino Male Storyteller</option>
+                  <option value="pinay-drama-female">🇵🇭 Ate Clara — Clean Natural Filipina Storyteller</option>
+                  <option value="en-brian-storyteller">🎬 Brian — Natural Viral English Storyteller (Reference Video Style)</option>
+                  <option value="en-andrew-storyteller">🎙️ Andrew — Warm Conversational English Storyteller</option>
+                  <option value="en-ava-storyteller">🎙️ Ava — Warm Conversational English Female Storyteller</option>
                 </optgroup>
-                <optgroup label="✨ AI Native Tagalog Audio (Uses Optional Gemini Key)">
-                  <option value="gemini-pinoy-male">✨ Kuya Rafael — AI Native Pinoy Male (Gemini 2.5 Audio)</option>
-                  <option value="gemini-pinay-female">✨ Ate Amihan — AI Native Pinay Female (Gemini 2.5 Audio)</option>
+                <optgroup label="🌟 Ultra-Human / Cloned Voice APIs (Optional Key Below)">
+                  <option value="elevenlabs-brian">🌟 ElevenLabs Human Studio — Brian / Your Cloned Voice (Tagalog & English)</option>
+                  <option value="elevenlabs-adam">🌟 ElevenLabs Human Studio — Adam Deep Narrator (Tagalog & English)</option>
+                  <option value="gemini-pinoy-male">✨ Gemini 2.5 Native Audio — Kuya Rafael (Natural Acting)</option>
+                  <option value="gemini-pinay-female">✨ Gemini 2.5 Native Audio — Ate Amihan (Natural Acting)</option>
+                </optgroup>
+                <optgroup label="📻 Classic Pinoy Personas">
+                  <option value="pinoy-lagim-deep">🕯️ Mang Tasyo — Gabi ng Lagim (Deep Pinoy Horror)</option>
+                  <option value="pinoy-tiktok-fast">⚡ Kuya Carlo — Fast Viral Pinoy TikTok</option>
+                  <option value="gtl-pinay-kwento">🇵🇭 Ate Malaya — Classic Native Tagalog Accent</option>
+                  <option value="gtl-pinay-kalma">🌙 Ate Tala — Classic Calm Tagalog</option>
                 </optgroup>
               </select>
-              <button type="button" id="sampleVoiceBtn" class="btn-sample" title="Listen to a Tagalog voice sample">🔊 Sample</button>
+              <button type="button" id="sampleVoiceBtn" class="btn-sample" title="Audition selected voice">🔊 Sample</button>
+              <button type="button" id="toggleHumanVoiceBtn" class="btn-human-toggle" title="Record your own mic or upload a real human voiceover">🎙️ My Voice</button>
             </div>
+          </div>
+
+          <!-- REAL HUMAN VOICEOVER STUDIO (MIC RECORDING & AUDIO UPLOAD — ZERO AI!) -->
+          <div id="humanVoiceStudio" class="human-voice-box hidden">
+            <div class="human-voice-head">
+              <div>
+                <strong>🎙️ Real Human Voice Studio (Not AI-Generated)</strong>
+                <p class="muted">Record directly with your microphone or upload an <code>.mp3 / .wav / .m4a</code> voiceover. Auto-mastered with broadcast EQ & synced to 3D scenes + yellow pop-in captions!</p>
+              </div>
+              <span id="humanVoiceBadge" class="hv-badge hidden">✓ Attached</span>
+            </div>
+            <div class="human-voice-controls">
+              <button type="button" id="recordFullBtn" class="btn-rec">⏺️ Record Mic (Full Story)</button>
+              <label class="btn-upload" for="uploadFullAudioInput">📁 Upload Human Audio</label>
+              <input type="file" id="uploadFullAudioInput" accept="audio/*" class="hidden" />
+              <button type="button" id="clearFullVoiceBtn" class="mini-btn danger hidden">✕ Clear Audio</button>
+            </div>
+            <audio id="humanVoicePreview" controls class="hv-player hidden"></audio>
+            <p class="hv-tip">💡 <strong>Pro Tip:</strong> Click <strong>📝 Preview / Edit Script</strong> below to record or upload your real human voice <strong>scene-by-scene</strong> for exact pacing!</p>
           </div>
 
           <div class="field">
@@ -103,10 +137,10 @@
             </select>
           </div>
 
-          <div class="field">
-            <label for="houseStyleSelect">3D Block-Town Architecture</label>
+          <div class="field field-wide">
+            <label for="houseStyleSelect">3D Block-Town Architecture (All Stories Auto-Use Roblox-Cinema Animations!)</label>
             <select id="houseStyleSelect">
-              <option value="auto">🏘️ Auto-Match Story Theme</option>
+              <option value="auto">🏘️ Auto-Match Story Theme (Unique World Every Story)</option>
               <option value="colorful_suburb">🌈 Colorful Suburb</option>
               <option value="tiered_wealth">🏙️ Skyscrapers vs. Tiny Kubo</option>
               <option value="dense_street">🏮 Dense Town Street</option>
@@ -116,12 +150,24 @@
         </div>
 
         <details class="ai-key-drawer">
-          <summary>🤖 Optional: Gemini API Key (unlocks AI Native Tagalog Voices & custom AI Screenwriter)</summary>
-          <input
-            type="password"
-            id="geminiKeyInput"
-            placeholder="Paste optional GEMINI_API_KEY (saved locally; leave blank for free built-in Filipino voices)"
-          />
+          <summary>🔑 Optional Studio API Keys (ElevenLabs Human/Cloned Voice & Gemini AI Screenwriter)</summary>
+          <div class="key-grid">
+            <input
+              type="password"
+              id="elevenKeyInput"
+              placeholder="Optional ELEVENLABS_API_KEY (unlocks ultra-human / your cloned real voice in Tagalog & English)"
+            />
+            <input
+              type="text"
+              id="elevenVoiceIdInput"
+              placeholder="Optional Custom ElevenLabs Voice ID (leave blank for Studio Brian/Adam)"
+            />
+            <input
+              type="password"
+              id="geminiKeyInput"
+              placeholder="Optional GEMINI_API_KEY (unlocks Gemini AI Screenwriter & Gemini 2.5 Native Audio)"
+            />
+          </div>
         </details>
 
         <div class="actions-row">
@@ -207,6 +253,6 @@
   </main>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="/static/dashboard.js?v=7"></script>
+  <script src="/static/dashboard.js?v=8"></script>
 </body>
 </html>

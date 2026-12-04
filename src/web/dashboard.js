@@ -12,13 +12,29 @@
   const ruleInput = document.getElementById("ruleInput");
   const presetList = document.getElementById("presetList");
   const presetCount = document.getElementById("presetCount");
+  const languageSelect = document.getElementById("languageSelect");
+  const rulePrefix = document.getElementById("rulePrefix");
   const voiceSelect = document.getElementById("voiceSelect");
   const sampleVoiceBtn = document.getElementById("sampleVoiceBtn");
+  const toggleHumanVoiceBtn = document.getElementById("toggleHumanVoiceBtn");
+  const humanVoiceStudio = document.getElementById("humanVoiceStudio");
+  const recordFullBtn = document.getElementById("recordFullBtn");
+  const uploadFullAudioInput = document.getElementById("uploadFullAudioInput");
+  const clearFullVoiceBtn = document.getElementById("clearFullVoiceBtn");
+  const humanVoiceBadge = document.getElementById("humanVoiceBadge");
+  const humanVoicePreview = document.getElementById("humanVoicePreview");
   const durationSelect = document.getElementById("durationSelect");
   let sampleAudio = null;
+  let customFullVoicePath = null;
+  let customFullVoiceUrl = null;
+  let activeRecorder = null;
+  let activeRecordInterval = null;
+  let activeSceneAudio = null;
   const bgmSelect = document.getElementById("bgmSelect");
   const houseStyleSelect = document.getElementById("houseStyleSelect");
   const geminiKeyInput = document.getElementById("geminiKeyInput");
+  const elevenKeyInput = document.getElementById("elevenKeyInput");
+  const elevenVoiceIdInput = document.getElementById("elevenVoiceIdInput");
   const previewScriptBtn = document.getElementById("previewScriptBtn");
   const generateBtn = document.getElementById("generateBtn");
 
@@ -81,15 +97,164 @@
     });
   });
 
-  // Viral idea chips
+  // Language toggle (Tagalog vs English)
+  if (languageSelect) {
+    languageSelect.addEventListener("change", () => {
+      const isEn = languageSelect.value === "en";
+      if (rulePrefix) rulePrefix.textContent = isEn ? "In this town," : "Sa bayang ito,";
+      if (voiceSelect.value !== "human-custom" && !voiceSelect.value.startsWith("elevenlabs-")) {
+        voiceSelect.value = isEn ? "en-brian-storyteller" : "pinoy-kwentista-male";
+      }
+      showToast(isEn ? "Switched to English ('In This Town...') + Reference Storyteller Voice!" : "Switched to Tagalog ('Sa Bayang Ito...')!");
+    });
+  }
+
+  // Viral idea chips (adapts to selected language!)
   document.querySelectorAll(".chip").forEach((chip) => {
     chip.addEventListener("click", () => {
-      ruleInput.value = chip.dataset.rule;
+      const isEn = languageSelect && languageSelect.value === "en";
+      ruleInput.value = isEn && chip.dataset.en ? chip.dataset.en : chip.dataset.rule;
       showToast("Loaded premise! Click Preview Script or Generate 3-Min Video.");
     });
   });
 
-  // Live Filipino Voice Sample Audition
+  // --- REAL HUMAN VOICE RECORDING & UPLOAD STUDIO (ZERO AI!) ---
+  function syncHumanVoiceUI() {
+    const showStudio = voiceSelect.value === "human-custom" || !!customFullVoicePath;
+    if (humanVoiceStudio) humanVoiceStudio.classList.toggle("hidden", !showStudio);
+    if (toggleHumanVoiceBtn) toggleHumanVoiceBtn.classList.toggle("active", showStudio);
+    if (humanVoiceBadge) {
+      humanVoiceBadge.classList.toggle("hidden", !customFullVoicePath);
+    }
+    if (clearFullVoiceBtn) clearFullVoiceBtn.classList.toggle("hidden", !customFullVoicePath);
+    if (humanVoicePreview) {
+      humanVoicePreview.classList.toggle("hidden", !customFullVoiceUrl);
+      if (customFullVoiceUrl && humanVoicePreview.src !== customFullVoiceUrl) {
+        humanVoicePreview.src = customFullVoiceUrl;
+      }
+    }
+  }
+
+  async function uploadAudioBlobOrFile(blobOrFile, label) {
+    const fd = new FormData();
+    const fname = blobOrFile.name || `${label}.webm`;
+    fd.append("file", blobOrFile, fname);
+    fd.append("label", label);
+    const res = await fetch("/api/voice/upload", { method: "POST", body: fd });
+    return await parseApiResponse(res);
+  }
+
+  async function startOrStopMicRecording(btnEl, defaultLabel, uploadLabel, onUploaded) {
+    if (activeRecorder && activeRecorder.state === "recording") {
+      activeRecorder.stop();
+      return;
+    }
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      showToast("Microphone recording requires a browser with mic access (or use Upload Audio!).");
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const chunks = [];
+      const rec = new MediaRecorder(stream);
+      activeRecorder = rec;
+      const startMs = Date.now();
+      btnEl.classList.add("recording");
+      btnEl.textContent = "⏹ Stop (0:00)";
+      clearInterval(activeRecordInterval);
+      activeRecordInterval = setInterval(() => {
+        const s = Math.floor((Date.now() - startMs) / 1000);
+        btnEl.textContent = `⏹ Stop (${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")})`;
+      }, 300);
+
+      rec.ondataavailable = (ev) => {
+        if (ev.data && ev.data.size > 0) chunks.push(ev.data);
+      };
+      rec.onstop = async () => {
+        clearInterval(activeRecordInterval);
+        stream.getTracks().forEach((tr) => tr.stop());
+        activeRecorder = null;
+        btnEl.classList.remove("recording");
+        btnEl.textContent = "⏳ Saving...";
+        btnEl.disabled = true;
+        try {
+          const blob = new Blob(chunks, { type: rec.mimeType || "audio/webm" });
+          const info = await uploadAudioBlobOrFile(blob, uploadLabel);
+          onUploaded(info);
+          showToast(`✓ Saved real human voice (${info.duration_formatted})!`);
+        } catch (err) {
+          showToast(`Upload error: ${err.message}`);
+        } finally {
+          btnEl.textContent = defaultLabel;
+          btnEl.disabled = false;
+        }
+      };
+      rec.start();
+    } catch (err) {
+      showToast(`Mic permission error: ${err.message}`);
+    }
+  }
+
+  if (toggleHumanVoiceBtn) {
+    toggleHumanVoiceBtn.addEventListener("click", () => {
+      if (humanVoiceStudio.classList.contains("hidden")) {
+        voiceSelect.value = "human-custom";
+        humanVoiceStudio.classList.remove("hidden");
+        toggleHumanVoiceBtn.classList.add("active");
+      } else {
+        humanVoiceStudio.classList.add("hidden");
+        toggleHumanVoiceBtn.classList.remove("active");
+      }
+    });
+  }
+
+  if (recordFullBtn) {
+    recordFullBtn.addEventListener("click", () => {
+      startOrStopMicRecording(recordFullBtn, "⏺️ Record Mic (Full Story)", "full_human_vo", (info) => {
+        customFullVoicePath = info.audio_path;
+        customFullVoiceUrl = info.audio_url;
+        voiceSelect.value = "human-custom";
+        if (humanVoiceBadge) humanVoiceBadge.textContent = `✓ Real Voice (${info.duration_formatted})`;
+        syncHumanVoiceUI();
+      });
+    });
+  }
+
+  if (uploadFullAudioInput) {
+    uploadFullAudioInput.addEventListener("change", async () => {
+      const f = uploadFullAudioInput.files && uploadFullAudioInput.files[0];
+      if (!f) return;
+      try {
+        showToast("Uploading & processing real human audio...");
+        const info = await uploadAudioBlobOrFile(f, "full_human_vo");
+        customFullVoicePath = info.audio_path;
+        customFullVoiceUrl = info.audio_url;
+        voiceSelect.value = "human-custom";
+        if (humanVoiceBadge) humanVoiceBadge.textContent = `✓ ${f.name.slice(0, 18)} (${info.duration_formatted})`;
+        syncHumanVoiceUI();
+        showToast(`✓ Real human voiceover attached (${info.duration_formatted})!`);
+      } catch (err) {
+        showToast(`Audio upload error: ${err.message}`);
+      } finally {
+        uploadFullAudioInput.value = "";
+      }
+    });
+  }
+
+  if (clearFullVoiceBtn) {
+    clearFullVoiceBtn.addEventListener("click", () => {
+      customFullVoicePath = null;
+      customFullVoiceUrl = null;
+      if (humanVoicePreview) {
+        humanVoicePreview.pause();
+        humanVoicePreview.removeAttribute("src");
+      }
+      syncHumanVoiceUI();
+      showToast("Removed attached full voiceover audio.");
+    });
+  }
+
+  // Live Voice Sample Audition
   function stopSampleAudio() {
     if (sampleAudio) {
       sampleAudio.pause();
@@ -108,6 +273,15 @@
         stopSampleAudio();
         return;
       }
+      if (voiceSelect.value === "human-custom") {
+        if (customFullVoiceUrl) {
+          humanVoicePreview.play().catch(() => {});
+          return;
+        }
+        humanVoiceStudio.classList.remove("hidden");
+        showToast("Record your mic or upload your real human audio below!");
+        return;
+      }
       sampleVoiceBtn.disabled = true;
       sampleVoiceBtn.textContent = "⏳...";
       try {
@@ -118,6 +292,8 @@
             voice: voiceSelect.value,
             text: ruleInput.value.trim(),
             gemini_api_key: geminiKeyInput ? geminiKeyInput.value.trim() : "",
+            elevenlabs_api_key: elevenKeyInput ? elevenKeyInput.value.trim() : "",
+            elevenlabs_voice_id: elevenVoiceIdInput ? elevenVoiceIdInput.value.trim() : "",
           }),
         });
         if (!res.ok) {
@@ -142,6 +318,7 @@
     });
     voiceSelect.addEventListener("change", () => {
       if (sampleAudio) stopSampleAudio();
+      syncHumanVoiceUI();
     });
   }
 
@@ -195,26 +372,35 @@
     }
   }
 
-  // Render interactive storyboard editor cards
+  // Render interactive storyboard editor cards (with per-scene Real Human Voice recording & upload!)
   function renderStoryboardEditor(story) {
     currentStoryboard = story;
     storyboardPanel.classList.remove("hidden");
     sbTitle.textContent = story.title;
-    sbMeta.textContent = `${story.scenes.length} scenes • Target ~${Math.round((story.target_duration || 180) / 60)}:00 (${story.target_duration || 180}s) • Edit any Tagalog narration below`;
+    sbMeta.textContent = `${story.scenes.length} scenes • Target ~${Math.round((story.target_duration || 180) / 60)}:00 • Edit narration or record/upload your real human voice per scene!`;
 
     scenesContainer.innerHTML = "";
     story.scenes.forEach((sc, idx) => {
       const div = document.createElement("div");
       div.className = "scene-card";
+      const fileId = `scUpload_${idx}`;
       div.innerHTML = `
         <div class="scene-top">
           <div class="scene-pills">
             <span class="pill pill-beat">#${idx + 1} ${sc.beat}</span>
             <span class="pill">📍 ${sc.location || "main_street"}</span>
+            <span class="pill">🎥 ${sc.camera && sc.camera.shot ? sc.camera.shot : "cinema"}</span>
             <span class="pill">🌅 ${sc.mood}</span>
-            <span class="pill">🎞️ ${sc.transition || "cross_dissolve"}</span>
           </div>
           <span class="muted">~${sc.duration}s</span>
+        </div>
+        <div class="scene-voice-bar">
+          <button type="button" class="btn-rec scene-rec-btn">🎙️ Rec Scene</button>
+          <label class="btn-upload scene-rec-btn" for="${fileId}">📁 Upload</label>
+          <input type="file" id="${fileId}" accept="audio/*" class="hidden" />
+          <button type="button" class="mini-btn sc-play-btn hidden">▶ Play</button>
+          <button type="button" class="mini-btn danger sc-clear-btn hidden">✕</button>
+          <span class="scene-hv-pill hidden">✓ Real Voice</span>
         </div>
         <textarea rows="2" data-scene-idx="${idx}"></textarea>
       `;
@@ -223,6 +409,64 @@
       ta.addEventListener("input", () => {
         currentStoryboard.scenes[idx].narration = ta.value;
       });
+
+      const recBtn = div.querySelector(".scene-rec-btn");
+      const fileInput = div.querySelector(`#${fileId}`);
+      const playBtn = div.querySelector(".sc-play-btn");
+      const clrBtn = div.querySelector(".sc-clear-btn");
+      const badge = div.querySelector(".scene-hv-pill");
+
+      function updateSceneVoiceRow() {
+        const hasAudio = !!currentStoryboard.scenes[idx].voice_audio_path;
+        playBtn.classList.toggle("hidden", !hasAudio);
+        clrBtn.classList.toggle("hidden", !hasAudio);
+        badge.classList.toggle("hidden", !hasAudio);
+      }
+      updateSceneVoiceRow();
+
+      recBtn.addEventListener("click", () => {
+        startOrStopMicRecording(recBtn, "🎙️ Rec Scene", `scene_${idx + 1}`, (info) => {
+          currentStoryboard.scenes[idx].voice_audio_path = info.audio_path;
+          currentStoryboard.scenes[idx]._audio_url = info.audio_url;
+          badge.textContent = `✓ Real Voice (${info.duration_formatted})`;
+          updateSceneVoiceRow();
+        });
+      });
+
+      fileInput.addEventListener("change", async () => {
+        const f = fileInput.files && fileInput.files[0];
+        if (!f) return;
+        try {
+          const info = await uploadAudioBlobOrFile(f, `scene_${idx + 1}`);
+          currentStoryboard.scenes[idx].voice_audio_path = info.audio_path;
+          currentStoryboard.scenes[idx]._audio_url = info.audio_url;
+          badge.textContent = `✓ Real Voice (${info.duration_formatted})`;
+          updateSceneVoiceRow();
+          showToast(`Attached real voice to Scene #${idx + 1}!`);
+        } catch (err) {
+          showToast(`Upload error: ${err.message}`);
+        } finally {
+          fileInput.value = "";
+        }
+      });
+
+      playBtn.addEventListener("click", () => {
+        const url = currentStoryboard.scenes[idx]._audio_url;
+        if (!url) return;
+        if (activeSceneAudio) {
+          activeSceneAudio.pause();
+          activeSceneAudio = null;
+        }
+        activeSceneAudio = new Audio(url);
+        activeSceneAudio.play().catch(() => {});
+      });
+
+      clrBtn.addEventListener("click", () => {
+        currentStoryboard.scenes[idx].voice_audio_path = null;
+        currentStoryboard.scenes[idx]._audio_url = null;
+        updateSceneVoiceRow();
+      });
+
       scenesContainer.appendChild(div);
     });
     storyboardPanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
@@ -245,6 +489,7 @@
           body: JSON.stringify({
             rule: ruleInput.value,
             voice: voiceSelect.value,
+            language: languageSelect ? languageSelect.value : "tl",
             duration: Number(durationSelect.value),
             bgm_mood: bgmSelect.value,
             house_style: houseStyleSelect.value,
@@ -254,7 +499,7 @@
         });
         const data = await parseApiResponse(res);
         renderStoryboardEditor(data);
-        showToast(`Generated ${data.scenes.length}-scene Tagalog script!`);
+        showToast(`Generated ${data.scenes.length}-scene cinema storyboard!`);
       }
     } catch (err) {
       showToast(`Error: ${err.message}`);
@@ -269,16 +514,27 @@
     renderEditedBtn.disabled = true;
     try {
       const mode = modeOverride || (activeTab === "presets" ? "preset" : "rule");
+      const cleanStoryData =
+        mode === "custom_json" && currentStoryboard
+          ? {
+              ...currentStoryboard,
+              scenes: currentStoryboard.scenes.map(({ _audio_url, ...rest }) => rest),
+            }
+          : null;
       const payload = {
         mode,
         rule: ruleInput.value,
         story_slug: selectedPresetSlug,
-        story_data: mode === "custom_json" ? currentStoryboard : null,
+        story_data: cleanStoryData,
         voice: voiceSelect.value,
+        language: languageSelect ? languageSelect.value : "tl",
+        custom_voice_audio: customFullVoicePath,
         duration: Number(durationSelect.value),
         bgm_mood: bgmSelect.value,
         house_style: houseStyleSelect.value,
         gemini_api_key: geminiKeyInput ? geminiKeyInput.value.trim() : "",
+        elevenlabs_api_key: elevenKeyInput ? elevenKeyInput.value.trim() : "",
+        elevenlabs_voice_id: elevenVoiceIdInput ? elevenVoiceIdInput.value.trim() : "",
         save_to_stories: true,
       };
       const res = await fetch("/api/generate", {
@@ -448,9 +704,15 @@
 
   if (geminiKeyInput) {
     geminiKeyInput.value = localStorage.getItem("agy_gemini_key") || "";
-    geminiKeyInput.addEventListener("input", () => {
-      localStorage.setItem("agy_gemini_key", geminiKeyInput.value.trim());
-    });
+    geminiKeyInput.addEventListener("input", () => localStorage.setItem("agy_gemini_key", geminiKeyInput.value.trim()));
+  }
+  if (elevenKeyInput) {
+    elevenKeyInput.value = localStorage.getItem("agy_eleven_key") || "";
+    elevenKeyInput.addEventListener("input", () => localStorage.setItem("agy_eleven_key", elevenKeyInput.value.trim()));
+  }
+  if (elevenVoiceIdInput) {
+    elevenVoiceIdInput.value = localStorage.getItem("agy_eleven_voice_id") || "";
+    elevenVoiceIdInput.addEventListener("input", () => localStorage.setItem("agy_eleven_voice_id", elevenVoiceIdInput.value.trim()));
   }
 
   loadPresets();

@@ -10,6 +10,7 @@ __pycache__/
 output/*.wav
 output/*.mp3
 output/*.ass
+output/voiceovers/
 output/_tmp_*/
 output/_preview*/
 

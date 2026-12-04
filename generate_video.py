@@ -41,7 +41,20 @@ def main() -> None:
         "--voice",
         type=str,
         default=None,
-        help="Override Filipino TTS voice (fil-PH-AngeloNeural or fil-PH-BlessicaNeural).",
+        help="Voice profile (human-custom, pinoy-kwentista-male, en-brian-storyteller, elevenlabs-brian, etc.).",
+    )
+    parser.add_argument(
+        "--language",
+        type=str,
+        default="tl",
+        choices=["tl", "en"],
+        help="Story narration language: tl (Tagalog) or en (English).",
+    )
+    parser.add_argument(
+        "--human-audio",
+        type=Path,
+        default=None,
+        help="Optional path to a real human voiceover audio file (.mp3/.wav/.m4a) to sync instead of AI TTS.",
     )
     parser.add_argument(
         "--duration",
@@ -62,21 +75,26 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    print("\n[1/4] Planning & validating Tagalog storyboard...")
+    print("\n[1/4] Planning & validating cinema storyboard...")
     if args.story:
         story = load_story(args.story)
         print(f"  Loaded story: {story.title} ({len(story.scenes)} scenes)")
     else:
-        voice = args.voice or "fil-PH-AngeloNeural"
+        voice = args.voice or ("en-brian-storyteller" if args.language == "en" else "pinoy-kwentista-male")
         story = generate_story_from_rule(
             args.rule,
             voice=voice,
+            language=args.language,
             target_duration=args.duration,
         )
         if args.save_story:
             save_story(story, args.save_story)
             print(f"  Saved generated storyboard to {args.save_story}")
-        print(f"  Generated 3-min story from rule: {story.title} ({len(story.scenes)} scenes)")
+        print(f"  Generated 3-min cinema story from rule: {story.title} ({len(story.scenes)} scenes)")
+
+    if args.human_audio:
+        story.custom_voice_audio = str(args.human_audio.resolve())
+        print(f"  Attached real human voiceover: {story.custom_voice_audio}")
 
     res = generate_story_video(
         story=story,
