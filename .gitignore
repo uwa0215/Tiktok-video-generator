@@ -6,7 +6,7 @@ __pycache__/
 *$py.class
 
 # Generated large video renders & temporary build folders
-output/*.mp4
+*.mp4
 output/*.wav
 output/*.mp3
 output/*.ass

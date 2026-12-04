@@ -27,11 +27,25 @@
     return Math.abs(rot) <= 115;
   }
 
+  const SIGNATURE_SHOTS = new Set([
+    "drone_dive",
+    "dutch_overhead",
+    "back_to_front_hero",
+    "front_chase_pullback",
+    "elevator_descend",
+    "corridor_push",
+    "screen_tilt_reveal",
+    "crowd_part_track",
+  ]);
+
   function resolveSubCut(camCfg, sceneObj, progress, durationSec) {
     const dur = durationSec || 8.0;
-    if (camCfg.auto_subcuts === false || dur < 4.8) {
+    const baseShot = camCfg.shot || "wide_establishing";
+    const isWorldShowcase =
+      !camCfg.target_character && (baseShot === "orbit" || baseShot === "wide_establishing");
+    if (SIGNATURE_SHOTS.has(baseShot) || isWorldShowcase || camCfg.auto_subcuts === false || dur < 4.2) {
       return {
-        shot: camCfg.shot || "wide_establishing",
+        shot: baseShot,
         subProgress: progress,
         focusCharId: camCfg.target_character || null,
         secondCharId: camCfg.secondary_character || null,
@@ -276,8 +290,9 @@
 
     const rawDist = (camCfg.distance || 15.0) * sub.distScale;
     const rawHeight = camCfg.height || 6.6;
-    const dist = isIndoor ? Math.min(rawDist, 10.0) : rawDist;
-    const height = isIndoor ? Math.min(rawHeight, 4.7) : rawHeight;
+    const isGrandRoom = sceneObj && sceneObj.location === "luxury_mansion";
+    const dist = isIndoor ? Math.min(rawDist, isGrandRoom ? 14.5 : 10.0) : rawDist;
+    const height = isIndoor ? Math.min(rawHeight, isGrandRoom ? 6.8 : 4.7) : rawHeight;
     const shot = sub.shot;
 
     const focusChar = sub.focusCharId && charactersMap[sub.focusCharId];
@@ -287,8 +302,63 @@
     const lookAt = target.clone();
     let fov = isIndoor ? 50 : 47;
     let isCloseup = false;
+    let rollRad = 0.0;
 
-    if (shot === "mcu_character") {
+    if (shot === "drone_dive") {
+      // 00:00 Bird's-eye drone descent down sunset street between smoke plumes!
+      fov = 52;
+      pos.set(-1.5 + e * 1.5, 25.0 - e * 13.5, 22.0 - e * 12.0);
+      lookAt.set(0, 2.2, -16.0);
+    } else if (shot === "dutch_overhead") {
+      // 00:01-00:02 Stylish tilted overhead tracking shot across striped awnings & hatches!
+      fov = 48;
+      rollRad = 0.24;
+      pos.set(target.x + 2.2 - e * 1.4, 8.8 - e * 2.2, target.z + 5.8 - e * 3.8);
+      lookAt.set(target.x + 1.8, 0.8, target.z - 2.5 - e * 3.0);
+    } else if (shot === "back_to_front_hero") {
+      // 00:03 -> 00:04 Iconic behind-hero follow -> snap cut to front-facing hero reveal!
+      if (p < 0.48) {
+        const p1 = p / 0.48;
+        fov = 48;
+        pos.set(target.x, target.y + 0.55, target.z + 4.8 - p1 * 0.6);
+        lookAt.set(target.x, target.y + 0.25, target.z - 12.0);
+      } else {
+        const p2 = (p - 0.48) / 0.52;
+        fov = 42;
+        isCloseup = true;
+        const yaw = clamp(charFacingYaw * 0.45, -0.5, 0.5) - 0.14 + p2 * 0.28;
+        const dFront = 4.2 - p2 * 0.45;
+        pos.set(target.x + Math.sin(yaw) * dFront, target.y + 0.12, target.z + Math.cos(yaw) * dFront);
+        lookAt.set(target.x, target.y + 0.05, target.z);
+      }
+    } else if (shot === "front_chase_pullback") {
+      // 00:05-00:07 Low-angle chase pullback in front of sprinting crowd!
+      fov = 50;
+      const bob = Math.sin(t * 10.0) * 0.08;
+      pos.set(0, 2.1 + bob, 4.5 + p * 8.5);
+      lookAt.set(0, 1.9, -4.0 + p * 6.0);
+    } else if (shot === "elevator_descend") {
+      // 00:09-00:12 Smooth vertical 2.5D cutaway elevator shaft descent (all 4 rooms visible in 9:16!)
+      fov = 50;
+      const curY = 1.4 - p * 20.4;
+      pos.set(0, curY, 21.8);
+      lookAt.set(0, curY - 0.6, -4.0);
+    } else if (shot === "corridor_push") {
+      // 00:27-00:32 & 00:55-01:01 Symmetrical dramatic Vault Corridor push toward Bunker 100!
+      fov = 50;
+      pos.set(0, 3.1 - e * 0.5, 7.2 - e * 9.8);
+      lookAt.set(0, 2.8, -12.8);
+    } else if (shot === "screen_tilt_reveal") {
+      // 01:02-01:20 & 01:51-01:55 Full-width giant 3D Display Screen + hero & bowing crowd below!
+      fov = 54;
+      pos.set(-0.9 + e * 1.8, 2.5 + e * 0.8, 9.6 - e * 1.2);
+      lookAt.set(0, 2.3 + eOut * 2.1, -5.8);
+    } else if (shot === "crowd_part_track") {
+      // 00:46-00:53 & 01:24-01:49 Dramatic track past staring/bowing figures!
+      fov = 48;
+      pos.set(target.x + Math.sin(e * 0.6 - 0.3) * 2.2, target.y + 0.55, target.z + 6.4 - e * 1.4);
+      lookAt.set(target.x, target.y + 0.05, target.z - 2.0);
+    } else if (shot === "mcu_character") {
       // Classic Hollywood 180-degree rule Front-3/4 Medium Close-Up
       const mcuDist = clamp(dist, 4.3, 5.6);
       fov = 44;
@@ -374,10 +444,10 @@
       pos.set(target.x, height, target.z + dist);
     }
 
-    if (isIndoor) {
+    if (isIndoor && shot !== "corridor_push" && shot !== "screen_tilt_reveal") {
       pos.x = clamp(pos.x, -6.4, 6.4);
-      pos.y = clamp(pos.y, 1.3, 6.0);
-      pos.z = clamp(pos.z, -2.5, 9.2);
+      pos.y = clamp(pos.y, 1.3, isGrandRoom ? 7.2 : 6.0);
+      pos.z = clamp(pos.z, -2.5, isGrandRoom ? 11.2 : 9.2);
     }
 
     if (Math.abs(camera.fov - fov) > 0.05) {
@@ -390,7 +460,7 @@
     const shakeX = rawShake * impactDecay * Math.sin(t * 38.0) * 0.18;
     const shakeY = rawShake * impactDecay * Math.cos(t * 43.0) * 0.18;
 
-    camera.up.set(0, 1, 0);
+    camera.up.set(Math.sin(rollRad), Math.cos(rollRad), 0);
     camera.position.set(pos.x + shakeX, pos.y + shakeY, pos.z);
     camera.lookAt(lookAt);
 

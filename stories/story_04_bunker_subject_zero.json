@@ -1,0 +1,1343 @@
+{
+  "slug": "story_04_bunker_subject_zero",
+  "title": "Sa Bayang Ito (Bagong Silang): lahat ng tao ay may sariling bunker sa ilali",
+  "rule": "lahat ng tao ay may sariling bunker sa ilalim ng lupa dahil sa zombie apocalypse maliban sa akin",
+  "voice": "gtl-pinay-kwento",
+  "voice_rate": "+4%",
+  "bgm_mood": "eerie",
+  "target_duration": 180.0,
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "town": {
+    "seed": 61003,
+    "biome": "mountain_valley",
+    "house_style": "colorful_suburb",
+    "house_height_mode": "varied",
+    "road_layout": "main_street",
+    "streetlight_color": "#ff9e64",
+    "has_cars": true,
+    "has_trees": true,
+    "palette": [
+      "#e76f51",
+      "#2a9d8f",
+      "#e9c46a",
+      "#f4a261",
+      "#457b9d",
+      "#52b788"
+    ]
+  },
+  "cast": [
+    {
+      "id": "lead",
+      "name": "Clarisse",
+      "gender": "female",
+      "shirt_color": "#0d9488",
+      "pants_color": "#1e293b",
+      "accent_color": "#facc15",
+      "skin_color": "#f1c27d",
+      "hair_color": "#451a03",
+      "hair_style": "bob",
+      "outfit": "jacket",
+      "accessory": "backpack_scarf",
+      "facial_hair": "none",
+      "glasses": true,
+      "is_zombie": false,
+      "scale": 0.97
+    },
+    {
+      "id": "friend",
+      "name": "Dino",
+      "gender": "male",
+      "shirt_color": "#059669",
+      "pants_color": "#1e293b",
+      "accent_color": "#1e293b",
+      "skin_color": "#e8b88a",
+      "hair_color": "#573219",
+      "hair_style": "bandana",
+      "outfit": "jacket",
+      "accessory": "none",
+      "facial_hair": "none",
+      "glasses": false,
+      "is_zombie": false,
+      "scale": 1.01
+    },
+    {
+      "id": "elder",
+      "name": "Lola Ising",
+      "gender": "female",
+      "shirt_color": "#4f46e5",
+      "pants_color": "#374151",
+      "accent_color": "#f8fafc",
+      "skin_color": "#f5d0a9",
+      "hair_color": "#9ca3af",
+      "hair_style": "bun",
+      "outfit": "labcoat",
+      "accessory": "scarf",
+      "facial_hair": "none",
+      "glasses": true,
+      "is_zombie": false,
+      "scale": 1.0
+    },
+    {
+      "id": "kid",
+      "name": "Baste",
+      "gender": "male",
+      "shirt_color": "#0891b2",
+      "pants_color": "#374151",
+      "accent_color": "#c084fc",
+      "skin_color": "#f5d0a9",
+      "hair_color": "#3d2314",
+      "hair_style": "curly",
+      "outfit": "casual",
+      "accessory": "scarf",
+      "facial_hair": "none",
+      "glasses": false,
+      "is_zombie": false,
+      "scale": 0.79
+    }
+  ],
+  "scenes": [
+    {
+      "id": "s01_drone_opening",
+      "beat": "hook",
+      "location": "main_street",
+      "duration": 7.6,
+      "mood": "sunset",
+      "streetlight_color": null,
+      "fog_density": 0.22,
+      "sky_anomaly": "none",
+      "narration": "Sa bayan ng Bagong Silang, lahat ng tao ay may sariling bunker sa ilalim ng lupa... maliban sa akin. Ang pangalan ko ay Clarisse.",
+      "caption_override": null,
+      "camera": {
+        "shot": "drone_dive",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.2,
+          -12.0
+        ],
+        "target_character": null,
+        "secondary_character": null,
+        "distance": 18.0,
+        "height": 16.0,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "lead",
+          "position": [
+            0.0,
+            0.0,
+            2.0
+          ],
+          "rotation_y": 180.0,
+          "expression": "neutral",
+          "start_expression": null,
+          "reaction_at": 0.28,
+          "action": "walk",
+          "move_to": [
+            0.0,
+            0.0,
+            -4.0
+          ],
+          "look_at": null,
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "whoosh",
+        "riser"
+      ],
+      "transition": "cut",
+      "screen_text": null,
+      "screen_alert": false,
+      "door_open": false,
+      "crowd_mode": "none"
+    },
+    {
+      "id": "s02_hero_reveal_and_chaos",
+      "beat": "hook",
+      "location": "main_street",
+      "duration": 8.2,
+      "mood": "sunset",
+      "streetlight_color": null,
+      "fog_density": 0.14,
+      "sky_anomaly": "none",
+      "narration": "Sampung taon na ang nakalipas nang magsimula ang delubyo ng mga zombie sa Bagong Silang. Bawat pamilya ay binigyan ng kanya-kanyang taguan—pero walang dalawang bunker ang magkapareho!",
+      "caption_override": null,
+      "camera": {
+        "shot": "back_to_front_hero",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "lead",
+        "secondary_character": null,
+        "distance": 6.5,
+        "height": 2.6,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "lead",
+          "position": [
+            0.0,
+            0.0,
+            2.5
+          ],
+          "rotation_y": 0.0,
+          "expression": "curious",
+          "start_expression": "neutral",
+          "reaction_at": 0.45,
+          "action": "walk_and_stop",
+          "move_to": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "look_at": "camera",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        },
+        {
+          "id": "friend",
+          "position": [
+            -3.0,
+            0.0,
+            -2.5
+          ],
+          "rotation_y": 70.0,
+          "expression": "scared",
+          "start_expression": null,
+          "reaction_at": 0.28,
+          "action": "idle",
+          "move_to": null,
+          "look_at": "lead",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [
+        {
+          "type": "warning_sign",
+          "position": [
+            -3.6,
+            0.0,
+            -7.5
+          ],
+          "scale": 1.05,
+          "color": null,
+          "label": "BUNKER 100"
+        }
+      ],
+      "sfx": [
+        "clock_toll"
+      ],
+      "transition": "cut",
+      "screen_text": null,
+      "screen_alert": false,
+      "door_open": false,
+      "crowd_mode": "civilians_run"
+    },
+    {
+      "id": "s03_underground_cutaway",
+      "beat": "normal_life",
+      "location": "cutaway_underground",
+      "duration": 8.4,
+      "mood": "sunset",
+      "streetlight_color": null,
+      "fog_density": 0.06,
+      "sky_anomaly": "none",
+      "narration": "Sa ilalim ng lupa, bawat pinto ay may kakaibang mundo: may bunker na nasa ilalim ng dagat, may gintong mansyon, at may nakakatakot na kulungan ng katahimikan.",
+      "caption_override": null,
+      "camera": {
+        "shot": "elevator_descend",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          -6.0,
+          -4.0
+        ],
+        "target_character": null,
+        "secondary_character": null,
+        "distance": 15.0,
+        "height": 3.4,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "lead",
+          "position": [
+            -1.1,
+            0.0,
+            0.6
+          ],
+          "rotation_y": 70.0,
+          "expression": "suspicious",
+          "start_expression": "neutral",
+          "reaction_at": 0.28,
+          "action": "idle",
+          "move_to": null,
+          "look_at": "friend",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        },
+        {
+          "id": "friend",
+          "position": [
+            1.2,
+            0.0,
+            0.6
+          ],
+          "rotation_y": -70.0,
+          "expression": "scared",
+          "start_expression": "curious",
+          "reaction_at": 0.35,
+          "action": "idle",
+          "move_to": null,
+          "look_at": "lead",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "chime",
+        "whoosh"
+      ],
+      "transition": "cross_dissolve",
+      "screen_text": null,
+      "screen_alert": false,
+      "door_open": false,
+      "crowd_mode": "none"
+    },
+    {
+      "id": "s04_world_showcase_a",
+      "beat": "normal_life",
+      "location": "underwater_dome",
+      "duration": 8.8,
+      "mood": "day",
+      "streetlight_color": null,
+      "fog_density": 0.05,
+      "sky_anomaly": "none",
+      "narration": "Ang Bunker Number One ay purong salamin sa ilalim ng malalim na karagatan—kung saan pinapanood lang ng mga nakatira ang lumalangoy na mga isda habang ligtas sila sa panganib!",
+      "caption_override": null,
+      "camera": {
+        "shot": "orbit",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          3.6,
+          -3.5
+        ],
+        "target_character": null,
+        "secondary_character": null,
+        "distance": 22.0,
+        "height": 7.2,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "friend",
+          "position": [
+            1.4,
+            0.9,
+            -2.8
+          ],
+          "rotation_y": -75.0,
+          "expression": "panic",
+          "start_expression": "scared",
+          "reaction_at": 0.25,
+          "action": "idle",
+          "move_to": null,
+          "look_at": "lead",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        },
+        {
+          "id": "lead",
+          "position": [
+            -1.4,
+            0.9,
+            -2.8
+          ],
+          "rotation_y": 75.0,
+          "expression": "angry",
+          "start_expression": "curious",
+          "reaction_at": 0.45,
+          "action": "idle",
+          "move_to": null,
+          "look_at": "friend",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "whoosh"
+      ],
+      "transition": "cross_dissolve",
+      "screen_text": null,
+      "screen_alert": false,
+      "door_open": false,
+      "crowd_mode": "none"
+    },
+    {
+      "id": "s05_world_showcase_b",
+      "beat": "lore",
+      "location": "luxury_mansion",
+      "duration": 8.8,
+      "mood": "warm_indoor",
+      "streetlight_color": null,
+      "fog_density": 0.06,
+      "sky_anomaly": "none",
+      "narration": "Ang Bunker Number Seven naman ay parang palasyo ni Lola Ising: may gintong chandelier, mainit na swimming pool, at walang katapusang handaan habang nagugutom ang nasa labas!",
+      "caption_override": null,
+      "camera": {
+        "shot": "wide_establishing",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          3.6,
+          -3.5
+        ],
+        "target_character": null,
+        "secondary_character": null,
+        "distance": 13.8,
+        "height": 5.2,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "elder",
+          "position": [
+            2.9,
+            0.0,
+            -5.8
+          ],
+          "rotation_y": -35.0,
+          "expression": "suspicious",
+          "start_expression": "happy",
+          "reaction_at": 0.35,
+          "action": "idle",
+          "move_to": null,
+          "look_at": "lead",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        },
+        {
+          "id": "lead",
+          "position": [
+            -1.8,
+            0.0,
+            -6.4
+          ],
+          "rotation_y": 25.0,
+          "expression": "shocked",
+          "start_expression": "curious",
+          "reaction_at": 0.4,
+          "action": "idle",
+          "move_to": null,
+          "look_at": "elder",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        },
+        {
+          "id": "kid",
+          "position": [
+            1.2,
+            0.0,
+            -7.2
+          ],
+          "rotation_y": -15.0,
+          "expression": "happy",
+          "start_expression": null,
+          "reaction_at": 0.28,
+          "action": "idle",
+          "move_to": null,
+          "look_at": "elder",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "chime"
+      ],
+      "transition": "cross_dissolve",
+      "screen_text": null,
+      "screen_alert": false,
+      "door_open": false,
+      "crowd_mode": "none"
+    },
+    {
+      "id": "s06_mystery_corridor_or_clue",
+      "beat": "lore",
+      "location": "vault_corridor",
+      "duration": 8.4,
+      "mood": "night",
+      "streetlight_color": null,
+      "fog_density": 0.14,
+      "sky_anomaly": "none",
+      "narration": "Pero ang Bunker Number Sixty-Six ay may isandaang bakal na pinto—at sabi nila, ni isa man ay walang nakapagbukas ng pinakahuling pinto sa dulo ng pasilyo!",
+      "caption_override": null,
+      "camera": {
+        "shot": "corridor_push",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "lead",
+        "secondary_character": null,
+        "distance": 8.8,
+        "height": 3.5,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "lead",
+          "position": [
+            0.0,
+            0.0,
+            1.0
+          ],
+          "rotation_y": 180.0,
+          "expression": "shocked",
+          "start_expression": "curious",
+          "reaction_at": 0.32,
+          "action": "walk_and_stop",
+          "move_to": [
+            0.0,
+            0.0,
+            -5.0
+          ],
+          "look_at": null,
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "riser"
+      ],
+      "transition": "cross_dissolve",
+      "screen_text": null,
+      "screen_alert": false,
+      "door_open": false,
+      "crowd_mode": "none"
+    },
+    {
+      "id": "s07_lonely_hideout",
+      "beat": "lore",
+      "location": "abandoned_station",
+      "duration": 8.6,
+      "mood": "night",
+      "streetlight_color": null,
+      "fog_density": 0.18,
+      "sky_anomaly": "none",
+      "narration": "Habang parang hari ang buhay ng iba sa ilalim ng lupa, ako? Sa abandonadong gasolinahan lang ako natutulog sa ibabaw ng karton, nagtatago gabi-gabi!",
+      "caption_override": null,
+      "camera": {
+        "shot": "high_angle_town",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "lead",
+        "secondary_character": null,
+        "distance": 7.2,
+        "height": 4.8,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "lead",
+          "position": [
+            0.0,
+            0.0,
+            0.4
+          ],
+          "rotation_y": 0.0,
+          "expression": "scared",
+          "start_expression": null,
+          "reaction_at": 0.28,
+          "action": "lie_down",
+          "move_to": null,
+          "look_at": null,
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "heartbeat"
+      ],
+      "transition": "cross_dissolve",
+      "screen_text": null,
+      "screen_alert": false,
+      "door_open": false,
+      "crowd_mode": "none"
+    },
+    {
+      "id": "s08_window_discovery",
+      "beat": "temptation",
+      "location": "abandoned_station",
+      "duration": 8.4,
+      "mood": "night",
+      "streetlight_color": null,
+      "fog_density": 0.22,
+      "sky_anomaly": "none",
+      "narration": "Pero isang gabi habang sumisilip ako sa bintana, may napansin akong kakaiba sa mga naglalakad na nilalang sa labas ng kalsada!",
+      "caption_override": null,
+      "camera": {
+        "shot": "over_shoulder",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "lead",
+        "secondary_character": null,
+        "distance": 6.5,
+        "height": 2.6,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "lead",
+          "position": [
+            0.0,
+            0.0,
+            -1.2
+          ],
+          "rotation_y": 180.0,
+          "expression": "shocked",
+          "start_expression": "scared",
+          "reaction_at": 0.35,
+          "action": "peek_counter",
+          "move_to": null,
+          "look_at": null,
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "footsteps",
+        "clock_toll"
+      ],
+      "transition": "cut",
+      "screen_text": null,
+      "screen_alert": false,
+      "door_open": false,
+      "crowd_mode": "none"
+    },
+    {
+      "id": "s09_crowd_chase_anomaly",
+      "beat": "temptation",
+      "location": "main_street",
+      "duration": 8.6,
+      "mood": "sunset",
+      "streetlight_color": null,
+      "fog_density": 0.26,
+      "sky_anomaly": "none",
+      "narration": "Hinahabol nila ang kahit sinong makita nila sa kalsada ng Bagong Silang... pero tuwing dadaan ako sa gitna nila, hindi nila ako sinasaktan!",
+      "caption_override": null,
+      "camera": {
+        "shot": "crowd_part_track",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "lead",
+        "secondary_character": null,
+        "distance": 7.8,
+        "height": 2.8,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "lead",
+          "position": [
+            0.0,
+            0.0,
+            -2.5
+          ],
+          "rotation_y": 0.0,
+          "expression": "shocked",
+          "start_expression": "scared",
+          "reaction_at": 0.35,
+          "action": "walk",
+          "move_to": [
+            0.0,
+            0.0,
+            3.8
+          ],
+          "look_at": null,
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "footsteps",
+        "heartbeat"
+      ],
+      "transition": "cross_dissolve",
+      "screen_text": null,
+      "screen_alert": false,
+      "door_open": false,
+      "crowd_mode": "zombies_chase"
+    },
+    {
+      "id": "s10_they_freeze_and_stare",
+      "beat": "temptation",
+      "location": "main_street",
+      "duration": 8.8,
+      "mood": "sunset",
+      "streetlight_color": null,
+      "fog_density": 0.28,
+      "sky_anomaly": "none",
+      "narration": "Sa halip na umatake, bigla silang hihinto, dahan-dahang lilingon, at tititig nang diretso sa mga mata ko na parang kilala nila ako!",
+      "caption_override": null,
+      "camera": {
+        "shot": "closeup_reaction",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "lead",
+        "secondary_character": "friend",
+        "distance": 5.6,
+        "height": 2.6,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "lead",
+          "position": [
+            0.0,
+            0.0,
+            0.6
+          ],
+          "rotation_y": 0.0,
+          "expression": "shocked",
+          "start_expression": "curious",
+          "reaction_at": 0.28,
+          "action": "stare_freeze",
+          "move_to": null,
+          "look_at": "camera",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "gasp_sting",
+        "heartbeat"
+      ],
+      "transition": "cut",
+      "screen_text": null,
+      "screen_alert": false,
+      "door_open": false,
+      "crowd_mode": "zombies_stare"
+    },
+    {
+      "id": "s11_leading_to_bunker_100",
+      "beat": "temptation",
+      "location": "vault_corridor",
+      "duration": 8.6,
+      "mood": "night",
+      "streetlight_color": null,
+      "fog_density": 0.22,
+      "sky_anomaly": "none",
+      "narration": "Kaya isang gabi, nagpasya akong sundan sila—at dinala nila ako sa ilalim ng abandonadong gusali, patungo sa isang higanteng bakal na pinto: Bunker One Hundred!",
+      "caption_override": null,
+      "camera": {
+        "shot": "corridor_push",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "lead",
+        "secondary_character": null,
+        "distance": 8.0,
+        "height": 2.9,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "lead",
+          "position": [
+            0.0,
+            0.0,
+            2.0
+          ],
+          "rotation_y": 180.0,
+          "expression": "curious",
+          "start_expression": null,
+          "reaction_at": 0.28,
+          "action": "walk",
+          "move_to": [
+            0.0,
+            0.0,
+            -7.5
+          ],
+          "look_at": null,
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "footsteps",
+        "riser"
+      ],
+      "transition": "cross_dissolve",
+      "screen_text": null,
+      "screen_alert": false,
+      "door_open": false,
+      "crowd_mode": "none"
+    },
+    {
+      "id": "s12_vault_door_opens",
+      "beat": "escalation",
+      "location": "vault_corridor",
+      "duration": 8.6,
+      "mood": "night",
+      "streetlight_color": null,
+      "fog_density": 0.18,
+      "sky_anomaly": "none",
+      "narration": "Nanginginig kong idinampi ang palad ko sa malamig na bakal ng Bunker One Hundred... at sa isang nakakasilaw na puting liwanag, kusa itong bumukas!",
+      "caption_override": null,
+      "camera": {
+        "shot": "corridor_push",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "lead",
+        "secondary_character": null,
+        "distance": 6.5,
+        "height": 2.8,
+        "shake": 0.22
+      },
+      "characters": [
+        {
+          "id": "lead",
+          "position": [
+            0.0,
+            0.0,
+            -9.2
+          ],
+          "rotation_y": 180.0,
+          "expression": "shocked",
+          "start_expression": "curious",
+          "reaction_at": 0.4,
+          "action": "touch_door",
+          "move_to": null,
+          "look_at": null,
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "vault_open",
+        "riser"
+      ],
+      "transition": "cut",
+      "screen_text": null,
+      "screen_alert": false,
+      "door_open": true,
+      "crowd_mode": "none"
+    },
+    {
+      "id": "s13_enter_monitor_room",
+      "beat": "escalation",
+      "location": "monitor_command",
+      "duration": 8.6,
+      "mood": "night",
+      "streetlight_color": null,
+      "fog_density": 0.12,
+      "sky_anomaly": "none",
+      "narration": "Sa loob ay tumambad ang daan-daang security monitor na nakatutok sa bawat bunker ng buong Bagong Silang, at isang higanteng screen sa gitna!",
+      "caption_override": null,
+      "camera": {
+        "shot": "screen_tilt_reveal",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "lead",
+        "secondary_character": null,
+        "distance": 8.0,
+        "height": 3.0,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "lead",
+          "position": [
+            0.0,
+            0.0,
+            1.8
+          ],
+          "rotation_y": 180.0,
+          "expression": "shocked",
+          "start_expression": null,
+          "reaction_at": 0.28,
+          "action": "walk_and_stop",
+          "move_to": [
+            0.0,
+            0.0,
+            -0.5
+          ],
+          "look_at": null,
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "chime",
+        "whoosh"
+      ],
+      "transition": "flash",
+      "screen_text": "Bagong Silang\nLIVE MONITOR",
+      "screen_alert": false,
+      "door_open": false,
+      "crowd_mode": "none"
+    },
+    {
+      "id": "s14_search_name_terminal",
+      "beat": "escalation",
+      "location": "monitor_command",
+      "duration": 8.8,
+      "mood": "night",
+      "streetlight_color": null,
+      "fog_density": 0.12,
+      "sky_anomaly": "none",
+      "narration": "Nakalista roon ang pangalan ng bawat taong nabubuhay sa lungsod... pero nang i-type ko ang pangalan kong Clarisse, walang lumabas kundi isang babala!",
+      "caption_override": null,
+      "camera": {
+        "shot": "screen_tilt_reveal",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "lead",
+        "secondary_character": null,
+        "distance": 6.4,
+        "height": 2.8,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "lead",
+          "position": [
+            0.0,
+            0.0,
+            -0.8
+          ],
+          "rotation_y": 180.0,
+          "expression": "suspicious",
+          "start_expression": null,
+          "reaction_at": 0.28,
+          "action": "type_console",
+          "move_to": null,
+          "look_at": null,
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "typing_clicks",
+        "riser"
+      ],
+      "transition": "cut",
+      "screen_text": "SEARCH NAME:\nCLARISSE",
+      "screen_alert": false,
+      "door_open": false,
+      "crowd_mode": "none"
+    },
+    {
+      "id": "s15_red_alert_subject_zero",
+      "beat": "escalation",
+      "location": "monitor_command",
+      "duration": 8.8,
+      "mood": "red_alert",
+      "streetlight_color": null,
+      "fog_density": 0.18,
+      "sky_anomaly": "none",
+      "narration": "Biglang nagkulay-dugo ang lahat ng monitor! 'SUBJECT ZERO HAS RETURNED! LAHAT NG BUNKER, SIMULAN ANG LOCKDOWN!'",
+      "caption_override": null,
+      "camera": {
+        "shot": "screen_tilt_reveal",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "lead",
+        "secondary_character": null,
+        "distance": 5.8,
+        "height": 2.6,
+        "shake": 0.35
+      },
+      "characters": [
+        {
+          "id": "lead",
+          "position": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation_y": 0.0,
+          "expression": "panic",
+          "start_expression": "shocked",
+          "reaction_at": 0.22,
+          "action": "step_back",
+          "move_to": null,
+          "look_at": "camera",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "red_klaxon",
+        "vine_boom"
+      ],
+      "transition": "flash",
+      "screen_text": "SUBJECT ZERO\nHAS RETURNED",
+      "screen_alert": true,
+      "door_open": false,
+      "crowd_mode": "none"
+    },
+    {
+      "id": "s16_surrounded_waiting",
+      "beat": "chase",
+      "location": "monitor_command",
+      "duration": 9.0,
+      "mood": "red_alert",
+      "streetlight_color": null,
+      "fog_density": 0.18,
+      "sky_anomaly": "none",
+      "narration": "Paglingon ko sa likuran, daan-daang nilalang ang nakapalibot sa akin—pero hindi sila umaatake! Nakatingin sila sa akin na parang matagal na nila akong hinihintay!",
+      "caption_override": null,
+      "camera": {
+        "shot": "crowd_part_track",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "lead",
+        "secondary_character": null,
+        "distance": 7.2,
+        "height": 2.8,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "lead",
+          "position": [
+            0.0,
+            0.0,
+            -0.4
+          ],
+          "rotation_y": 0.0,
+          "expression": "panic",
+          "start_expression": null,
+          "reaction_at": 0.28,
+          "action": "head_turn",
+          "move_to": null,
+          "look_at": "camera",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "heartbeat",
+        "riser"
+      ],
+      "transition": "cut",
+      "screen_text": "ALL BUNKERS:\nLOCKDOWN",
+      "screen_alert": true,
+      "door_open": false,
+      "crowd_mode": "zombies_stare"
+    },
+    {
+      "id": "s17_recording_flashback",
+      "beat": "chase",
+      "location": "school_classroom",
+      "duration": 9.0,
+      "mood": "warm_indoor",
+      "streetlight_color": null,
+      "fog_density": 0.1,
+      "sky_anomaly": "none",
+      "narration": "Biglang nag-play ang isang lumang video ng siyentipikong si Lola Ising na may hawak na sanggol... ang sanggol na iyon ay AKO, na may tatak na: THE FIRST INFECTED!",
+      "caption_override": null,
+      "camera": {
+        "shot": "closeup_reaction",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "elder",
+        "secondary_character": null,
+        "distance": 5.4,
+        "height": 2.6,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "elder",
+          "position": [
+            0.0,
+            0.0,
+            0.6
+          ],
+          "rotation_y": 0.0,
+          "expression": "shocked",
+          "start_expression": "scared",
+          "reaction_at": 0.3,
+          "action": "idle",
+          "move_to": null,
+          "look_at": "camera",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "vine_boom",
+        "gasp_sting"
+      ],
+      "transition": "flash",
+      "screen_text": null,
+      "screen_alert": false,
+      "door_open": false,
+      "crowd_mode": "none"
+    },
+    {
+      "id": "s18_protect_them_from_me",
+      "beat": "chase",
+      "location": "monitor_command",
+      "duration": 9.2,
+      "mood": "red_alert",
+      "streetlight_color": null,
+      "fog_density": 0.18,
+      "sky_anomaly": "none",
+      "narration": "Doon ko tuluyang naunawaan ang katotohanan! Hindi ginawa ang mga bunker para protektahan ang mga tao sa mga zombie—ginawa ito para protektahan silang lahat MULA SA AKIN!",
+      "caption_override": null,
+      "camera": {
+        "shot": "closeup_reaction",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "lead",
+        "secondary_character": null,
+        "distance": 4.9,
+        "height": 2.5,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "lead",
+          "position": [
+            0.0,
+            0.0,
+            0.2
+          ],
+          "rotation_y": 0.0,
+          "expression": "scared",
+          "start_expression": "shocked",
+          "reaction_at": 0.25,
+          "action": "idle",
+          "move_to": null,
+          "look_at": "camera",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "riser",
+        "heartbeat"
+      ],
+      "transition": "cross_dissolve",
+      "screen_text": "THE FIRST\nINFECTED",
+      "screen_alert": true,
+      "door_open": false,
+      "crowd_mode": "zombies_stare"
+    },
+    {
+      "id": "s19_bow_and_countdown",
+      "beat": "climax",
+      "location": "monitor_command",
+      "duration": 9.2,
+      "mood": "red_alert",
+      "streetlight_color": null,
+      "fog_density": 0.2,
+      "sky_anomaly": "none",
+      "narration": "Sa kauna-unahang pagkakataon sa loob ng sampung taon, sabay-sabay silang lumuhod sa harap ko—kasabay ng bagong mensahe: SUBJECT ZERO ACTIVATED! Sampu... siyam... walo!",
+      "caption_override": null,
+      "camera": {
+        "shot": "screen_tilt_reveal",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "lead",
+        "secondary_character": null,
+        "distance": 7.5,
+        "height": 3.0,
+        "shake": 0.28
+      },
+      "characters": [
+        {
+          "id": "lead",
+          "position": [
+            0.0,
+            0.0,
+            -0.4
+          ],
+          "rotation_y": 0.0,
+          "expression": "shocked",
+          "start_expression": null,
+          "reaction_at": 0.28,
+          "action": "idle",
+          "move_to": null,
+          "look_at": "camera",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "countdown_beep",
+        "vine_boom"
+      ],
+      "transition": "cut",
+      "screen_text": "10  •  9  •  8\nACTIVATED",
+      "screen_alert": true,
+      "door_open": false,
+      "crowd_mode": "zombies_bow"
+    },
+    {
+      "id": "s20_phase_two_cliffhanger",
+      "beat": "outro",
+      "location": "monitor_command",
+      "duration": 9.4,
+      "mood": "red_alert",
+      "streetlight_color": null,
+      "fog_density": 0.22,
+      "sky_anomaly": "none",
+      "narration": "Isa-isang bumukas ang lahat ng pinto ng bunker sa buong Bagong Silang, at may bumulong sa dilim: 'Nagsimula na ang Phase 2.' Kung ikaw si Clarisse, ililigtas mo pa ba sila? I-comment mo!",
+      "caption_override": null,
+      "camera": {
+        "shot": "closeup_reaction",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "lead",
+        "secondary_character": null,
+        "distance": 4.8,
+        "height": 2.5,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "lead",
+          "position": [
+            0.0,
+            0.0,
+            0.4
+          ],
+          "rotation_y": 0.0,
+          "expression": "suspicious",
+          "start_expression": "shocked",
+          "reaction_at": 0.35,
+          "action": "idle",
+          "move_to": null,
+          "look_at": "camera",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "gasp_sting",
+        "red_klaxon"
+      ],
+      "transition": "fade",
+      "screen_text": "PHASE 2\nHAS BEGUN",
+      "screen_alert": true,
+      "door_open": false,
+      "crowd_mode": "zombies_bow"
+    }
+  ]
+}

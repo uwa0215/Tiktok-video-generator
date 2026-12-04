@@ -23,6 +23,12 @@ LocationType = Literal[
     "night_market",
     "harbor_pier",
     "forest_shrine",
+    "cutaway_underground",
+    "underwater_dome",
+    "luxury_mansion",
+    "vault_corridor",
+    "monitor_command",
+    "abandoned_station",
 ]
 TransitionType = Literal[
     "cut",
@@ -53,14 +59,21 @@ ActionType = Literal[
     "walk_and_stop",
     "talking_walk",
     "run",
+    "sprint_camera",
     "talk",
     "warn",
     "startle_jump",
     "step_back",
     "peek",
+    "peek_counter",
     "crouch_hide",
+    "lie_down",
     "sit",
     "kneel",
+    "bow_kneel",
+    "touch_door",
+    "type_console",
+    "stare_freeze",
     "knock_door",
     "inspect",
     "celebrate",
@@ -77,6 +90,14 @@ EmoteType = Literal[
 ]
 ShotType = Literal[
     "wide_establishing",
+    "drone_dive",
+    "dutch_overhead",
+    "back_to_front_hero",
+    "front_chase_pullback",
+    "elevator_descend",
+    "corridor_push",
+    "screen_tilt_reveal",
+    "crowd_part_track",
     "push_in",
     "pull_out",
     "orbit",
@@ -99,6 +120,10 @@ SfxType = Literal[
     "riser",
     "clock_toll",
     "footsteps",
+    "vault_open",
+    "typing_clicks",
+    "red_klaxon",
+    "countdown_beep",
 ]
 SkyAnomalyType = Literal[
     "none", "giant_eye", "red_moon", "purple_rift", "falling_stars", "storm_flash"
@@ -178,10 +203,13 @@ class CharacterConfig(BaseModel):
         "bandana",
         "none",
     ] = "short"
-    outfit: Literal["casual", "jacket", "uniform", "hoodie", "dress", "apron", "vest"] = "casual"
-    accessory: Literal["none", "backpack", "scarf", "badge"] = "none"
+    outfit: Literal[
+        "casual", "jacket", "uniform", "hoodie", "dress", "apron", "vest", "suit", "labcoat", "tattered"
+    ] = "casual"
+    accessory: Literal["none", "backpack", "scarf", "badge", "backpack_scarf"] = "none"
     facial_hair: Literal["none", "mustache", "beard"] = "none"
     glasses: bool = False
+    is_zombie: bool = False
     scale: float = Field(default=1.0, ge=0.5, le=2.0)
 
 
@@ -244,6 +272,10 @@ class SceneConfig(BaseModel):
     props: list[SceneProp] = Field(default_factory=list)
     sfx: list[SfxType] = Field(default_factory=list)
     transition: TransitionType = "cross_dissolve"
+    screen_text: Optional[str] = None
+    screen_alert: bool = False
+    door_open: bool = False
+    crowd_mode: Literal["none", "civilians_run", "zombies_chase", "zombies_stare", "zombies_bow"] = "none"
 
 
 class StoryConfig(BaseModel):

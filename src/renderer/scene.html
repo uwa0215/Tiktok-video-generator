@@ -188,6 +188,9 @@
         worldT,
         scObj.location || "main_street"
       );
+      if (town.applySceneDirectives) {
+        town.applySceneDirectives(scObj, localT, progress);
+      }
       town.updateEnvironment(worldT, localT, activePositions);
 
       const camMeta = window.updateCamera(camera, scObj.camera || {}, charactersMap, localT, progress, indoor, scObj, dur);

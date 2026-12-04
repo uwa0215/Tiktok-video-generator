@@ -964,22 +964,74 @@ def _generate_sfx(kind: str) -> np.ndarray:
             out[mask] += thud[mask] + gravel[mask]
         return out
 
+    if kind == "vault_open":
+        # Heavy metallic hydraulic unlock + low rumbling door slide!
+        dur = 2.1
+        t = np.linspace(0, dur, int(dur * SAMPLE_RATE), dtype=np.float32)
+        clank = np.sin(2.0 * np.pi * 160.0 * t) * np.exp(-t * 14.0) * 0.65
+        noise = rng.normal(0, 1, t.shape).astype(np.float32)
+        hiss = np.convolve(noise, np.ones(18, dtype=np.float32) / 18.0, mode="same") * np.exp(-np.maximum(0.0, t - 0.35) * 1.4) * (t > 0.3) * 0.45
+        rumble = np.sin(2.0 * np.pi * 54.0 * t) * np.maximum(0.0, np.sin(np.pi * np.minimum(1.0, t / dur))) * 0.45
+        return _apply_hall_reverb(clank + hiss + rumble, wet=0.35)
+
+    if kind == "typing_clicks":
+        # Crisp sci-fi terminal keyboard typing burst!
+        dur = 1.2
+        t = np.linspace(0, dur, int(dur * SAMPLE_RATE), dtype=np.float32)
+        out = np.zeros_like(t)
+        for k, st in enumerate([0.08, 0.22, 0.36, 0.52, 0.66, 0.82, 0.98]):
+            dt = np.maximum(0.0, t - st)
+            mask = (t >= st) & (t < st + 0.04)
+            freq = 1450.0 + (k % 3) * 260.0
+            out[mask] += np.sin(2.0 * np.pi * freq * dt[mask]) * np.exp(-dt[mask] * 140.0) * 0.38
+        return out
+
+    if kind == "red_klaxon":
+        # Dramatic Red-Alert Bunker Lockdown alarm siren!
+        dur = 1.85
+        t = np.linspace(0, dur, int(dur * SAMPLE_RATE), dtype=np.float32)
+        sweep = 480.0 + 210.0 * np.sin(2.0 * np.pi * 1.6 * t)
+        phase = 2.0 * np.pi * np.cumsum(sweep) / SAMPLE_RATE
+        alarm = np.tanh(np.sin(phase) * 1.6) * (0.5 + 0.5 * (np.sin(2.0 * np.pi * 1.6 * t) > -0.2))
+        env = np.minimum(1.0, t * 20.0) * np.minimum(1.0, (dur - t) * 12.0)
+        return _apply_hall_reverb(alarm * env * 0.42, wet=0.32)
+
+    if kind == "countdown_beep":
+        # Tense 3-pulse countdown beeps (10... 9... 8...)!
+        dur = 2.4
+        t = np.linspace(0, dur, int(dur * SAMPLE_RATE), dtype=np.float32)
+        out = np.zeros_like(t)
+        for st, f in [(0.1, 880.0), (0.85, 920.0), (1.6, 988.0)]:
+            dt = np.maximum(0.0, t - st)
+            mask = (t >= st) & (t < st + 0.22)
+            out[mask] += np.sin(2.0 * np.pi * f * dt[mask]) * np.exp(-dt[mask] * 12.0) * 0.48
+        return _apply_hall_reverb(out, wet=0.28)
+
     return np.zeros(int(0.2 * SAMPLE_RATE), dtype=np.float32)
 
 
 def _generate_scene_ambience(location: str, mood: str, dur_sec: float, seed_idx: int = 0) -> np.ndarray:
-    """Synthesize subtle real-world environmental ambience per scene (rain, night kuliglig, barrio breeze, room hum)."""
+    """Synthesize subtle real-world environmental ambience per scene (rain, night kuliglig, ocean, bunker hum)."""
     n = max(1, int(round(dur_sec * SAMPLE_RATE)))
     t = np.arange(n, dtype=np.float32) / SAMPLE_RATE
     rng = np.random.default_rng(1000 + seed_idx * 37)
     amb = np.zeros(n, dtype=np.float32)
-    is_indoor = location in ("house_interior", "control_room", "underground_vault", "school_classroom")
+    is_indoor = location in (
+        "house_interior",
+        "control_room",
+        "underground_vault",
+        "school_classroom",
+        "luxury_mansion",
+        "vault_corridor",
+        "monitor_command",
+        "abandoned_station",
+    )
 
-    if location == "harbor_pier":
-        # Gentle seaside ocean wave swell + sea breeze
+    if location in ("harbor_pier", "underwater_dome"):
+        # Gentle ocean / deep-underwater wave hum
         white = rng.normal(0, 1, n).astype(np.float32)
-        wave_env = 0.022 + 0.018 * (0.5 + 0.5 * np.sin(2.0 * np.pi * 0.19 * t + seed_idx))
-        amb += np.convolve(white, np.ones(95, dtype=np.float32) / 95.0, mode="same") * wave_env
+        wave_env = 0.024 + 0.018 * (0.5 + 0.5 * np.sin(2.0 * np.pi * 0.19 * t + seed_idx))
+        amb += np.convolve(white, np.ones(110, dtype=np.float32) / 110.0, mode="same") * wave_env
     elif mood == "storm" and not is_indoor:
         # Realistic pattering rain + wind bed
         white = rng.normal(0, 1, n).astype(np.float32)
@@ -989,9 +1041,9 @@ def _generate_scene_ambience(location: str, mood: str, dur_sec: float, seed_idx:
         )
         amb += rain_bed + wind
     elif is_indoor:
-        if location in ("control_room", "underground_vault"):
-            # Subtle subterranean electrical / machinery room tone
-            amb += (0.018 * np.sin(2.0 * np.pi * 60.0 * t) + 0.010 * np.sin(2.0 * np.pi * 120.0 * t))
+        if location in ("control_room", "underground_vault", "vault_corridor", "monitor_command"):
+            # Subtle subterranean electrical / command server hum
+            amb += (0.020 * np.sin(2.0 * np.pi * 60.0 * t) + 0.012 * np.sin(2.0 * np.pi * 120.0 * t))
         else:
             # Warm wooden house room tone + faint wall-clock tick every second
             for sec_i in range(int(dur_sec)):

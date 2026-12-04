@@ -49,7 +49,7 @@ def _escape_ass(text: str) -> str:
 def write_ass_captions(
     captions: list[CaptionChunk], ass_path: Path, width: int = 1080, height: int = 1920
 ) -> Path:
-    """Create word-by-word active-highlight TikTok karaoke ASS subtitles."""
+    """Create snappy single-word golden-yellow pop TikTok captions matching viral Roblox-cinema style."""
     header = f"""[Script Info]
 ScriptType: v4.00+
 PlayResX: {width}
@@ -58,51 +58,41 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Karaoke,Arial Black,78,&H00FFFFFF,&H0000E5FF,&H00000000,&H96000000,-1,0,0,0,100,100,0,0,1,9,4,2,70,70,410,1
+Style: PopWord,Segoe UI Black,96,&H0047E0FD,&H0047E0FD,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,10,4,2,60,60,515,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
     lines = [header]
 
+    # Flatten every timed word across all chunks so 1 crisp golden-yellow word pops at a time!
+    flat_words: list[tuple[str, float, float]] = []
     for cap in captions:
-        if not cap.words:
-            s_str = _format_ass_time(cap.start)
-            e_str = _format_ass_time(cap.end)
-            txt = _escape_ass(cap.text.upper())
-            lines.append(f"Dialogue: 0,{s_str},{e_str},Karaoke,,0,0,0,,{txt}\n")
-            continue
+        if cap.words:
+            for w_txt, ws, we in cap.words:
+                clean = w_txt.strip(".,!?:;'\"—-").strip()
+                if clean:
+                    flat_words.append((clean, ws, we))
+        else:
+            for w_txt in cap.text.split():
+                clean = w_txt.strip(".,!?:;'\"—-").strip()
+                if clean:
+                    flat_words.append((clean, cap.start, cap.end))
 
-        # Build contiguous word-by-word active spotlight events across the chunk
-        n_words = len(cap.words)
-        upper_words = [_escape_ass(w[0].upper()) for w in cap.words]
+    for i, (word, ws, we) in enumerate(flat_words):
+        ev_start = max(0.0, ws)
+        next_start = flat_words[i + 1][1] if i + 1 < len(flat_words) else we
+        ev_end = min(max(we, ev_start + 0.08), next_start) if next_start > ev_start + 0.04 else max(we, ev_start + 0.08)
 
-        for i in range(n_words):
-            ev_start = cap.start if i == 0 else cap.words[i][1]
-            ev_end = cap.end if i == n_words - 1 else cap.words[i + 1][1]
-            if ev_end <= ev_start + 0.02:
-                ev_end = ev_start + 0.06
+        s_str = _format_ass_time(ev_start)
+        e_str = _format_ass_time(ev_end)
 
-            s_str = _format_ass_time(ev_start)
-            e_str = _format_ass_time(ev_end)
-
-            parts: list[str] = []
-            for j, uw in enumerate(upper_words):
-                clean_uw = uw.strip(".,!?:;'\"—-")
-                if j == i:
-                    # Active spoken word: bright gold (&H0000E5FF&) or urgent coral-red (&H004444FF&) + subtle 107% pop
-                    active_col = "&H004444FF&" if clean_uw in DANGER_WORDS else "&H0000E5FF&"
-                    parts.append(
-                        f"{{\\c{active_col}\\fscx107\\fscy107}}{uw}{{\\c&H00FFFFFF&\\fscx100\\fscy100}}"
-                    )
-                else:
-                    parts.append(uw)
-
-            chunk_pop = r"{\fscx94\fscy94\t(0,65,\fscx100\fscy100)}" if i == 0 else ""
-            styled_line = " ".join(parts)
-            lines.append(
-                f"Dialogue: 0,{s_str},{e_str},Karaoke,,0,0,0,,{chunk_pop}{styled_line}\n"
-            )
+        esc_w = _escape_ass(word.lower() if not word.isupper() else word)
+        is_danger = word.upper() in DANGER_WORDS
+        col_tag = r"\c&H004444FF&" if is_danger else r"\c&H0047E0FD&"
+        # Crisp snappy pop-in bounce (90% -> 106% -> 100%) matching reference video!
+        anim = f"{{{col_tag}\\fscx90\\fscy90\\t(0,55,\\fscx106\\fscy106)\\t(55,110,\\fscx100\\fscy100)}}"
+        lines.append(f"Dialogue: 0,{s_str},{e_str},PopWord,,0,0,0,,{anim}{esc_w}\n")
 
     ass_path.write_text("".join(lines), encoding="utf-8")
     return ass_path

@@ -526,6 +526,31 @@
       return post;
     }
 
+    // Shared yellow-black hazard stripe material (used on sidewalk bunker hatches & Bunker 100 vault corridor)
+    function makeHazardTex() {
+      const c = document.createElement("canvas");
+      c.width = 256;
+      c.height = 64;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#facc15";
+      ctx.fillRect(0, 0, 256, 64);
+      ctx.fillStyle = "#18181b";
+      for (let x = -64; x < 320; x += 32) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x + 16, 0);
+        ctx.lineTo(x + 48, 64);
+        ctx.lineTo(x + 32, 64);
+        ctx.closePath();
+        ctx.fill();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.encoding = THREE.sRGBEncoding;
+      return tex;
+    }
+    const hazardMat = new THREE.MeshStandardMaterial({ map: makeHazardTex(), roughness: 0.55 });
+
     // =========================================================================
     // BUILD ALL 8 DISTINCT 3D STORY LOCATIONS
     // =========================================================================
@@ -605,6 +630,88 @@
           setMainStreet.add(h);
           if (stories >= 5) tallBuildings.push(h);
         }
+      }
+
+      // Sidewalk striped storefront awnings, circular bunker hatches, climbing ivy, street debris & distant smoke plumes (matches viral Blender-Roblox street!)
+      function makeStripedAwningTex(c1, c2) {
+        const c = document.createElement("canvas");
+        c.width = 256;
+        c.height = 128;
+        const ctx = c.getContext("2d");
+        for (let x = 0; x < 256; x += 32) {
+          ctx.fillStyle = (x / 32) % 2 === 0 ? c1 : c2;
+          ctx.fillRect(x, 0, 32, 128);
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.encoding = THREE.sRGBEncoding;
+        return tex;
+      }
+      const stripedAwningMat = new THREE.MeshStandardMaterial({
+        map: makeStripedAwningTex("#c53030", "#f8fafc"),
+        roughness: 0.65,
+      });
+      const hatchMetalMat = new THREE.MeshStandardMaterial({ color: "#64748b", roughness: 0.38, metalness: 0.65 });
+      const ivyMat = new THREE.MeshStandardMaterial({ color: "#4d7c0f", roughness: 0.85 });
+
+      for (let z = -34; z <= 22; z += 11.0) {
+        for (const side of [-1, 1]) {
+          // Striped storefront awning jutting over sidewalk
+          const awn = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.16, 4.4), stripedAwningMat);
+          awn.position.set(side * 7.8, 3.1, z);
+          awn.rotation.z = side * 0.42;
+          awn.castShadow = true;
+          setMainStreet.add(awn);
+
+          // Circular Bunker Hatch with yellow-black hazard square on sidewalk
+          if (Math.abs(z) < 20) {
+            const hFrame = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.14, 2.3), hazardMat);
+            hFrame.position.set(side * 6.0, 0.16, z + 3.2);
+            const hLid = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.96, 0.22, 16), hatchMetalMat);
+            hLid.position.set(side * 6.0, 0.24, z + 3.2);
+            const hWheel = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.05, 8, 14), hatchMetalMat);
+            hWheel.rotation.x = Math.PI / 2;
+            hWheel.position.set(side * 6.0, 0.37, z + 3.2);
+            setMainStreet.add(hFrame, hLid, hWheel);
+          }
+
+          // Climbing 3D green ivy vines on building corners
+          for (let iv = 0; iv < 6; iv++) {
+            const clump = new THREE.Mesh(new THREE.SphereGeometry(0.45 + (iv % 2) * 0.15, 8, 8), ivyMat);
+            clump.position.set(side * 8.9, 1.2 + iv * 1.15, z - 2.6 + Math.sin(iv) * 0.25);
+            setMainStreet.add(clump);
+          }
+        }
+      }
+
+      // Scattered asphalt debris, papers & grass tufts for gritty lived-in street feel
+      const paperMat = new THREE.MeshStandardMaterial({ color: "#e5e0d5", roughness: 0.9 });
+      const weedMat = new THREE.MeshStandardMaterial({ color: "#65a30d", roughness: 0.9 });
+      for (let d = 0; d < 28; d++) {
+        const px = (rand() - 0.5) * 9.5;
+        const pz = -36 + rand() * 58;
+        if (d % 3 === 0) {
+          const weed = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.45, 5), weedMat);
+          weed.position.set(px, 0.22, pz);
+          setMainStreet.add(weed);
+        } else {
+          const paper = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.02, 0.58), paperMat);
+          paper.position.set(px, 0.08, pz);
+          paper.rotation.y = rand() * Math.PI;
+          setMainStreet.add(paper);
+        }
+      }
+
+      // Distant rising dark smoke plumes behind skyline (iconic 00:00 drone opening!)
+      const smokeMat = new THREE.MeshStandardMaterial({ color: "#1c1917", roughness: 0.95, transparent: true, opacity: 0.78 });
+      for (const [sx, sz, sh] of [[-24, -46, 32], [22, -52, 36], [-12, -58, 24]]) {
+        const plume = new THREE.Group();
+        for (let k = 0; k < 8; k++) {
+          const puff = new THREE.Mesh(new THREE.SphereGeometry(2.4 + k * 0.55, 10, 8), smokeMat);
+          puff.position.set(Math.sin(k * 0.8) * 1.6, k * (sh / 8), Math.cos(k * 0.7) * 1.2);
+          plume.add(puff);
+        }
+        plume.position.set(sx, 4, sz);
+        setMainStreet.add(plume);
       }
 
       // Overhead Filipino power lines between poles
@@ -1582,6 +1689,583 @@
       }
     }
 
+    // -------------------------------------------------------------------------
+    // SET 13: CUTAWAY UNDERGROUND (2.5D Surface Houses + Elevator + Bunkers)
+    // -------------------------------------------------------------------------
+    const setCutaway = new THREE.Group();
+    setCutaway.visible = false;
+    setsMap.cutaway_underground = setCutaway;
+    scene.add(setCutaway);
+    let cutawayElevator = null;
+    {
+      // Green surface strip + 2 symmetrical suburban homes on top (y = 0)
+      const turf = new THREE.Mesh(
+        new THREE.BoxGeometry(36, 0.7, 10),
+        new THREE.MeshStandardMaterial({ color: "#4d7c0f", roughness: 0.9 })
+      );
+      turf.position.set(0, -0.25, -4);
+      setCutaway.add(turf);
+      const hLeft = makeDetailedHouse(5.0, 4.4, 2, "#d97757", 0, 0);
+      hLeft.position.set(-3.75, 0.1, -4.5);
+      const hRight = makeDetailedHouse(5.0, 4.4, 2, "#b45309", 0, 1);
+      hRight.position.set(3.75, 0.1, -4.5);
+      setCutaway.add(hLeft, hRight);
+
+      // Deep cross-section brown earth slab (y = -0.6 to -26)
+      const dirtMat = new THREE.MeshStandardMaterial({ color: "#78350f", roughness: 0.95 });
+      const dirtWall = new THREE.Mesh(new THREE.BoxGeometry(36, 26, 4.0), dirtMat);
+      dirtWall.position.set(0, -13.6, -5.5);
+      setCutaway.add(dirtWall);
+
+      // Embedded pebbles/stones in cutaway dirt
+      const stoneM = new THREE.MeshStandardMaterial({ color: "#b45309", roughness: 0.9 });
+      for (let i = 0; i < 26; i++) {
+        const st = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.55, 0.4), stoneM);
+        st.position.set((rand() - 0.5) * 14, -2.5 - rand() * 20, -3.4);
+        setCutaway.add(st);
+      }
+
+      // Central Elevator Shaft + Glowing Moving Elevator Car
+      const shaft = new THREE.Mesh(
+        new THREE.BoxGeometry(1.55, 24.5, 1.2),
+        new THREE.MeshStandardMaterial({ color: "#cbd5e1", roughness: 0.5 })
+      );
+      shaft.position.set(0, -12.8, -3.5);
+      setCutaway.add(shaft);
+
+      cutawayElevator = new THREE.Mesh(
+        new THREE.BoxGeometry(1.18, 1.85, 1.35),
+        new THREE.MeshStandardMaterial({ color: "#fef08a", emissive: "#f59e0b", emissiveIntensity: 0.95 })
+      );
+      cutawayElevator.position.set(0, -2.2, -3.35);
+      setCutaway.add(cutawayElevator);
+
+      // 4 Numbered Glowing Underground Bunker Rooms carved cleanly inside 9:16 portrait width!
+      const rooms = [
+        { x: -3.45, y: -5.2, w: 4.8, h: 4.2, bg: "#0284c7", label: "1", accent: "#e0f2fe" },
+        { x: 3.45, y: -9.5, w: 4.8, h: 4.2, bg: "#fef3c7", label: "7", accent: "#ca8a04" },
+        { x: -3.45, y: -14.2, w: 4.8, h: 4.2, bg: "#7f1d1d", label: "12", accent: "#fca5a5" },
+        { x: 3.45, y: -19.2, w: 4.8, h: 4.4, bg: "#334155", label: "66", accent: "#e2e8f0" },
+      ];
+      for (const rm of rooms) {
+        const box = new THREE.Mesh(
+          new THREE.BoxGeometry(rm.w, rm.h, 1.8),
+          new THREE.MeshStandardMaterial({ color: rm.bg, emissive: rm.bg, emissiveIntensity: 0.35 })
+        );
+        box.position.set(rm.x, rm.y, -3.5);
+        const sign = new THREE.Mesh(
+          new THREE.BoxGeometry(1.75, 1.3, 0.16),
+          new THREE.MeshBasicMaterial({ map: makeSignTexture(rm.label, rm.bg, rm.accent) })
+        );
+        sign.position.set(rm.x, rm.y + 0.5, -2.5);
+        setCutaway.add(box, sign);
+      }
+      // Mini dome inside Bunker #1
+      const miniDome = new THREE.Mesh(
+        new THREE.SphereGeometry(1.25, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.5),
+        new THREE.MeshBasicMaterial({ color: "#f8fafc" })
+      );
+      miniDome.position.set(-3.45, -7.1, -2.7);
+      setCutaway.add(miniDome);
+    }
+
+    // -------------------------------------------------------------------------
+    // SET 14: UNDERWATER GLASS DOME BUNKER (Geodesic Glass, Fish & Coral)
+    // -------------------------------------------------------------------------
+    const setUnderwater = new THREE.Group();
+    setUnderwater.visible = false;
+    setsMap.underwater_dome = setUnderwater;
+    scene.add(setUnderwater);
+    const swimFish = [];
+    {
+      const seaSand = new THREE.Mesh(
+        new THREE.BoxGeometry(110, 0.5, 110),
+        new THREE.MeshStandardMaterial({ color: "#7dd3fc", roughness: 0.85 })
+      );
+      seaSand.position.y = -0.25;
+      seaSand.receiveShadow = true;
+      setUnderwater.add(seaSand);
+
+      // Geodesic Glass Dome Base + Solid 3D Curved Blender-Style Steel Ribs + Warm Interior Glow!
+      const baseRing = new THREE.Mesh(
+        new THREE.CylinderGeometry(7.2, 7.7, 1.05, 28),
+        new THREE.MeshStandardMaterial({ color: "#0f172a", roughness: 0.35, metalness: 0.55 })
+      );
+      baseRing.position.set(0, 0.52, -3.5);
+      const domeFloor = new THREE.Mesh(
+        new THREE.CylinderGeometry(6.8, 6.8, 0.2, 24),
+        new THREE.MeshStandardMaterial({ color: "#fef3c7", emissive: "#fde68a", emissiveIntensity: 0.32, roughness: 0.45 })
+      );
+      domeFloor.position.set(0, 1.0, -3.5);
+      const glassShell = new THREE.Mesh(
+        new THREE.SphereGeometry(7.0, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.5),
+        new THREE.MeshStandardMaterial({ color: "#bae6fd", transparent: true, opacity: 0.32, roughness: 0.08, metalness: 0.22, side: THREE.DoubleSide })
+      );
+      glassShell.position.set(0, 0.7, -3.5);
+      setUnderwater.add(baseRing, domeFloor, glassShell);
+
+      // Thick 3D Geodesic Frame Arches & Horizontal Rings (no thin 1px wireframe!)
+      const ribMat = new THREE.MeshStandardMaterial({ color: "#f8fafc", emissive: "#bae6fd", emissiveIntensity: 0.25, roughness: 0.25, metalness: 0.45 });
+      for (let r = 0; r < 6; r++) {
+        const arch = new THREE.Mesh(new THREE.TorusGeometry(7.06, 0.14, 8, 28, Math.PI), ribMat);
+        arch.position.set(0, 0.7, -3.5);
+        arch.rotation.y = (r / 6) * Math.PI;
+        setUnderwater.add(arch);
+      }
+      for (const [ry, rRad] of [[3.2, 6.52], [5.4, 5.05]]) {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(rRad, 0.13, 8, 28), ribMat);
+        ring.rotation.x = Math.PI / 2;
+        ring.position.set(0, ry, -3.5);
+        setUnderwater.add(ring);
+      }
+      // Cozy lounge couch + table + warm lamp glowing inside the underwater dome
+      const domeBed = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.9, 1.8), new THREE.MeshStandardMaterial({ color: "#38bdf8", roughness: 0.7 }));
+      domeBed.position.set(-2.2, 1.45, -4.5);
+      const domeLamp = new THREE.Mesh(new THREE.SphereGeometry(0.65, 12, 10), new THREE.MeshBasicMaterial({ color: "#fef08a" }));
+      domeLamp.position.set(0, 5.8, -3.5);
+      setUnderwater.add(domeBed, domeLamp);
+
+      // Colorful glowing sea coral clusters outside dome
+      const coralCols = ["#f472b6", "#c084fc", "#fb7185", "#a78bfa"];
+      for (let i = 0; i < 16; i++) {
+        const ang = (i / 16) * Math.PI * 2;
+        const rad = 8.4 + rand() * 3.5;
+        const coral = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.32, 0.58, 1.8 + rand() * 2.4, 8),
+          new THREE.MeshStandardMaterial({ color: coralCols[i % coralCols.length], roughness: 0.6 })
+        );
+        coral.position.set(Math.cos(ang) * rad, 1.0, -3.5 + Math.sin(ang) * rad);
+        coral.rotation.z = (rand() - 0.5) * 0.28;
+        setUnderwater.add(coral);
+      }
+
+      // School of 28 animated swimming 3D fish circling overhead!
+      const fishMat = new THREE.MeshStandardMaterial({ color: "#fb923c", emissive: "#f97316", emissiveIntensity: 0.28 });
+      for (let f = 0; f < 28; f++) {
+        const fish = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.34, 0.22), fishMat);
+        const rad = 8.2 + rand() * 8.0;
+        const y = 3.5 + rand() * 9.5;
+        const ang = rand() * Math.PI * 2;
+        fish.position.set(Math.cos(ang) * rad, y, -3.5 + Math.sin(ang) * rad);
+        fish.userData = { rad, y, ang, speed: 0.35 + rand() * 0.35 };
+        setUnderwater.add(fish);
+        swimFish.push(fish);
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // SET 15: LUXURY GOLD CHANDELIER MANSION BUNKER (Pool, Palms & Banquet)
+    // -------------------------------------------------------------------------
+    const setLuxury = new THREE.Group();
+    setLuxury.visible = false;
+    setsMap.luxury_mansion = setLuxury;
+    scene.add(setLuxury);
+    {
+      const marbleMat = new THREE.MeshStandardMaterial({ color: "#f1f5f9", roughness: 0.25, metalness: 0.1 });
+      const goldTrimMat = new THREE.MeshStandardMaterial({ color: "#facc15", emissive: "#ca8a04", emissiveIntensity: 0.3, roughness: 0.2, metalness: 0.75 });
+      const floor = new THREE.Mesh(new THREE.BoxGeometry(24, 0.4, 24), marbleMat);
+      floor.position.set(0, -0.2, -2);
+      setLuxury.add(floor);
+
+      const backWall = new THREE.Mesh(new THREE.BoxGeometry(24, 11, 0.5), marbleMat);
+      backWall.position.set(0, 5.5, -10);
+      setLuxury.add(backWall);
+      for (const side of [-1, 1]) {
+        const sw = new THREE.Mesh(new THREE.BoxGeometry(0.5, 11, 24), marbleMat);
+        sw.position.set(side * 10.2, 5.5, -2);
+        setLuxury.add(sw);
+        for (const cz of [-8, -3.2, 1.8]) {
+          const col = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 10, 12), marbleMat);
+          col.position.set(side * 4.4, 5.0, cz);
+          const goldBand = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.52, 0.42, 12), goldTrimMat);
+          goldBand.position.set(side * 4.4, 8.6, cz);
+          setLuxury.add(col, goldBand);
+        }
+      }
+
+      // Shimmering Indoor Swimming Pool in center!
+      const poolWater = new THREE.Mesh(
+        new THREE.BoxGeometry(5.2, 0.18, 8.6),
+        new THREE.MeshStandardMaterial({ color: "#38bdf8", emissive: "#0ea5e9", emissiveIntensity: 0.38, roughness: 0.1 })
+      );
+      poolWater.position.set(0, 0.04, -2.2);
+      setLuxury.add(poolWater);
+      animatedWaters.push(poolWater);
+
+      // 3 Ornate Glowing Gold Chandeliers hanging down the center!
+      for (const cz of [-7.0, -2.5, 2.0]) {
+        const chand = new THREE.Group();
+        const ring1 = new THREE.Mesh(new THREE.TorusGeometry(1.35, 0.15, 8, 18), goldTrimMat);
+        ring1.rotation.x = Math.PI / 2;
+        const glowBulb = new THREE.Mesh(new THREE.SphereGeometry(0.6, 12, 10), new THREE.MeshBasicMaterial({ color: "#fef9c3" }));
+        chand.add(ring1, glowBulb);
+        chand.position.set(0, 7.6, cz);
+        setLuxury.add(chand);
+      }
+
+      // Banquet Feast Table beside the pool (visible inside 9:16 portrait!)
+      const table = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.05, 5.6), new THREE.MeshStandardMaterial({ color: "#78350f", roughness: 0.65 }));
+      table.position.set(-3.3, 0.52, -3.5);
+      setLuxury.add(table);
+      const dishCols = ["#ef4444", "#facc15", "#ec4899", "#22c55e", "#fb923c"];
+      for (let d = 0; d < 6; d++) {
+        const dish = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.36, 12), new THREE.MeshStandardMaterial({ color: dishCols[d % dishCols.length] }));
+        dish.position.set(-3.3, 1.22, -5.6 + d * 0.85);
+        setLuxury.add(dish);
+      }
+
+      // Giant Gold "7" emblem on back marble wall
+      const num7 = new THREE.Mesh(
+        new THREE.BoxGeometry(2.6, 3.0, 0.2),
+        new THREE.MeshBasicMaterial({ map: makeSignTexture("7", "#f1f5f9", "#ca8a04") })
+      );
+      num7.position.set(0, 5.0, -9.6);
+      setLuxury.add(num7);
+    }
+
+    // -------------------------------------------------------------------------
+    // SET 16: VAULT CORRIDOR (Symmetrical Steel Tunnel + Giant Opening Vault Door!)
+    // -------------------------------------------------------------------------
+    const setVaultCorridor = new THREE.Group();
+    setVaultCorridor.visible = false;
+    setsMap.vault_corridor = setVaultCorridor;
+    scene.add(setVaultCorridor);
+    let bigVaultDoorGroup = null;
+    let bigVaultWheel = null;
+    let vaultWhiteGlow = null;
+    {
+      const corrFloor = new THREE.Mesh(
+        new THREE.BoxGeometry(10, 0.3, 36),
+        new THREE.MeshStandardMaterial({ color: "#334155", roughness: 0.22, metalness: 0.45 })
+      );
+      corrFloor.position.set(0, -0.15, -4);
+      setVaultCorridor.add(corrFloor);
+
+      const wallSteel = new THREE.MeshStandardMaterial({ color: "#475569", roughness: 0.55, metalness: 0.35 });
+      const ceilSteel = new THREE.MeshStandardMaterial({ color: "#1e293b", roughness: 0.6 });
+      const ceiling = new THREE.Mesh(new THREE.BoxGeometry(10, 0.4, 36), ceilSteel);
+      ceiling.position.set(0, 7.8, -4);
+      setVaultCorridor.add(ceiling);
+
+      for (const side of [-1, 1]) {
+        const w = new THREE.Mesh(new THREE.BoxGeometry(0.4, 8.2, 36), wallSteel);
+        w.position.set(side * 4.8, 4.0, -4);
+        setVaultCorridor.add(w);
+
+        // Yellow-black hazard strip along corridor floor edge
+        const hStrip = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.42, 36), hazardMat);
+        hStrip.position.set(side * 4.55, 0.35, -4);
+        setVaultCorridor.add(hStrip);
+
+        // Numbered side vault doors along the corridor!
+        for (let z = -10; z <= 8; z += 4.5) {
+          const sDoor = new THREE.Mesh(new THREE.BoxGeometry(0.24, 3.8, 2.2), new THREE.MeshStandardMaterial({ color: "#64748b", roughness: 0.4, metalness: 0.5 }));
+          sDoor.position.set(side * 4.52, 2.0, z);
+          const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.16, 12), new THREE.MeshStandardMaterial({ color: "#facc15", metalness: 0.7, roughness: 0.3 }));
+          knob.rotation.z = Math.PI / 2;
+          knob.position.set(side * 4.35, 2.0, z);
+          setVaultCorridor.add(sDoor, knob);
+        }
+      }
+
+      // Glowing rectangular ceiling panels leading the eye to the giant Vault Door
+      for (let z = -10; z <= 10; z += 4.0) {
+        const panel = new THREE.Mesh(new THREE.BoxGeometry(1.8, 0.14, 0.9), new THREE.MeshBasicMaterial({ color: "#fef9c3" }));
+        panel.position.set(0, 7.52, z);
+        setVaultCorridor.add(panel);
+      }
+
+      // End wall + "BUNKER 100" Sign + Blinding White Portal Behind Door
+      const endFrame = new THREE.Mesh(new THREE.BoxGeometry(10, 8.2, 0.5), wallSteel);
+      endFrame.position.set(0, 4.0, -13.6);
+      const bSign = new THREE.Mesh(
+        new THREE.BoxGeometry(4.6, 1.45, 0.18),
+        new THREE.MeshBasicMaterial({ map: makeSignTexture("BUNKER 100", "#0f172a", "#f8fafc") })
+      );
+      bSign.position.set(0, 6.45, -12.6);
+      const endHazard = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.85, 0.2), hazardMat);
+      endHazard.position.set(0, 5.4, -12.7);
+      setVaultCorridor.add(endFrame, bSign, endHazard);
+
+      vaultWhiteGlow = new THREE.Mesh(
+        new THREE.CircleGeometry(3.25, 24),
+        new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.0 })
+      );
+      vaultWhiteGlow.position.set(0, 2.8, -12.85);
+      setVaultCorridor.add(vaultWhiteGlow);
+
+      // Giant Circular Vault Door with Golden X-Lock Wheel (slides open when door_open=true!)
+      bigVaultDoorGroup = new THREE.Group();
+      bigVaultDoorGroup.position.set(0, 2.8, -12.5);
+      const doorDisc = new THREE.Mesh(
+        new THREE.CylinderGeometry(3.2, 3.2, 0.55, 24),
+        new THREE.MeshStandardMaterial({ color: "#334155", roughness: 0.35, metalness: 0.72 })
+      );
+      doorDisc.rotation.x = Math.PI / 2;
+      const doorRim = new THREE.Mesh(
+        new THREE.TorusGeometry(3.22, 0.26, 10, 24),
+        new THREE.MeshStandardMaterial({ color: "#1e293b", roughness: 0.4, metalness: 0.8 })
+      );
+      bigVaultWheel = new THREE.Group();
+      const goldBarMat = new THREE.MeshStandardMaterial({ color: "#facc15", emissive: "#b45309", emissiveIntensity: 0.35, metalness: 0.75, roughness: 0.22 });
+      const bar1 = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.32, 0.22), goldBarMat);
+      bar1.rotation.z = Math.PI / 4;
+      bar1.position.z = 0.34;
+      const bar2 = bar1.clone();
+      bar2.rotation.z = -Math.PI / 4;
+      const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.65, 0.42, 14), goldBarMat);
+      hub.rotation.x = Math.PI / 2;
+      hub.position.z = 0.36;
+      bigVaultWheel.add(bar1, bar2, hub);
+      bigVaultDoorGroup.add(doorDisc, doorRim, bigVaultWheel);
+      setVaultCorridor.add(bigVaultDoorGroup);
+    }
+
+    // -------------------------------------------------------------------------
+    // SET 17: MONITOR COMMAND CENTER (Circular 48-Screen Wall + Giant Dynamic Screen + Red Alert!)
+    // -------------------------------------------------------------------------
+    const setCommand = new THREE.Group();
+    setCommand.visible = false;
+    setsMap.monitor_command = setCommand;
+    scene.add(setCommand);
+
+    const bigScreenCanvas = document.createElement("canvas");
+    bigScreenCanvas.width = 1024;
+    bigScreenCanvas.height = 512;
+    const bigScreenCtx = bigScreenCanvas.getContext("2d");
+    const bigScreenTex = new THREE.CanvasTexture(bigScreenCanvas);
+    bigScreenTex.encoding = THREE.sRGBEncoding;
+
+    function makeMonitorTileTex(alertRed) {
+      const c = document.createElement("canvas");
+      c.width = 512;
+      c.height = 256;
+      const ctx = c.getContext("2d");
+      ctx.fillStyle = "#020617";
+      ctx.fillRect(0, 0, 512, 256);
+      const cols = alertRed ? ["#dc2626", "#991b1b", "#ef4444", "#7f1d1d"] : ["#0ea5e9", "#1d4ed8", "#10b981", "#38bdf8", "#f59e0b"];
+      for (let r = 0; r < 4; r++) {
+        for (let k = 0; k < 6; k++) {
+          ctx.fillStyle = cols[(r * 7 + k * 3) % cols.length];
+          ctx.fillRect(k * 85 + 5, r * 64 + 5, 76, 54);
+          ctx.fillStyle = alertRed ? "rgba(255,255,255,0.22)" : "rgba(15,23,42,0.4)";
+          ctx.fillRect(k * 85 + 10, r * 64 + 34, 66, 20);
+        }
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.encoding = THREE.sRGBEncoding;
+      return tex;
+    }
+    const monBlueTex = makeMonitorTileTex(false);
+    const monRedTex = makeMonitorTileTex(true);
+    const commandScreenWallMat = new THREE.MeshBasicMaterial({ map: monBlueTex });
+    const commandFloorGlowMat = new THREE.MeshBasicMaterial({ color: "#38bdf8" });
+    let lastBigScreenKey = "";
+
+    function updateBigCommandScreen(text, isAlert, progress) {
+      const displayStr = (text || "SYSTEM MONITORING // LIVE").toUpperCase();
+      const key = `${displayStr}|${isAlert}|${Math.floor(progress * 10)}`;
+      if (key === lastBigScreenKey) return;
+      lastBigScreenKey = key;
+
+      const ctx = bigScreenCtx;
+      ctx.fillStyle = isAlert ? "#450a0a" : "#0c243b";
+      ctx.fillRect(0, 0, 1024, 512);
+
+      // Subtle scanlines
+      ctx.fillStyle = "rgba(0,0,0,0.22)";
+      for (let y = 0; y < 512; y += 8) ctx.fillRect(0, y, 1024, 3);
+
+      // Border frame
+      ctx.strokeStyle = isAlert ? "#ef4444" : "#38bdf8";
+      ctx.lineWidth = 14;
+      ctx.strokeRect(18, 18, 988, 476);
+
+      // Wrap multi-line crisp bold text (typing effect when SEARCH is in text!)
+      let shown = displayStr;
+      if (displayStr.includes("SEARCH") || displayStr.includes("HANAP")) {
+        const cut = Math.max(4, Math.floor(displayStr.length * Math.min(1, progress * 1.45)));
+        shown = displayStr.slice(0, cut);
+      }
+      ctx.fillStyle = isAlert ? "#fecaca" : "#f8fafc";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      const rawLines = shown.split(/\r?\n/).filter((l) => l.trim().length > 0);
+      const lines = [];
+      for (const rl of rawLines.length ? rawLines : [shown]) {
+        const words = rl.trim().split(/\s+/);
+        let cur = "";
+        for (const w of words) {
+          if (cur && (cur + " " + w).length > 14) {
+            lines.push(cur);
+            cur = w;
+          } else {
+            cur = cur ? cur + " " + w : w;
+          }
+        }
+        if (cur) lines.push(cur);
+      }
+      const maxLen = Math.max(...lines.map((l) => l.length), 1);
+      const fontSize =
+        lines.length === 1 && maxLen <= 4
+          ? 180
+          : Math.min(108, Math.max(58, Math.floor(820 / Math.max(8, maxLen * 0.68))));
+      ctx.font = `900 ${fontSize}px 'Arial Black', Impact, sans-serif`;
+      const lineStep = fontSize * 1.24;
+      const startY = 256 - ((lines.length - 1) * lineStep) / 2;
+      lines.forEach((ln, idx) => {
+        ctx.fillText(ln.trim(), 512, startY + idx * lineStep, 840);
+      });
+      bigScreenTex.needsUpdate = true;
+    }
+    updateBigCommandScreen("SECTOR MONITOR", false, 1.0);
+
+    {
+      const cmdFloor = new THREE.Mesh(
+        new THREE.CylinderGeometry(14, 14, 0.4, 28),
+        new THREE.MeshStandardMaterial({ color: "#0f172a", roughness: 0.25, metalness: 0.45 })
+      );
+      cmdFloor.position.set(0, -0.2, -2);
+      setCommand.add(cmdFloor);
+
+      // Glowing floor radial strips leading to central console
+      for (let a = 0; a < 8; a++) {
+        const ang = (a / 8) * Math.PI * 2;
+        const strip = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.04, 11.5), commandFloorGlowMat);
+        strip.position.set(Math.sin(ang) * 5.8, 0.03, -2 + Math.cos(ang) * 5.8);
+        strip.rotation.y = ang;
+        setCommand.add(strip);
+      }
+
+      // Curved 360° Surveillance Monitor Wall (3 giant angled walls behind & left/right!)
+      for (const [wx, wz, ry] of [[0, -10.5, 0], [-9.2, -5.2, 0.65], [9.2, -5.2, -0.65]]) {
+        const monPanel = new THREE.Mesh(new THREE.BoxGeometry(11.0, 6.2, 0.35), commandScreenWallMat);
+        monPanel.position.set(wx, 3.8, wz);
+        monPanel.rotation.y = ry;
+        setCommand.add(monPanel);
+      }
+
+      // Central Circular Command Console Ring + Monitors
+      const consoleRing = new THREE.Mesh(
+        new THREE.TorusGeometry(3.2, 0.55, 8, 22),
+        new THREE.MeshStandardMaterial({ color: "#1e293b", roughness: 0.4, metalness: 0.5 })
+      );
+      consoleRing.rotation.x = Math.PI / 2;
+      consoleRing.position.set(0, 0.8, -2.0);
+      setCommand.add(consoleRing);
+
+      for (let m = 0; m < 8; m++) {
+        const ang = (m / 8) * Math.PI * 2;
+        const mon = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.72, 0.08), commandFloorGlowMat);
+        mon.position.set(Math.sin(ang) * 3.1, 1.55, -2.0 + Math.cos(ang) * 3.1);
+        mon.rotation.y = ang;
+        setCommand.add(mon);
+      }
+
+      // Enormous Overhead 3D Display Screen (`SUBJECT ZERO HAS RETURNED` / `LOCKDOWN` / `10..9..8`!)
+      const bigFrame = new THREE.Mesh(
+        new THREE.BoxGeometry(7.8, 4.4, 0.5),
+        new THREE.MeshStandardMaterial({ color: "#0f172a", roughness: 0.4, metalness: 0.6 })
+      );
+      bigFrame.position.set(0, 5.75, -5.8);
+      const bigFace = new THREE.Mesh(
+        new THREE.BoxGeometry(7.35, 3.95, 0.55),
+        new THREE.MeshBasicMaterial({ map: bigScreenTex })
+      );
+      bigFace.position.set(0, 5.75, -5.76);
+      setCommand.add(bigFrame, bigFace);
+    }
+
+    // -------------------------------------------------------------------------
+    // SET 18: ABANDONED GAS STATION / HIDEOUT (Counter, Cardboard Bed & Window!)
+    // -------------------------------------------------------------------------
+    const setAbandoned = new THREE.Group();
+    setAbandoned.visible = false;
+    setsMap.abandoned_station = setAbandoned;
+    scene.add(setAbandoned);
+    {
+      const tileF = new THREE.Mesh(
+        new THREE.BoxGeometry(18, 0.3, 18),
+        new THREE.MeshStandardMaterial({ color: "#cbd5e1", roughness: 0.65 })
+      );
+      tileF.position.set(0, -0.15, -1);
+      setAbandoned.add(tileF);
+
+      const wallG = new THREE.MeshStandardMaterial({ color: "#64748b", roughness: 0.82 });
+      const backW = new THREE.Mesh(new THREE.BoxGeometry(18, 8.5, 0.4), wallG);
+      backW.position.set(0, 4.25, -6.8);
+      setAbandoned.add(backW);
+      for (const side of [-1, 1]) {
+        const sw = new THREE.Mesh(new THREE.BoxGeometry(0.4, 8.5, 18), wallG);
+        sw.position.set(side * 8.2, 4.25, -1);
+        setAbandoned.add(sw);
+      }
+      // Large front viewing window showing blue night outside (00:39-00:42!)
+      const outWin = new THREE.Mesh(new THREE.BoxGeometry(6.2, 3.2, 0.16), new THREE.MeshBasicMaterial({ color: "#60a5fa" }));
+      outWin.position.set(0, 4.0, -6.55);
+      outWin.userData = { isOutdoorWindow: true };
+      setAbandoned.add(outWin);
+
+      // Wooden Hideout Counter & Cash Register + Cardboard Sleeping Mat
+      const counter = new THREE.Mesh(new THREE.BoxGeometry(5.8, 1.8, 1.5), new THREE.MeshStandardMaterial({ color: "#9a3412", roughness: 0.78 }));
+      counter.position.set(0, 0.9, -2.6);
+      const register = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.8, 0.9), new THREE.MeshStandardMaterial({ color: "#334155", roughness: 0.4 }));
+      register.position.set(1.2, 2.2, -2.5);
+      const cardboard = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.08, 3.2), new THREE.MeshStandardMaterial({ color: "#b48352", roughness: 0.95 }));
+      cardboard.position.set(0, 0.05, 0.6);
+      setAbandoned.add(counter, register, cardboard);
+    }
+
+    // -------------------------------------------------------------------------
+    // DYNAMIC SCENE CROWD POOL (Running Civilians / Staring & Bowing Zombies!)
+    // -------------------------------------------------------------------------
+    const crowdGroup = new THREE.Group();
+    crowdGroup.visible = false;
+    scene.add(crowdGroup);
+    const crowdActors = [];
+    {
+      const zSkin = new THREE.MeshStandardMaterial({ color: new THREE.Color("#8fa368").convertSRGBToLinear(), roughness: 0.65 });
+      const cSkins = ["#f1c27d", "#e0ac69", "#c68642", "#f5d0a9"];
+      const outfits = ["#334155", "#991b1b", "#1e3a8a", "#065f46", "#92400e", "#4c1d95", "#d97706"];
+      for (let i = 0; i < 14; i++) {
+        const g = new THREE.Group();
+        const hSkin = new THREE.MeshStandardMaterial({ color: new THREE.Color(cSkins[i % cSkins.length]).convertSRGBToLinear(), roughness: 0.65 });
+        const tMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(outfits[i % outfits.length]).convertSRGBToLinear(), roughness: 0.7 });
+        const pMat = new THREE.MeshStandardMaterial({ color: "#1e293b", roughness: 0.8 });
+
+        const body = new THREE.Group();
+        const lL = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.95, 0.42), pMat);
+        lL.position.set(-0.23, 0.48, 0);
+        const rL = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.95, 0.42), pMat);
+        rL.position.set(0.23, 0.48, 0);
+        const torso = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.02, 0.5), tMat);
+        torso.position.y = 1.48;
+        const lA = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.92, 0.38), tMat);
+        lA.position.set(-0.68, 1.48, 0);
+        const rA = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.92, 0.38), tMat);
+        rA.position.set(0.68, 1.48, 0);
+        const head = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.84, 0.84), hSkin);
+        head.position.y = 2.42;
+
+        // Crisp staring white eyes on crowd faces!
+        const eyeM = new THREE.MeshBasicMaterial({ color: "#f8fafc" });
+        const pupM = new THREE.MeshBasicMaterial({ color: "#09090b" });
+        for (const ex of [-0.18, 0.18]) {
+          const e = new THREE.Mesh(new THREE.CircleGeometry(0.11, 10), eyeM);
+          e.position.set(ex, 2.46, 0.43);
+          const p = new THREE.Mesh(new THREE.CircleGeometry(0.035, 8), pupM);
+          p.position.set(ex, 2.46, 0.44);
+          body.add(e, p);
+        }
+
+        body.add(lL, rL, torso, lA, rA, head);
+        g.add(body);
+        g.userData = { body, lL, rL, lA, rA, head, hSkin, zSkin, idx: i };
+        crowdGroup.add(g);
+        crowdActors.push(g);
+      }
+    }
+
     // =========================================================================
     // WEATHER, SKY CLOUDS/STARS, ANOMALIES & PROPS
     // =========================================================================
@@ -1852,7 +2536,11 @@
         loc === "house_interior" ||
         loc === "control_room" ||
         loc === "underground_vault" ||
-        loc === "school_classroom"
+        loc === "school_classroom" ||
+        loc === "luxury_mansion" ||
+        loc === "vault_corridor" ||
+        loc === "monitor_command" ||
+        loc === "abandoned_station"
       );
     }
 
@@ -1889,10 +2577,10 @@
           winGlow: 0.85, slInt: 1.2, stars: false, clouds: false, moteCol: "#fde68a", moteOpacity: 0.35, walkers: false,
         },
         sunset: {
-          skyTop: "#311042", skyMid: "#ea580c", skyBot: "#fde047",
-          fog: "#fb923c", hemiSky: "#fed7aa", hemiGround: "#431407", hemiInt: 0.82,
-          sunCol: "#fdba74", sunInt: 1.35, sunPos: [-28, 12, -16],
-          winGlow: 0.65, slInt: 1.2, stars: false, clouds: true, moteCol: "#fdba74", moteOpacity: 0.5, walkers: true,
+          skyTop: "#7c3024", skyMid: "#d46a46", skyBot: "#f4b183",
+          fog: "#c76846", hemiSky: "#fed7aa", hemiGround: "#3b180e", hemiInt: 0.78,
+          sunCol: "#ffcf99", sunInt: 1.48, sunPos: [-28, 16, -14],
+          winGlow: 0.55, slInt: 1.0, stars: false, clouds: true, moteCol: "#fdba74", moteOpacity: 0.45, walkers: true,
         },
         night: {
           skyTop: "#020617", skyMid: "#0f172a", skyBot: "#1e293b",
@@ -1921,13 +2609,19 @@
       };
 
       const p = presets[activeMood] || presets.day;
-      paintSkyGradient(p.skyTop, p.skyMid, p.skyBot);
+      const isUnderwater = activeLocation === "underwater_dome";
+      const isCutaway = activeLocation === "cutaway_underground";
+      if (isUnderwater) {
+        paintSkyGradient("#0c4a6e", "#0284c7", "#38bdf8");
+      } else {
+        paintSkyGradient(p.skyTop, p.skyMid, p.skyBot);
+      }
       skyDome.visible = !indoor;
-      horizonGroup.visible = !indoor && activeLocation !== "dark_alley";
-      scene.background = new THREE.Color(indoor ? "#14110f" : p.skyMid);
+      horizonGroup.visible = !indoor && activeLocation !== "dark_alley" && !isUnderwater && !isCutaway;
+      scene.background = new THREE.Color(isUnderwater ? "#0369a1" : indoor ? "#0b0f19" : p.skyMid);
 
-      // Update house & classroom interior window glass to match outdoor sky!
-      for (const indoorGrp of [setHouseInterior, setSchool]) {
+      // Update house, classroom & abandoned station window glass to match outdoor sky!
+      for (const indoorGrp of [setHouseInterior, setSchool, setAbandoned]) {
         indoorGrp.traverse((obj) => {
           if (obj.userData && obj.userData.isOutdoorWindow && obj.material) {
             obj.material.color.set(p.skyMid);
@@ -1935,17 +2629,33 @@
         });
       }
 
-      const near = indoor ? 22 : Math.max(10, 38 - fogDensity * 24);
-      const far = indoor ? 75 : Math.max(36, 115 - fogDensity * 60);
-      scene.fog = new THREE.Fog(indoor ? "#1c1917" : p.fog, near, far);
+      const near = isUnderwater ? 12 : indoor ? 22 : Math.max(10, 38 - fogDensity * 24);
+      const far = isUnderwater ? 54 : indoor ? 78 : Math.max(36, 115 - fogDensity * 60);
+      scene.fog = new THREE.Fog(isUnderwater ? "#0369a1" : indoor ? "#0f172a" : p.fog, near, far);
 
-      hemiLight.color.set(indoor ? "#ffedd5" : p.hemiSky);
-      hemiLight.groundColor.set(indoor ? "#292524" : p.hemiGround);
-      hemiLight.intensity = indoor ? 0.88 : p.hemiInt;
+      hemiLight.color.set(
+        activeLocation === "monitor_command"
+          ? activeMood === "red_alert"
+            ? "#ef4444"
+            : "#38bdf8"
+          : indoor
+          ? "#ffedd5"
+          : p.hemiSky
+      );
+      hemiLight.groundColor.set(indoor ? "#1e1b18" : p.hemiGround);
+      hemiLight.intensity = indoor ? 0.92 : p.hemiInt;
 
-      indoorPointLight.intensity = indoor ? 1.55 : 0.0;
+      indoorPointLight.intensity = indoor ? 1.65 : 0.0;
       indoorPointLight.color.set(
-        activeLocation === "control_room" ? "#bae6fd" : activeLocation === "underground_vault" ? "#fde047" : "#ffedd5"
+        activeLocation === "monitor_command"
+          ? activeMood === "red_alert"
+            ? "#ef4444"
+            : "#38bdf8"
+          : activeLocation === "control_room" || activeLocation === "vault_corridor"
+          ? "#bae6fd"
+          : activeLocation === "luxury_mansion" || activeLocation === "underground_vault"
+          ? "#fde68a"
+          : "#ffedd5"
       );
 
       sunLight.color.set(p.sunCol);
@@ -2105,6 +2815,106 @@
           prop.scale.set(s, 1.0 + Math.sin(t * 3.8) * 0.08, s);
         }
       }
+      // Animate Cutaway Elevator, Swimming Fish, Vault Door, Command Monitors & Dynamic Crowds!
+      if (activeLocation === "underwater_dome") {
+        for (const f of swimFish) {
+          const ud = f.userData;
+          const a = ud.ang + t * ud.speed;
+          f.position.set(Math.cos(a) * ud.rad, ud.y + Math.sin(t * 2 + ud.ang) * 0.4, -3.5 + Math.sin(a) * ud.rad);
+          f.rotation.y = -a;
+        }
+      }
+    }
+
+    function applySceneDirectives(scObj, localT, progress) {
+      const p = Math.max(0, Math.min(1, progress || 0));
+
+      // 1. Cutaway Elevator Descent (00:09-00:12)
+      if (activeLocation === "cutaway_underground" && cutawayElevator) {
+        cutawayElevator.position.y = -1.6 - p * 18.8;
+      }
+
+      // 2. Giant Vault Door Spin & Slide Open + Blinding White Light (00:58-01:01)
+      if (activeLocation === "vault_corridor" && bigVaultDoorGroup) {
+        if (scObj.door_open) {
+          const spinP = Math.min(1, p * 2.2);
+          const slideP = Math.max(0, (p - 0.35) / 0.65);
+          bigVaultWheel.rotation.z = spinP * Math.PI * 1.5;
+          bigVaultDoorGroup.position.x = slideP * 6.4;
+          vaultWhiteGlow.material.opacity = Math.min(0.95, slideP * 1.4);
+        } else {
+          bigVaultWheel.rotation.z = 0;
+          bigVaultDoorGroup.position.x = 0;
+          vaultWhiteGlow.material.opacity = 0;
+        }
+      }
+
+      // 3. Monitor Command Center Live 3D Screen & Blue -> Blood-Red Alert Snap! (01:02-02:03)
+      if (activeLocation === "monitor_command") {
+        const isAlert = !!scObj.screen_alert || scObj.mood === "red_alert";
+        commandScreenWallMat.map = isAlert ? monRedTex : monBlueTex;
+        commandScreenWallMat.needsUpdate = true;
+        commandFloorGlowMat.color.set(isAlert ? "#ef4444" : "#38bdf8");
+        updateBigCommandScreen(scObj.screen_text || "SYSTEM LIVE", isAlert, p);
+      }
+
+      // 4. Dynamic Crowd Modes (Running Civilians / Chasing, Staring, or Bowing Zombies!)
+      const cMode = scObj.crowd_mode || "none";
+      crowdGroup.visible = cMode !== "none";
+      if (cMode !== "none") {
+        const isZombieMode = cMode !== "civilians_run";
+        for (let i = 0; i < crowdActors.length; i++) {
+          const a = crowdActors[i];
+          const u = a.userData;
+          u.head.material = isZombieMode ? u.zSkin : u.hSkin;
+          u.body.position.set(0, 0, 0);
+          u.body.rotation.set(0, 0, 0);
+          u.lL.rotation.x = u.rL.rotation.x = u.lA.rotation.x = u.rA.rotation.x = 0;
+
+          if (cMode === "civilians_run") {
+            const side = i % 2 === 0 ? -1 : 1;
+            const lane = 1.9 + (i % 3) * 0.95;
+            const row = Math.floor(i / 2);
+            const z = Math.min(1.2, -16 - row * 3.0 + p * 17.5);
+            a.position.set(side * lane, 0, z);
+            a.rotation.y = 0;
+            const ph = localT * 11.5 + i * 1.7;
+            u.lL.rotation.x = Math.sin(ph) * 0.85;
+            u.rL.rotation.x = -Math.sin(ph) * 0.85;
+            u.lA.rotation.x = -Math.sin(ph) * 0.9;
+            u.rA.rotation.x = Math.sin(ph) * 0.9;
+            u.body.position.y = Math.abs(Math.cos(ph)) * 0.14;
+            u.body.rotation.x = 0.2;
+          } else if (cMode === "zombies_chase") {
+            const side = i % 2 === 0 ? -1 : 1;
+            const row = Math.floor(i / 2);
+            const z = -16 + row * 3.8 + p * 8.5;
+            a.position.set(side * (1.8 + (i % 3) * 0.95), 0, z);
+            a.rotation.y = 0;
+            const ph = localT * 5.2 + i * 2.1;
+            u.lL.rotation.x = Math.sin(ph) * 0.55;
+            u.rL.rotation.x = -Math.sin(ph) * 0.55;
+            u.lA.rotation.x = -1.35;
+            u.rA.rotation.x = -1.25;
+            u.body.position.y = Math.abs(Math.cos(ph)) * 0.06;
+          } else if (cMode === "zombies_stare" || cMode === "zombies_bow") {
+            const isCmd = activeLocation === "monitor_command";
+            const side = i % 2 === 0 ? -1 : 1;
+            const row = Math.floor(i / 2);
+            const gx = isCmd ? side * (1.45 + (row % 3) * 0.92) : side * (2.2 + (i % 3) * 0.9);
+            const gz = isCmd ? 0.6 + row * 0.85 : -8 + row * 3.0;
+            a.position.set(gx, 0, gz);
+            a.rotation.y = Math.atan2(-gx, (isCmd ? -0.6 : 0) - gz);
+            u.lA.rotation.x = -1.2;
+            u.rA.rotation.x = -1.2;
+            if (cMode === "zombies_bow") {
+              const bow = Math.min(1, Math.max(0, (p - 0.15) * 2.4));
+              u.body.position.y = -0.62 * bow;
+              u.body.rotation.x = 0.72 * bow;
+            }
+          }
+        }
+      }
     }
 
     return {
@@ -2112,6 +2922,7 @@
       setLocation,
       setProps,
       updateEnvironment,
+      applySceneDirectives,
       isIndoor() {
         return isIndoorLocation(activeLocation);
       },
