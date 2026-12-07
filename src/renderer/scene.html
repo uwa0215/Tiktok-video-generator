@@ -285,10 +285,10 @@
       hasPrevSnapshot = false;
 
       const tr = currentScene.transition || "cross_dissolve";
-      if (sceneIndex > 0 && tr !== "cut" && tr !== "fade" && tr !== "flash") {
+      if (sceneIndex > 0 && tr !== "cut" && tr !== "fade") {
         const prevSc = storyData.scenes[sceneIndex - 1];
         const pDur = prevSceneDur || prevSc.duration || 8.0;
-        renderRawSceneAt(prevSc, Math.max(0, globalTimeOffset - 0.03), pDur, pDur, prevSceneCtx);
+        renderRawSceneAt(prevSc, Math.max(0, globalTimeOffset - 0.033), Math.max(0, pDur - 0.033), pDur, prevSceneCtx);
         hasPrevSnapshot = true;
       }
 
@@ -349,10 +349,19 @@
           compCtx.drawImage(currBufCanvas, -renderW / 2, -renderH / 2);
           compCtx.restore();
         } else if (tr === "flash") {
-          compCtx.drawImage(currBufCanvas, 0, 0);
+          // Smooth cinema cross-dissolve + gentle subtle bloom lift (replaces harsh strobe white flash!)
+          if (hasPrevSnapshot) {
+            compCtx.globalAlpha = 1.0;
+            compCtx.drawImage(prevSceneCanvas, 0, 0);
+            compCtx.globalAlpha = p;
+            compCtx.drawImage(currBufCanvas, 0, 0);
+            compCtx.globalAlpha = 1.0;
+          } else {
+            compCtx.drawImage(currBufCanvas, 0, 0);
+          }
           compCtx.save();
-          compCtx.globalAlpha = (1 - rawP) * 0.65;
-          compCtx.fillStyle = "#ffffff";
+          compCtx.globalAlpha = Math.sin(rawP * Math.PI) * 0.16;
+          compCtx.fillStyle = "#fffbeb";
           compCtx.fillRect(0, 0, renderW, renderH);
           compCtx.restore();
         } else if (tr === "fade") {

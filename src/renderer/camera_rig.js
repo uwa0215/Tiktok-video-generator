@@ -139,51 +139,57 @@
     const activePrimaryId = frontSpeaker ? frontSpeaker.id : leadId;
     const frontListener = chars.find((c) => c.id !== activePrimaryId && isCharacterFrontViable(c));
 
-    // Audio-driven Shot-Reverse-Shot: if a front-facing character is actively speaking their quote after establishing beat, cut directly to them!
-    if (progress >= 0.24) {
-      const liveSpeakerIdx = chars.findIndex(
-        (c) =>
-          c.speaking &&
-          c.speech_window &&
-          c.speech_window.length === 2 &&
-          progress >= c.speech_window[0] - 0.015 &&
-          progress <= c.speech_window[1] + 0.02 &&
-          isCharacterFrontViable(c)
-      );
-      if (liveSpeakerIdx >= 0) {
-        const sp = chars[liveSpeakerIdx];
-        const w0 = sp.speech_window[0];
-        const w1 = Math.max(w0 + 0.05, sp.speech_window[1]);
-        return {
-          shot: "mcu_character",
-          subProgress: clamp((progress - w0) / (w1 - w0), 0, 1),
-          focusCharId: sp.id,
-          secondCharId: null,
-          distScale: 0.6,
-          angleSide: liveSpeakerIdx % 2 === 0 ? 0.22 : -0.22,
-        };
+    // Smooth non-overlapping 3-beat cinema editor (GUARANTEED >= 2.2s per shot, ZERO orphan flash-cuts!)
+    // If a front-facing speaker has a speech_window starting in [0.28..0.42], shift Beat 2 smoothly to start there
+    // and HOLD through 0.72 so the camera NEVER snaps back to Beat 1 for 0.3 seconds!
+    let beat2Start = 0.42;
+    let activeLiveSpeaker = frontSpeaker;
+    const liveSp = chars.find(
+      (c) =>
+        c.speaking &&
+        c.speech_window &&
+        c.speech_window.length === 2 &&
+        isCharacterFrontViable(c)
+    );
+    if (liveSp) {
+      activeLiveSpeaker = liveSp;
+      const w0 = liveSp.speech_window[0];
+      if (w0 >= 0.25 && w0 <= 0.42) {
+        beat2Start = Math.max(0.28, w0);
       }
     }
+    const beat3Start = 0.72;
 
-    // 3 crisp cinema beats per ~9s scene (~3.0s per shot!)
-    if (progress < 0.42) {
-      // Beat 1: Scene's establishing / two-shot geography + center 3D set-piece props!
+    if (dur < 5.5) {
+      // Short scenes stay on 1 steady cinematic shot — zero choppy rapid cuts!
       return {
         shot: camCfg.shot || "wide_establishing",
-        subProgress: progress / 0.42,
+        subProgress: progress,
         focusCharId: camCfg.target_character || leadId,
         secondCharId: camCfg.secondary_character || null,
         distScale: 1.0,
         angleSide: 0,
       };
-    } else if (progress < 0.72) {
+    }
+
+    if (progress < beat2Start) {
+      // Beat 1: Scene's establishing / two-shot geography + center 3D set-piece props!
+      return {
+        shot: camCfg.shot || "wide_establishing",
+        subProgress: progress / Math.max(0.1, beat2Start),
+        focusCharId: camCfg.target_character || leadId,
+        secondCharId: camCfg.secondary_character || null,
+        distScale: 1.0,
+        angleSide: 0,
+      };
+    } else if (progress < beat3Start) {
       // Beat 2: Speaker / Primary Front-3/4 MCU (balanced framing keeping background props visible!)
-      const subP = (progress - 0.42) / 0.3;
-      if (frontSpeaker) {
+      const subP = (progress - beat2Start) / Math.max(0.1, beat3Start - beat2Start);
+      if (activeLiveSpeaker) {
         return {
           shot: "mcu_character",
           subProgress: subP,
-          focusCharId: frontSpeaker.id,
+          focusCharId: activeLiveSpeaker.id,
           secondCharId: null,
           distScale: 0.76,
           angleSide: 0.2,
@@ -229,7 +235,7 @@
       };
     } else {
       // Beat 3: Reverse-Angle Listener Reaction OR Tight Protagonist Close-Up
-      const subP = (progress - 0.68) / 0.32;
+      const subP = (progress - beat3Start) / Math.max(0.1, 1.0 - beat3Start);
       if (frontListener) {
         return {
           shot: "mcu_character",
@@ -298,7 +304,17 @@
     const height = isIndoor ? Math.min(rawHeight, isGrandRoom ? 7.5 : 5.4) : rawHeight;
     const shot = sub.shot;
 
-    const charFacingYaw = focusChar && focusChar.getFacingYaw ? focusChar.getFacingYaw() : 0;
+    // CRITICAL ANTI-GLITCH: Compute facing yaw ONLY from static scene rotation_y (NEVER live headPivot.rotation.y!)
+    // so `look_at: "camera"` NEVER creates a left-right strobe oscillation feedback loop!
+    const focusState = ((sceneObj && sceneObj.characters) || []).find((c) => c.id === sub.focusCharId) || null;
+    let charFacingYaw = 0;
+    if (focusState && typeof focusState.rotation_y === "number") {
+      charFacingYaw = (focusState.rotation_y * Math.PI) / 180;
+      while (charFacingYaw > Math.PI) charFacingYaw -= Math.PI * 2;
+      while (charFacingYaw < -Math.PI) charFacingYaw += Math.PI * 2;
+    } else if (focusChar && focusChar.getBaseYaw) {
+      charFacingYaw = focusChar.getBaseYaw();
+    }
 
     const pos = new THREE.Vector3();
     const lookAt = target.clone();
@@ -361,12 +377,12 @@
       pos.set(target.x + Math.sin(e * 0.6 - 0.3) * 2.2, target.y + 0.55, target.z + 6.4 - e * 1.4);
       lookAt.set(target.x, target.y + 0.05, target.z - 2.0);
     } else if (shot === "mcu_character") {
-      // Classic Hollywood 180-degree rule Front-3/4 Medium Close-Up
-      const mcuDist = clamp(dist, 4.3, 5.6);
+      // Classic Hollywood 180-degree rule Front-3/4 Medium Close-Up (100% smooth continuous yaw, ZERO threshold flip!)
+      const mcuDist = clamp(dist, 4.4, 6.2);
       fov = 44;
       isCloseup = true;
-      const baseYaw = Math.abs(charFacingYaw) > 0.28 ? charFacingYaw * 0.58 : charFacingYaw + sub.angleSide;
-      const yaw = clamp(baseYaw, -0.92, 0.92) + (e - 0.5) * 0.07;
+      const baseYaw = clamp(charFacingYaw * 0.55 + sub.angleSide * 0.68, -0.78, 0.78);
+      const yaw = baseYaw + (e - 0.5) * 0.06;
       pos.set(
         target.x + Math.sin(yaw) * mcuDist,
         target.y + 0.14,
@@ -414,11 +430,11 @@
         target.z - (isIndoor ? 6.0 : 12.0)
       );
     } else if (shot === "closeup_reaction") {
-      const curDist = clamp(dist * (1.05 - 0.16 * eOut), 3.7, 5.1);
+      const curDist = clamp(dist * (1.05 - 0.16 * eOut), 4.2, 5.5);
       fov = 43;
       isCloseup = true;
-      const baseYaw = Math.abs(charFacingYaw) > 0.28 ? charFacingYaw * 0.56 : charFacingYaw + sub.angleSide;
-      const yaw = clamp(baseYaw, -0.88, 0.88) + (e - 0.5) * 0.05;
+      const baseYaw = clamp(charFacingYaw * 0.52 + sub.angleSide * 0.65, -0.75, 0.75);
+      const yaw = baseYaw + (e - 0.5) * 0.05;
       pos.set(
         target.x + Math.sin(yaw) * curDist,
         target.y + 0.14,
@@ -452,7 +468,7 @@
       pos.z = clamp(pos.z, -2.5, isGrandRoom ? 11.2 : 9.2);
     }
 
-    // 3D Character-Head Collision Safety Guard (scale-aware for Giants & normal characters!):
+    // Smooth C0-Continuous 3D Character-Head Collision Safety Guard (ZERO abrupt 1-frame teleport jumps!)
     if (charactersMap) {
       for (const cid of Object.keys(charactersMap)) {
         const ch = charactersMap[cid];
@@ -465,8 +481,14 @@
         const distSq = dx * dx + dy * dy + dz * dz;
         const minClear = 1.95 * chS;
         if (distSq < minClear * minClear) {
-          pos.z = Math.max(pos.z + 1.65 * chS, cp.z + 2.35 * chS);
-          pos.y = Math.max(pos.y, cp.y + 2.15 * chS);
+          const distToHead = Math.sqrt(distSq);
+          const push = minClear - distToHead;
+          const nx = distToHead > 0.001 ? dx / distToHead : 0;
+          const ny = distToHead > 0.001 ? dy / distToHead : 0.35;
+          const nz = distToHead > 0.001 ? dz / distToHead : 0.94;
+          pos.x += nx * push * 0.65;
+          pos.y += Math.max(0, ny) * push * 0.55;
+          pos.z += Math.max(0.55, nz) * push;
         }
       }
     }

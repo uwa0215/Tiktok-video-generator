@@ -1570,23 +1570,23 @@
         rightArm.shoulder.rotation.x = -0.9 * lean;
         headPivot.rotation.y = gazeYaw * 0.75;
       } else if (effectiveAct === "wave" || effectiveAct === "celebrate" || effectiveAct === "mic_drop") {
-        // Joyful energetic celebration bounce with both arms cheering!
-        const bounce = Math.abs(Math.sin(t * 6.8 + idSeed * 3));
+        // Joyful smooth celebration cheer with arms held outward cleanly (never smacking across face/glasses!)
+        const bounce = Math.abs(Math.sin(t * 4.4 + idSeed * 3));
         const isCeleb = effectiveAct === "celebrate" || effectiveAct === "mic_drop";
-        rightArm.shoulder.rotation.x = isCeleb ? -2.45 + Math.sin(t * 8.5) * 0.22 : -2.15;
-        rightArm.shoulder.rotation.z = -0.28 + Math.sin(t * 8.5) * 0.22;
-        rightArm.elbow.rotation.x = -0.25;
+        rightArm.shoulder.rotation.x = isCeleb ? -2.35 + Math.sin(t * 5.6) * 0.14 : -2.15;
+        rightArm.shoulder.rotation.z = -0.44 + Math.sin(t * 5.6) * 0.12;
+        rightArm.elbow.rotation.x = -0.22;
         if (isCeleb) {
-          leftArm.shoulder.rotation.x = -2.45 + Math.cos(t * 8.5) * 0.22;
-          leftArm.shoulder.rotation.z = 0.28 - Math.cos(t * 8.5) * 0.22;
-          leftArm.elbow.rotation.x = -0.25;
-          bodyGroup.position.y = bounce * 0.16;
-          waistPivot.rotation.z = Math.sin(t * 5.0) * 0.06;
+          leftArm.shoulder.rotation.x = -2.35 + Math.cos(t * 5.6) * 0.14;
+          leftArm.shoulder.rotation.z = 0.44 - Math.cos(t * 5.6) * 0.12;
+          leftArm.elbow.rotation.x = -0.22;
+          bodyGroup.position.y = bounce * 0.1;
+          waistPivot.rotation.z = Math.sin(t * 3.8) * 0.04;
         } else {
-          bodyGroup.position.y = bounce * 0.06;
+          bodyGroup.position.y = bounce * 0.05;
         }
-        headPivot.rotation.y = gazeYaw * 0.75;
-        headPivot.rotation.z = Math.sin(t * 6.0) * 0.08;
+        headPivot.rotation.y = gazeYaw * 0.72;
+        headPivot.rotation.z = Math.sin(t * 4.2) * 0.05;
       } else if (effectiveAct === "head_turn") {
         const turnS = smoothstep(0.18, 0.58, progress) * 0.85;
         headPivot.rotation.y = gazeYaw * 0.5 + turnS;
@@ -1650,11 +1650,18 @@
       root,
       updateAnimation,
       getFocusPoint() {
+        // Stable anchor excluding fast vertical bounce jitter so camera stays Pixar-steady when characters cheer/jump!
         return new THREE.Vector3(
           root.position.x,
-          root.position.y + (2.15 + bodyGroup.position.y) * scale,
+          root.position.y + 2.15 * scale,
           root.position.z
         );
+      },
+      getBaseYaw() {
+        let y = root.rotation.y;
+        while (y > Math.PI) y -= Math.PI * 2;
+        while (y < -Math.PI) y += Math.PI * 2;
+        return y;
       },
       getFacingYaw() {
         let y = root.rotation.y + headPivot.rotation.y;

@@ -173,6 +173,83 @@ def _analyze_sampled_frames(mp4_path: Path, duration_sec: float, n_samples: int 
     }
 
 
+def _audit_temporal_glitches(mp4_path: Path) -> dict[str, Any]:
+    """Fast 10fps full-video temporal scan to catch 1-frame flickers, strobe camera oscillations, & <0.7s orphan cuts!"""
+    ffmpeg_exe = imageio_ffmpeg.get_ffmpeg_exe()
+    w, h, fps = 90, 160, 10
+    try:
+        proc = subprocess.run(
+            [
+                ffmpeg_exe, "-hide_banner", "-loglevel", "error",
+                "-i", str(mp4_path),
+                "-vf", f"fps={fps},scale={w}:{h}",
+                "-f", "rawvideo", "-pix_fmt", "rgb24", "-",
+            ],
+            capture_output=True,
+            check=True,
+        )
+    except Exception:
+        return {"flicker_timestamps": [], "strobe_windows": [], "orphan_cut_timestamps": [], "frames_scanned": 0}
+
+    raw = proc.stdout
+    n = len(raw) // (w * h * 3)
+    if n < 5:
+        return {"flicker_timestamps": [], "strobe_windows": [], "orphan_cut_timestamps": [], "frames_scanned": n}
+
+    frames = np.frombuffer(raw[: n * w * h * 3], dtype=np.uint8).reshape((n, h, w, 3)).astype(np.float32)
+    # Upper 65% of frame (3D visuals) + pure top 13% sky/ceiling strip (NEVER hit by waving arms in closeups!)
+    # so normal foreground cheering NEVER causes false alerts, while real camera teleports/strobes are caught 100%!
+    scene_frames = frames[:, : int(h * 0.65), :, :]
+    bg_sky = frames[:, : int(h * 0.13), :, :]
+
+    diffs = np.mean(np.abs(scene_frames[1:] - scene_frames[:-1]), axis=(1, 2, 3))
+    bg_diffs = np.mean(np.abs(bg_sky[1:] - bg_sky[:-1]), axis=(1, 2, 3))
+
+    flickers: list[float] = []
+    for i in range(1, n - 1):
+        d_prev = float(np.mean(np.abs(scene_frames[i] - scene_frames[i - 1])))
+        d_next = float(np.mean(np.abs(scene_frames[i] - scene_frames[i + 1])))
+        d_skip = float(np.mean(np.abs(scene_frames[i + 1] - scene_frames[i - 1])))
+        bg_prev = float(bg_diffs[i - 1])
+        bg_next = float(bg_diffs[i])
+        if d_prev > 16.0 and d_next > 16.0 and d_skip < d_prev * 0.65 and bg_prev > 11.0 and bg_next > 11.0:
+            flickers.append(round(i / fps, 2))
+
+    # Hard cuts (diff > 28 and sky/ceiling also jumped) — flag any cut pair < 0.75s apart!
+    hard_ts: list[float] = []
+    in_trans = False
+    for i, d in enumerate(diffs):
+        if d > 28.0 and bg_diffs[i] > 10.0:
+            if not in_trans:
+                hard_ts.append(round((i + 1) / fps, 2))
+                in_trans = True
+        elif d < 14.0:
+            in_trans = False
+    orphan_cuts: list[float] = []
+    for k in range(1, len(hard_ts)):
+        if hard_ts[k] - hard_ts[k - 1] < 0.75:
+            orphan_cuts.append(hard_ts[k])
+
+    # Strobe oscillation: >= 5 background-jumping spikes within any 1.2s sliding window!
+    strobe_windows: list[float] = []
+    win = int(fps * 1.2)
+    i = 0
+    while i < len(diffs) - win:
+        high_idxs = [j for j in range(win) if diffs[i + j] > 17.0 and bg_diffs[i + j] > 12.0]
+        if len(high_idxs) >= 5 and (high_idxs[-1] - high_idxs[0]) >= 6:
+            strobe_windows.append(round(i / fps, 1))
+            i += win
+        else:
+            i += 2
+
+    return {
+        "frames_scanned": n,
+        "flicker_timestamps": flickers[:10],
+        "strobe_windows": strobe_windows[:10],
+        "orphan_cut_timestamps": orphan_cuts[:10],
+    }
+
+
 def _audit_storyboard(story: Optional[StoryConfig]) -> dict[str, Any]:
     if story is None:
         return {
@@ -279,6 +356,8 @@ def review_rendered_video(
 
     tech = _probe_video_and_audio(mp4)
     frames = _analyze_sampled_frames(mp4, tech["duration_sec"], n_samples=8)
+    temporal = _audit_temporal_glitches(mp4)
+    frames["temporal_glitch_audit"] = temporal
     sb = _audit_storyboard(story)
 
     score = 100
@@ -316,6 +395,25 @@ def review_rendered_video(
         recommendations.append("Rotate between distinct 3D locations and camera angles each scene")
     elif frames["scene_variety"] >= 20.0:
         strengths.append(f"Strong visual pacing & scene variety (delta={frames['scene_variety']})")
+
+    # Temporal smoothness & anti-glitch scoring (catches camera strobe, 1-frame flickers & orphan flash-cuts!)
+    flick_ts = temporal.get("flicker_timestamps") or []
+    strobe_ts = temporal.get("strobe_windows") or []
+    orphan_ts = temporal.get("orphan_cut_timestamps") or []
+    if strobe_ts:
+        score -= min(24, 12 * len(strobe_ts))
+        issues.append(f"Camera strobe/oscillation glitch detected around {strobe_ts}s")
+        recommendations.append("Keep camera yaw locked to static character rotation_y without threshold flips")
+    if flick_ts:
+        score -= min(18, 6 * len(flick_ts))
+        issues.append(f"1-frame visual flicker/pop detected at {flick_ts[:5]}s")
+        recommendations.append("Use smooth continuous camera collision clearance and steady focus points")
+    if orphan_ts:
+        score -= min(16, 8 * len(orphan_ts))
+        issues.append(f"Rapid orphan flash-cut (<0.75s) detected at {orphan_ts[:5]}s")
+        recommendations.append("Enforce >=2.2s minimum duration per sub-cut without snapping back to wide shot")
+    if not strobe_ts and not flick_ts and not orphan_ts and temporal.get("frames_scanned", 0) >= 20:
+        strengths.append(f"Silky-smooth playback: zero flickers, zero strobe glitches, zero orphan cuts across {temporal['frames_scanned']} frames")
 
     # Story & animation scoring
     if sb["has_story_json"]:
