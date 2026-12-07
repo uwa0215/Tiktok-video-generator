@@ -58,6 +58,7 @@ STOPWORDS = {
     "create", "write", "generate", "give", "parody", "parady", "issue", "issues", "today",
     "viral", "trend", "trending", "craze", "ordinary", "local", "caught", "middle", "twist",
     "surprising", "discovers", "behind", "talking", "stop", "can't", "cant", "real", "news",
+    "video", "related", "tiktok", "right", "now", "funny", "comedy", "please", "want", "like",
     "ang", "mga", "sa", "ng", "na", "ay", "at", "ni", "si", "ko", "mo", "ka", "ito", "iyan",
     "iyon", "para", "dahil", "kapag", "tuwing", "bawat", "isang", "bayang", "bayan", "kwento",
     "kung", "pero", "kasi", "lang", "naman", "talaga", "yung", "nung", "dito", "doon", "wala",
@@ -183,18 +184,32 @@ ROLE_VISUAL_CATALOG: list[dict[str, Any]] = [
         "prop_hint": "office_counter",
     },
     {
-        "triggers": ["pbb", "pinoy big brother", "big brother", "housemate", "housemates", "eviction", "confession room", "reality show", "kuya", "streamer", "vlogger", "youtuber", "tiktoker", "influencer", "gamer", "esports", "hacker", "programmer", "coder", "developer", "ai", "robot", "tech", "crypto", "livestream", "viral", "podcast"],
-        "label": "Reality TV / Creator / Streamer",
+        "triggers": ["pbb", "pinoy big brother", "big brother", "housemate", "housemates", "eviction", "confession room", "reality show", "bahay ni kuya"],
+        "label": "Reality TV House / PBB Collab",
+        "outfit": "jacket",
+        "shirt_color": "#eab308",
+        "pants_color": "#1e3a8a",
+        "accent_color": "#ef4444",
+        "accessory": "none",
+        "biome": "heritage_pueblo",
+        "house_style": "colorful_suburb",
+        "palette": ["#facc15", "#2563eb", "#ef4444", "#ec4899", "#10b981", "#fb923c", "#38bdf8", "#a855f7"],
+        "locations": ["luxury_mansion", "control_room", "rooftop", "vault_corridor", "monitor_command", "town_plaza"],
+        "mood": "warm_indoor",
+    },
+    {
+        "triggers": ["streamer", "vlogger", "youtuber", "gamer", "esports", "hacker", "programmer", "coder", "developer", "crypto", "podcast"],
+        "label": "Tech Creator / Gamer",
         "outfit": "hoodie",
-        "shirt_color": "#7c3aed",
+        "shirt_color": "#0ea5e9",
         "pants_color": "#1e293b",
-        "accent_color": "#22d3ee",
+        "accent_color": "#f43f5e",
         "hair_style": "spiky",
         "accessory": "backpack",
         "biome": "metro_city",
         "house_style": "dense_street",
-        "palette": ["#6366f1", "#0ea5e9", "#ec4899", "#8b5cf6", "#14b8a6", "#f59e0b", "#3b82f6", "#a855f7"],
-        "locations": ["house_interior", "monitor_command", "main_street", "control_room"],
+        "palette": ["#0ea5e9", "#6366f1", "#ec4899", "#14b8a6", "#f59e0b", "#3b82f6", "#a855f7", "#22c55e"],
+        "locations": ["control_room", "rooftop", "monitor_command", "house_interior"],
         "mood": "warm_indoor",
         "prop_hint": "livestream_rig",
     },
@@ -883,6 +898,7 @@ def recall_learned_patterns(tokens: list[str]) -> dict[str, Any]:
                 SELECT keyword, attr_type, attr_value, weight, source
                 FROM learned_patterns
                 WHERE keyword IN ({placeholders})
+                  AND source IN ('user_teach', 'user_edit', 'video_review')
                 ORDER BY
                     CASE WHEN source IN ('user_teach', 'user_edit') THEN 0 ELSE 1 END,
                     weight DESC
@@ -1202,6 +1218,25 @@ def _extract_visual_grounding(
     }
 
 
+def build_local_visual_dossier(raw_prompt: str) -> dict[str, Any]:
+    """Offline fallback dossier: extracts 11-species casting, role outfits, colors & biome without network calls."""
+    init_brain_db()
+    tokens = _extract_tokens(raw_prompt)
+    learned = recall_learned_patterns(tokens)
+    visual = _extract_visual_grounding(raw_prompt, "", tokens, learned, [])
+    return {
+        "topic_key": "_".join(tokens[:6])[:80] or "local_story",
+        "query": raw_prompt[:80],
+        "tokens": tokens[:12],
+        "facts": [],
+        "sources": [],
+        "visual": visual,
+        "trend_angle": "",
+        "learned_hits": learned.get("hits", [])[:8],
+        "from_memory": True,
+    }
+
+
 def research_topic_online(
     raw_prompt: str,
     language: str = "tl",
@@ -1333,16 +1368,7 @@ def _save_research_and_learn(dossier: dict[str, Any]) -> None:
                     _now_iso(),
                 ),
             )
-            # Learn discovered visual mappings for topic keywords!
-            for kw in tokens:
-                for k in ("outfit", "shirt_color", "pants_color", "accent_color", "hair_style", "accessory"):
-                    if lead.get(k):
-                        _reinforce_pattern(conn, kw, k, str(lead[k]), delta=0.6, source="research")
-                for k in ("biome", "house_style", "mood"):
-                    if world.get(k):
-                        _reinforce_pattern(conn, kw, k, str(world[k]), delta=0.6, source="research")
-                for loc in (world.get("preferred_locations") or [])[:3]:
-                    _reinforce_pattern(conn, kw, "location", str(loc), delta=0.5, source="research")
+            # Save live online research facts & trend memory cleanly (without locking random outfits onto future unrelated prompts)
             conn.commit()
         finally:
             conn.close()
@@ -1389,21 +1415,24 @@ def learn_from_story(story_dict: dict[str, Any], user_edited: bool = False) -> d
                     _now_iso(),
                 ),
             )
-            for kw in tokens:
-                if lead:
-                    for k in ("outfit", "shirt_color", "pants_color", "accent_color", "hair_style", "accessory"):
-                        if lead.get(k):
-                            _reinforce_pattern(conn, kw, k, str(lead[k]), delta=delta, source=src)
-                            learned_count += 1
-                if biome and biome in VALID_BIOMES:
-                    _reinforce_pattern(conn, kw, "biome", biome, delta=delta, source=src)
-                    learned_count += 1
-                if house_style and house_style in VALID_HOUSE_STYLES:
-                    _reinforce_pattern(conn, kw, "house_style", house_style, delta=delta, source=src)
-                for loc in locs[:4]:
-                    if loc in VALID_LOCATIONS:
-                        _reinforce_pattern(conn, kw, "location", loc, delta=delta * 0.7, source=src)
+            # Only reinforce permanent keyword -> outfit/biome overrides from intentional USER edits
+            # so auto-generated stories NEVER clone the previous story's clothes/background!
+            if user_edited:
+                for kw in tokens:
+                    if lead:
+                        for k in ("species", "outfit", "shirt_color", "pants_color", "accent_color", "hair_style", "accessory"):
+                            if lead.get(k):
+                                _reinforce_pattern(conn, kw, k, str(lead[k]), delta=delta, source=src)
+                                learned_count += 1
+                    if biome and biome in VALID_BIOMES:
+                        _reinforce_pattern(conn, kw, "biome", biome, delta=delta, source=src)
                         learned_count += 1
+                    if house_style and house_style in VALID_HOUSE_STYLES:
+                        _reinforce_pattern(conn, kw, "house_style", house_style, delta=delta, source=src)
+                    for loc in locs[:4]:
+                        if loc in VALID_LOCATIONS:
+                            _reinforce_pattern(conn, kw, "location", loc, delta=delta * 0.7, source=src)
+                            learned_count += 1
             conn.commit()
         finally:
             conn.close()

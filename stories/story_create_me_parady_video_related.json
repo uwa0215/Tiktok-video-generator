@@ -1,0 +1,871 @@
+{
+  "slug": "story_create_me_parady_video_related",
+  "title": "Sa Bayang Ito: Pinoy Big Brother collab",
+  "rule": "create me a parady video related to PBB collab the trending in tiktok right now",
+  "language": "tl",
+  "voice": "pinoy-kwentista-male",
+  "voice_rate": "+4%",
+  "custom_voice_audio": null,
+  "bgm_mood": "quirky",
+  "target_duration": 120.0,
+  "fps": 30,
+  "width": 1080,
+  "height": 1920,
+  "town": {
+    "seed": 40716,
+    "biome": "coastal_bay",
+    "house_style": "colorful_suburb",
+    "house_height_mode": "varied",
+    "road_layout": "main_street",
+    "streetlight_color": "#ffd98a",
+    "has_cars": true,
+    "has_trees": true,
+    "palette": [
+      "#facc15",
+      "#2563eb",
+      "#ef4444",
+      "#ec4899",
+      "#10b981",
+      "#fb923c"
+    ]
+  },
+  "cast": [
+    {
+      "id": "lead",
+      "name": "Patricia",
+      "species": "human",
+      "gender": "female",
+      "shirt_color": "#eab308",
+      "pants_color": "#1e3a8a",
+      "accent_color": "#ef4444",
+      "skin_color": "#d4a373",
+      "hair_color": "#451a03",
+      "hair_style": "long",
+      "outfit": "jacket",
+      "accessory": "none",
+      "facial_hair": "none",
+      "glasses": true,
+      "is_zombie": false,
+      "scale": 0.97
+    },
+    {
+      "id": "friend",
+      "name": "Rico",
+      "species": "human",
+      "gender": "male",
+      "shirt_color": "#ec4899",
+      "pants_color": "#451a03",
+      "accent_color": "#facc15",
+      "skin_color": "#e8b88a",
+      "hair_color": "#3d2314",
+      "hair_style": "curly",
+      "outfit": "vest",
+      "accessory": "none",
+      "facial_hair": "none",
+      "glasses": false,
+      "is_zombie": false,
+      "scale": 1.01
+    },
+    {
+      "id": "elder",
+      "name": "Kuya AI",
+      "species": "robot",
+      "gender": "male",
+      "shirt_color": "#1d4ed8",
+      "pants_color": "#0f172a",
+      "accent_color": "#38bdf8",
+      "skin_color": "#c68642",
+      "hair_color": "#9ca3af",
+      "hair_style": "straw_hat",
+      "outfit": "vest",
+      "accessory": "none",
+      "facial_hair": "none",
+      "glasses": false,
+      "is_zombie": false,
+      "scale": 1.85
+    },
+    {
+      "id": "kid",
+      "name": "Nene",
+      "species": "angel",
+      "gender": "female",
+      "shirt_color": "#f8fafc",
+      "pants_color": "#27272a",
+      "accent_color": "#facc15",
+      "skin_color": "#e0ac69",
+      "hair_color": "#573219",
+      "hair_style": "twin_buns",
+      "outfit": "dress",
+      "accessory": "none",
+      "facial_hair": "none",
+      "glasses": false,
+      "is_zombie": false,
+      "scale": 0.96
+    }
+  ],
+  "scenes": [
+    {
+      "id": "s01_hook",
+      "beat": "hook",
+      "location": "luxury_mansion",
+      "duration": 8.8,
+      "mood": "warm_indoor",
+      "streetlight_color": null,
+      "fog_density": 0.05,
+      "sky_anomaly": "none",
+      "narration": "Sa bayang ito, binuksan ang higanteng marble pool mansion ng Maligaya para sa viral na Pinoy Big Brother collab!",
+      "caption_override": null,
+      "camera": {
+        "shot": "wide_establishing",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.3,
+          1.4
+        ],
+        "target_character": null,
+        "secondary_character": null,
+        "distance": 9.4,
+        "height": 3.6,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "lead",
+          "position": [
+            -1.15,
+            0.0,
+            2.45
+          ],
+          "rotation_y": 20.0,
+          "expression": "happy",
+          "start_expression": "neutral",
+          "reaction_at": 0.32,
+          "action": "wave",
+          "move_to": null,
+          "look_at": "camera",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        },
+        {
+          "id": "friend",
+          "position": [
+            1.15,
+            0.0,
+            2.45
+          ],
+          "rotation_y": -20.0,
+          "expression": "laugh",
+          "start_expression": null,
+          "reaction_at": 0.28,
+          "action": "point_cheer",
+          "move_to": null,
+          "look_at": "camera",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "whoosh",
+        "chime"
+      ],
+      "transition": "cut",
+      "screen_text": null,
+      "screen_alert": false,
+      "door_open": false,
+      "vault_label": null,
+      "board_label": "PBB COLLAB",
+      "voice_audio_path": null,
+      "crowd_mode": "none"
+    },
+    {
+      "id": "s02_hook",
+      "beat": "hook",
+      "location": "luxury_mansion",
+      "duration": 10.8,
+      "mood": "warm_indoor",
+      "streetlight_color": null,
+      "fog_density": 0.05,
+      "sky_anomaly": "none",
+      "narration": "Pumasok sina Patricia at Rico na may bente-kwatro oras na kamera sa tabi ng swimming pool at nangakong magpapakabait sila sa loob ng bahay.",
+      "caption_override": null,
+      "camera": {
+        "shot": "two_shot_interaction",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "lead",
+        "secondary_character": "friend",
+        "distance": 7.8,
+        "height": 3.3,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "lead",
+          "position": [
+            -1.15,
+            0.0,
+            2.45
+          ],
+          "rotation_y": 20.0,
+          "expression": "happy",
+          "start_expression": "neutral",
+          "reaction_at": 0.32,
+          "action": "talk",
+          "move_to": null,
+          "look_at": "camera",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        },
+        {
+          "id": "friend",
+          "position": [
+            1.15,
+            0.0,
+            2.45
+          ],
+          "rotation_y": -20.0,
+          "expression": "laugh",
+          "start_expression": null,
+          "reaction_at": 0.28,
+          "action": "point_cheer",
+          "move_to": null,
+          "look_at": "camera",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [
+        {
+          "type": "livestream_rig",
+          "position": [
+            0.0,
+            0.0,
+            0.8
+          ],
+          "scale": 0.95,
+          "color": null,
+          "label": "● PBB LIVE"
+        }
+      ],
+      "sfx": [
+        "whoosh",
+        "chime"
+      ],
+      "transition": "cross_dissolve",
+      "screen_text": null,
+      "screen_alert": false,
+      "door_open": false,
+      "vault_label": null,
+      "board_label": "PBB COLLAB",
+      "voice_audio_path": null,
+      "crowd_mode": "none"
+    },
+    {
+      "id": "s03_lore",
+      "beat": "lore",
+      "location": "control_room",
+      "duration": 9.6,
+      "mood": "night",
+      "streetlight_color": null,
+      "fog_density": 0.05,
+      "sky_anomaly": "none",
+      "narration": "\"Housemates, bawal mag-marites habang bukas ang mikropono!\" malalim na babala ng higanteng Robot na si Kuya AI mula sa confession room!",
+      "caption_override": null,
+      "camera": {
+        "shot": "two_shot_interaction",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "lead",
+        "secondary_character": "elder",
+        "distance": 8.8,
+        "height": 3.3,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "lead",
+          "position": [
+            -1.745,
+            0.0,
+            0.95
+          ],
+          "rotation_y": 38.0,
+          "expression": "shocked",
+          "start_expression": "curious",
+          "reaction_at": 0.32,
+          "action": "startle_jump",
+          "move_to": null,
+          "look_at": "elder",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        },
+        {
+          "id": "elder",
+          "position": [
+            1.8775,
+            0.0,
+            -1.35
+          ],
+          "rotation_y": -28.0,
+          "expression": "happy",
+          "start_expression": null,
+          "reaction_at": 0.28,
+          "action": "talk",
+          "move_to": null,
+          "look_at": "lead",
+          "emote": "none",
+          "speaking": true,
+          "speech_window": null
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "whoosh",
+        "chime"
+      ],
+      "transition": "cross_dissolve",
+      "screen_text": null,
+      "screen_alert": false,
+      "door_open": false,
+      "vault_label": null,
+      "board_label": "CONFESSION ROOM // LIVE",
+      "voice_audio_path": null,
+      "crowd_mode": "none"
+    },
+    {
+      "id": "s04_normal_life",
+      "beat": "normal_life",
+      "location": "rooftop",
+      "duration": 12.4,
+      "mood": "day",
+      "streetlight_color": null,
+      "fog_density": 0.05,
+      "sky_anomaly": "none",
+      "narration": "Pagdating sa weekly task sa tuktok ng rooftop, agad nadulas ang bibig ni Rico at nabuking ang sikretong chismis habang lumilipad palapit ang Task Angel na si Nene!",
+      "caption_override": null,
+      "camera": {
+        "shot": "wide_establishing",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "lead",
+        "secondary_character": null,
+        "distance": 9.2,
+        "height": 3.9,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "lead",
+          "position": [
+            -1.55,
+            0.0,
+            0.75
+          ],
+          "rotation_y": 44.0,
+          "expression": "shocked",
+          "start_expression": "curious",
+          "reaction_at": 0.32,
+          "action": "facepalm",
+          "move_to": null,
+          "look_at": "friend",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        },
+        {
+          "id": "friend",
+          "position": [
+            1.55,
+            0.0,
+            0.75
+          ],
+          "rotation_y": -44.0,
+          "expression": "laugh",
+          "start_expression": null,
+          "reaction_at": 0.28,
+          "action": "point_cheer",
+          "move_to": null,
+          "look_at": "lead",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        },
+        {
+          "id": "kid",
+          "position": [
+            0.0,
+            0.0,
+            -1.35
+          ],
+          "rotation_y": 0.0,
+          "expression": "happy",
+          "start_expression": null,
+          "reaction_at": 0.28,
+          "action": "wave",
+          "move_to": null,
+          "look_at": "camera",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "whoosh",
+        "chime"
+      ],
+      "transition": "cross_dissolve",
+      "screen_text": null,
+      "screen_alert": false,
+      "door_open": false,
+      "vault_label": null,
+      "board_label": null,
+      "voice_audio_path": null,
+      "crowd_mode": "none"
+    },
+    {
+      "id": "s05_normal_life",
+      "beat": "normal_life",
+      "location": "underwater_dome",
+      "duration": 11.6,
+      "mood": "day",
+      "streetlight_color": null,
+      "fog_density": 0.05,
+      "sky_anomaly": "none",
+      "narration": "Bilang parusa sa viral na nadulas na linya, pinapasok sina Patricia at Rico sa secret glass aquarium challenge sa ilalim ng tubig kasama ang mga isda!",
+      "caption_override": null,
+      "camera": {
+        "shot": "wide_establishing",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.4,
+          -2.5
+        ],
+        "target_character": null,
+        "secondary_character": null,
+        "distance": 5.2,
+        "height": 3.0,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "lead",
+          "position": [
+            -1.25,
+            1.1,
+            -2.35
+          ],
+          "rotation_y": 18.0,
+          "expression": "curious",
+          "start_expression": "curious",
+          "reaction_at": 0.32,
+          "action": "celebrate",
+          "move_to": null,
+          "look_at": "friend",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        },
+        {
+          "id": "friend",
+          "position": [
+            1.25,
+            1.1,
+            -2.35
+          ],
+          "rotation_y": -18.0,
+          "expression": "laugh",
+          "start_expression": null,
+          "reaction_at": 0.28,
+          "action": "point_cheer",
+          "move_to": null,
+          "look_at": "camera",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        },
+        {
+          "id": "kid",
+          "position": [
+            0.0,
+            1.1,
+            -3.7
+          ],
+          "rotation_y": 0.0,
+          "expression": "happy",
+          "start_expression": null,
+          "reaction_at": 0.28,
+          "action": "wave",
+          "move_to": null,
+          "look_at": "camera",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "whoosh",
+        "chime"
+      ],
+      "transition": "cross_dissolve",
+      "screen_text": null,
+      "screen_alert": false,
+      "door_open": false,
+      "vault_label": null,
+      "board_label": null,
+      "voice_audio_path": null,
+      "crowd_mode": "none"
+    },
+    {
+      "id": "s06_escalation",
+      "beat": "escalation",
+      "location": "vault_corridor",
+      "duration": 10.0,
+      "mood": "sunset",
+      "streetlight_color": null,
+      "fog_density": 0.05,
+      "sky_anomaly": "none",
+      "narration": "Pagsapit ng gabi, umikot at bumukas ang higanteng bakal na Eviction Door habang binabasa ni Kuya AI ang nakakakabang resulta ng boto!",
+      "caption_override": null,
+      "camera": {
+        "shot": "corridor_push",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "lead",
+        "secondary_character": null,
+        "distance": 7.8,
+        "height": 2.9,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "lead",
+          "position": [
+            -1.2,
+            0.0,
+            -4.6
+          ],
+          "rotation_y": 18.0,
+          "expression": "shocked",
+          "start_expression": "curious",
+          "reaction_at": 0.32,
+          "action": "step_back",
+          "move_to": null,
+          "look_at": "elder",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        },
+        {
+          "id": "elder",
+          "position": [
+            1.35,
+            0.0,
+            -7.2
+          ],
+          "rotation_y": -18.0,
+          "expression": "happy",
+          "start_expression": null,
+          "reaction_at": 0.28,
+          "action": "talk",
+          "move_to": null,
+          "look_at": "lead",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "whoosh",
+        "chime"
+      ],
+      "transition": "cross_dissolve",
+      "screen_text": null,
+      "screen_alert": false,
+      "door_open": true,
+      "vault_label": "EVICTION DOOR",
+      "board_label": null,
+      "voice_audio_path": null,
+      "crowd_mode": "none"
+    },
+    {
+      "id": "s07_climax",
+      "beat": "climax",
+      "location": "monitor_command",
+      "duration": 10.8,
+      "mood": "day",
+      "streetlight_color": null,
+      "fog_density": 0.05,
+      "sky_anomaly": "none",
+      "narration": "Sa harap ng apatnapu't walong giant monitor sa eviction stage, biglang umilaw ang pangalan ni Patricia at nagsigawan ang buong studio: \"SAFE ANG DUO!\"",
+      "caption_override": null,
+      "camera": {
+        "shot": "screen_tilt_reveal",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "lead",
+        "secondary_character": null,
+        "distance": 8.0,
+        "height": 3.0,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "lead",
+          "position": [
+            -1.35,
+            0.0,
+            0.25
+          ],
+          "rotation_y": 14.0,
+          "expression": "laugh",
+          "start_expression": "curious",
+          "reaction_at": 0.32,
+          "action": "celebrate",
+          "move_to": null,
+          "look_at": "camera",
+          "emote": "none",
+          "speaking": true,
+          "speech_window": null
+        },
+        {
+          "id": "friend",
+          "position": [
+            1.35,
+            0.0,
+            0.25
+          ],
+          "rotation_y": -14.0,
+          "expression": "laugh",
+          "start_expression": null,
+          "reaction_at": 0.28,
+          "action": "film_phone",
+          "move_to": null,
+          "look_at": "camera",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        },
+        {
+          "id": "kid",
+          "position": [
+            0.05,
+            0.0,
+            -0.85
+          ],
+          "rotation_y": 0.0,
+          "expression": "happy",
+          "start_expression": null,
+          "reaction_at": 0.28,
+          "action": "wave",
+          "move_to": null,
+          "look_at": "camera",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "whoosh",
+        "chime"
+      ],
+      "transition": "flash",
+      "screen_text": "PBB COLLAB\nSAFE ANG DUO!",
+      "screen_alert": false,
+      "door_open": false,
+      "vault_label": null,
+      "board_label": null,
+      "voice_audio_path": null,
+      "crowd_mode": "townsfolk_cheer"
+    },
+    {
+      "id": "s08_outro",
+      "beat": "outro",
+      "location": "town_plaza",
+      "duration": 10.0,
+      "mood": "day",
+      "streetlight_color": null,
+      "fog_density": 0.05,
+      "sky_anomaly": "none",
+      "narration": "Humarap sina Patricia, Rico, at Nene sa nagdiriwang na plaza ng Maligaya at sumigaw: \"Sinong housemate ang i-sa-save mo? I-comment mo na!\"",
+      "caption_override": null,
+      "camera": {
+        "shot": "closeup_reaction",
+        "auto_subcuts": true,
+        "target": [
+          0.0,
+          2.2,
+          0.0
+        ],
+        "target_character": "lead",
+        "secondary_character": null,
+        "distance": 5.2,
+        "height": 2.5,
+        "shake": 0.0
+      },
+      "characters": [
+        {
+          "id": "lead",
+          "position": [
+            -1.55,
+            0.0,
+            0.75
+          ],
+          "rotation_y": 44.0,
+          "expression": "laugh",
+          "start_expression": "curious",
+          "reaction_at": 0.32,
+          "action": "celebrate",
+          "move_to": null,
+          "look_at": "camera",
+          "emote": "none",
+          "speaking": true,
+          "speech_window": null
+        },
+        {
+          "id": "friend",
+          "position": [
+            1.55,
+            0.0,
+            0.75
+          ],
+          "rotation_y": -44.0,
+          "expression": "laugh",
+          "start_expression": null,
+          "reaction_at": 0.28,
+          "action": "celebrate",
+          "move_to": null,
+          "look_at": "lead",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        },
+        {
+          "id": "kid",
+          "position": [
+            0.0,
+            0.0,
+            -1.25
+          ],
+          "rotation_y": 0.0,
+          "expression": "happy",
+          "start_expression": null,
+          "reaction_at": 0.28,
+          "action": "celebrate",
+          "move_to": null,
+          "look_at": "lead",
+          "emote": "none",
+          "speaking": false,
+          "speech_window": null
+        }
+      ],
+      "props": [],
+      "sfx": [
+        "whoosh",
+        "chime"
+      ],
+      "transition": "cross_dissolve",
+      "screen_text": null,
+      "screen_alert": false,
+      "door_open": false,
+      "vault_label": null,
+      "board_label": null,
+      "voice_audio_path": null,
+      "crowd_mode": "townsfolk_cheer"
+    }
+  ],
+  "research_brief": {
+    "query": "Pinoy Big Brother pbb",
+    "facts": [
+      "Pinoy Big Brother: Collab 3.0 is the twelfth season of the reality television series Pinoy Big Brother. The season premiered on October 24, 2026, on GMA Network, in collaboration with the franchise holder ABS-CBN Studios. The third \"collab\" edition between the networks, the season features both civilian and celebrity housemates and is the",
+      "Pinoy Big Brother, colloquially known as PBB, is a Philippine reality competition television series produced by ABS-CBN Studios and based on the Dutch television franchise Big Brother. The show is owned by ABS-CBN, which holds the exclusive Philippine franchise rights to the format.\nThe series premiered on August 21, 2005, on ABS-CBN, wit",
+      "Pinoy Big Brother: Otso: The eighth season of the reality game show Pinoy Big Brother , subtitled Otso (transl. Eight), aired on ABS-CBN for 268 days from November 10, 2018, to",
+      "Ang Pinoy Big Brother: Connect, ay ang  na ikasiyam na pangunahing edisyon (at ikalabinlimang pangkalahatang panahon) ng Pinoy Big Brother.\nIto ang unang edisyon ng Pinoy Big Brother na kung saan ginanap ang ng mga audition sa online na pamamaraan bilang resulta ng Pandemya ng COVID-19 na rumagasa sa bansa sa panahon na sinusundan ng pags",
+      "‘Pinoy Big Brother’ brand sponsor withdraws amid backlash - Inquirer.net: ‘Pinoy Big Brother’ brand sponsor withdraws amid backlash - Inquirer.net (Fri, 04 Dec 2026)"
+    ],
+    "sources": [
+      {
+        "source": "Wikipedia (EN)",
+        "title": "Pinoy Big Brother: Collab 3.0",
+        "url": "https://en.wikipedia.org/wiki/Pinoy_Big_Brother%3A_Collab_3.0"
+      },
+      {
+        "source": "Wikipedia (EN)",
+        "title": "Pinoy Big Brother",
+        "url": "https://en.wikipedia.org/wiki/Pinoy_Big_Brother"
+      },
+      {
+        "source": "Wikipedia (EN)",
+        "title": "Pinoy Big Brother: Otso",
+        "url": "https://en.wikipedia.org/wiki/Pinoy_Big_Brother%3A_Otso"
+      },
+      {
+        "source": "Wikipedia (TL)",
+        "title": "Pinoy Big Brother: Connect",
+        "url": "https://tl.wikipedia.org/wiki/Pinoy_Big_Brother%3A_Connect"
+      },
+      {
+        "source": "Live News",
+        "title": "‘Pinoy Big Brother’ brand sponsor withdraws amid backlash - Inquirer.net",
+        "url": "https://news.google.com/rss/articles/CBMingFBVV95cUxONDZMYTNUa090d0Z5WDM4aWpGQndGd3E2dFNzQm1sWGRnRGVRWTdsTmd2M1FYTjhaeVpmVmdWVjc4bVZWV1BJb1hOT2cyRnA1OElZUllpbFR4VTAxaG1hb1o5MHpNa21qSVpQRnl3MXZQUHROOGp6Mk5JQzRrMmE1RkFSb0hDbHIyNVMzbjRsTWttdVNWZ29tT3BWelJSQdIBowFBVV95cUxPS1g2UHZKczQzek1wOUw3VENBOVlnZGk2bzNXYVZzazZ6MExzaWNMaFM2T214M0Q1a3dxbDlBWlhudVZXalFqVmt0NkRqY1V1UGlOaldZTmdZb3JscTVwanNsNE1VM1ZjblZvRTZPeXVCamtNb1BLUmE3RWJmM2tGRFJrTHlmd0pKbkR6U2FWYkdkeVlkWlBPbzZxVUFGYzdIWUNn?oc=5"
+      }
+    ],
+    "trend_angle": "Today's PH live trends tracked: lakers schedule, clippers, luka dončić",
+    "from_memory": false,
+    "learned_hits": [],
+    "visual_reasons": [
+      "Matched real-world archetype: Reality TV House / PBB Collab"
+    ],
+    "lead_appearance": {
+      "outfit": "jacket",
+      "shirt_color": "#eab308",
+      "pants_color": "#1e3a8a",
+      "accent_color": "#ef4444",
+      "accessory": "none"
+    },
+    "detected_species": [],
+    "world": {
+      "biome": "heritage_pueblo",
+      "house_style": "colorful_suburb",
+      "preferred_locations": [
+        "luxury_mansion",
+        "control_room",
+        "rooftop",
+        "vault_corridor"
+      ],
+      "matched_trend": "",
+      "billboard_label": "#PBBCOLLAB"
+    }
+  }
+}

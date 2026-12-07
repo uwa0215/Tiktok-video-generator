@@ -1256,20 +1256,22 @@
       // Giant Surveillance Monitor Wall on back wall!
       const monMain = new THREE.Mesh(
         new THREE.BoxGeometry(7.2, 3.6, 0.2),
-        new THREE.MeshBasicMaterial({ map: makeScreenTexture("PROJECT SAN ROQUE // LIVE", "#38bdf8") })
+        new THREE.MeshBasicMaterial({ map: makeScreenTexture("CONTROL ROOM // LIVE", "#38bdf8") })
       );
       monMain.position.set(0, 4.6, -6.45);
+      monMain.userData = { lastLabel: "CONTROL ROOM // LIVE" };
       const monLeft = new THREE.Mesh(
         new THREE.BoxGeometry(3.8, 2.4, 0.2),
-        new THREE.MeshBasicMaterial({ map: makeScreenTexture("AUDIO SENSOR: RED", "#ef4444") })
+        new THREE.MeshBasicMaterial({ map: makeScreenTexture("CAMERA 01: ON AIR", "#ef4444") })
       );
       monLeft.position.set(-6.0, 4.4, -6.45);
       const monRight = new THREE.Mesh(
         new THREE.BoxGeometry(3.8, 2.4, 0.2),
-        new THREE.MeshBasicMaterial({ map: makeScreenTexture("SECTOR 09 ACTIVE", "#22c55e") })
+        new THREE.MeshBasicMaterial({ map: makeScreenTexture("AUDIO LIVE FEED", "#22c55e") })
       );
       monRight.position.set(6.0, 4.4, -6.45);
       setControl.add(monMain, monLeft, monRight);
+      setControl.userData = { monMain };
 
       // Control Console Desk with glowing buttons
       const desk = new THREE.Mesh(
@@ -1974,13 +1976,15 @@
         setLuxury.add(dish);
       }
 
-      // Giant Gold "7" emblem on back marble wall
+      // Dynamic Gold Emblem on back marble wall (customizable via board_label!)
       const num7 = new THREE.Mesh(
-        new THREE.BoxGeometry(2.6, 3.0, 0.2),
-        new THREE.MeshBasicMaterial({ map: makeSignTexture("7", "#f1f5f9", "#ca8a04") })
+        new THREE.BoxGeometry(4.2, 2.2, 0.2),
+        new THREE.MeshBasicMaterial({ map: makeSignTexture("VIP SUITE", "#1e3a8a", "#facc15") })
       );
-      num7.position.set(0, 5.0, -9.6);
+      num7.position.set(0, 5.2, -9.6);
+      num7.userData = { lastLabel: "VIP SUITE" };
       setLuxury.add(num7);
+      setLuxury.userData = { emblemMesh: num7 };
     }
 
     // -------------------------------------------------------------------------
@@ -3094,7 +3098,7 @@
         }
       }
 
-      // 2b. Dynamic Office / Classroom Wall Board Label!
+      // 2b. Dynamic Office / Classroom / Luxury / Control Room Wall Signage!
       if (activeLocation === "school_classroom" && setSchool.userData && setSchool.userData.boardFace) {
         const bf = setSchool.userData.boardFace;
         const desired = (scObj.board_label || "CITY HALL • WINDOW 1").toUpperCase();
@@ -3103,6 +3107,24 @@
           const bgHex = desired.includes("BABALA") || desired.includes("CLASS") ? "#14532d" : "#1e3a8a";
           bf.material.map = makeSignTexture(desired, bgHex, "#f8fafc");
           bf.material.needsUpdate = true;
+        }
+      }
+      if (activeLocation === "luxury_mansion" && setLuxury.userData && setLuxury.userData.emblemMesh) {
+        const em = setLuxury.userData.emblemMesh;
+        const desired = (scObj.board_label || "VIP SUITE").toUpperCase();
+        if (em.userData.lastLabel !== desired) {
+          em.userData.lastLabel = desired;
+          em.material.map = makeSignTexture(desired, "#1e3a8a", "#facc15");
+          em.material.needsUpdate = true;
+        }
+      }
+      if (activeLocation === "control_room" && setControl.userData && setControl.userData.monMain) {
+        const mm = setControl.userData.monMain;
+        const desired = (scObj.board_label || scObj.screen_text || "CONTROL ROOM // LIVE").toUpperCase();
+        if (mm.userData.lastLabel !== desired) {
+          mm.userData.lastLabel = desired;
+          mm.material.map = makeScreenTexture(desired, scObj.screen_alert ? "#ef4444" : "#38bdf8");
+          mm.material.needsUpdate = true;
         }
       }
 

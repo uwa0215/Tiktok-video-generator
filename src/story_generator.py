@@ -17,7 +17,7 @@ import random
 import re
 import urllib.request
 from pathlib import Path
-from typing import Any, Literal, Optional
+from typing import Any, Literal, Optional, get_args
 
 from src.intelligence import (
     VALID_ACCESSORIES,
@@ -27,11 +27,13 @@ from src.intelligence import (
     VALID_LOCATIONS,
     VALID_OUTFITS,
     VALID_SPECIES,
+    build_local_visual_dossier,
     get_animation_quality_guidance,
     learn_from_story,
     research_topic_online,
 )
 from src.story_schema import (
+    ActionType,
     CameraConfig,
     CharacterConfig,
     SceneCharacterState,
@@ -41,6 +43,8 @@ from src.story_schema import (
     TownConfig,
     save_story,
 )
+
+VALID_ACTIONS: set[str] = set(get_args(ActionType))
 
 TOWN_NAMES = [
     "San Lorenzo",
@@ -226,7 +230,7 @@ def _seed_from_text(text: str) -> int:
     return int(digest[:8], 16) % 99999
 
 
-def _scan_existing_stories_usage(exclude_slug: str) -> tuple[set[str], set[str], set[str]]:
+def _scan_existing_stories_usage(exclude_slug: Optional[str] = None) -> tuple[set[str], set[str], set[str]]:
     """Inspect stories/*.json so new stories pick fresh protagonists, towns, and biomes."""
     used_leads: set[str] = set()
     used_towns: set[str] = set()
@@ -237,7 +241,7 @@ def _scan_existing_stories_usage(exclude_slug: str) -> tuple[set[str], set[str],
     for p in stories_dir.glob("*.json"):
         try:
             data = json.loads(p.read_text(encoding="utf-8"))
-            if data.get("slug") == exclude_slug:
+            if exclude_slug and data.get("slug") == exclude_slug:
                 continue
             cast = data.get("cast") or []
             if cast:
@@ -252,6 +256,78 @@ def _scan_existing_stories_usage(exclude_slug: str) -> tuple[set[str], set[str],
         except Exception:
             continue
     return used_leads, used_towns, used_biomes
+
+
+def _recent_story_visual_signature(
+    exclude_slug: Optional[str] = None,
+    limit: int = 3,
+) -> tuple[list[str], list[str], list[str]]:
+    """Return (recent_biomes, recent_palette_heads, recent_first_locations) from the newest saved stories."""
+    recent_biomes: list[str] = []
+    recent_palettes: list[str] = []
+    recent_locs: list[str] = []
+    stories_dir = Path("stories")
+    if not stories_dir.exists():
+        return recent_biomes, recent_palettes, recent_locs
+    files = sorted(stories_dir.glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True)
+    for p in files:
+        try:
+            data = json.loads(p.read_text(encoding="utf-8"))
+            if exclude_slug and data.get("slug") == exclude_slug:
+                continue
+            town = data.get("town") or {}
+            b = str(town.get("biome", "")).strip().lower()
+            if b:
+                recent_biomes.append(b)
+            pal = town.get("palette") or []
+            if pal and isinstance(pal[0], str):
+                recent_palettes.append(pal[0].strip().lower())
+            scs = data.get("scenes") or []
+            if scs:
+                loc0 = str(scs[0].get("location", "")).strip().lower()
+                if loc0:
+                    recent_locs.append(loc0)
+            if len(recent_biomes) >= limit:
+                break
+        except Exception:
+            continue
+    return recent_biomes, recent_palettes, recent_locs
+
+
+def _recent_story_visual_signature(
+    exclude_slug: Optional[str] = None,
+    limit: int = 3,
+) -> tuple[list[str], list[str], list[str]]:
+    """Return (recent_biomes, recent_palette_heads, recent_first_locations) from the newest saved stories."""
+    recent_biomes: list[str] = []
+    recent_palettes: list[str] = []
+    recent_locs: list[str] = []
+    stories_dir = Path("stories")
+    if not stories_dir.exists():
+        return recent_biomes, recent_palettes, recent_locs
+    files = sorted(stories_dir.glob("*.json"), key=lambda p: p.stat().st_mtime, reverse=True)
+    for p in files:
+        try:
+            data = json.loads(p.read_text(encoding="utf-8"))
+            if exclude_slug and data.get("slug") == exclude_slug:
+                continue
+            town = data.get("town") or {}
+            b = str(town.get("biome", "")).strip().lower()
+            if b:
+                recent_biomes.append(b)
+            pal = town.get("palette") or []
+            if pal and isinstance(pal[0], str):
+                recent_palettes.append(pal[0].strip().lower())
+            scs = data.get("scenes") or []
+            if scs:
+                loc0 = str(scs[0].get("location", "")).strip().lower()
+                if loc0:
+                    recent_locs.append(loc0)
+            if len(recent_biomes) >= limit:
+                break
+        except Exception:
+            continue
+    return recent_biomes, recent_palettes, recent_locs
 
 
 def _pick_fresh(pool: list[Any], used_keys: set[str], key_fn, rng: random.Random) -> Any:
@@ -313,11 +389,11 @@ def _is_topic_or_parody_prompt(raw_text: str) -> bool:
 
 
 def _clean_topic_subject(raw_text: str) -> tuple[str, bool]:
-    """Strip meta-instruction prefixes ('Create me a parody story about...') and return (clean_topic, is_parody)."""
+    """Strip meta-instruction prefixes & trailing TikTok filler cleanly so zero broken command text leaks into narration."""
     txt = raw_text.strip()
     is_parody = bool(re.search(r"\b(?:parody|parady|funny|comedy|meme|joke|nakakatawa|kalokohan)\b", txt, flags=re.IGNORECASE))
     cleaned = re.sub(
-        r"^(?:please\s+)?(?:create|make|write|generate|give)\s+(?:me\s+)?(?:a\s+)?(?:funny\s+|hilarious\s+)?(?:parody|parady|comedy|viral|trending|short)?\s*(?:story|video|kwento)?\s*(?:about|of|on|for|tungkol\s+sa)?\s*(?:the\s+)?",
+        r"^(?:please\s+)?(?:create|make|write|generate|give)\s+(?:me\s+)?(?:a\s+)?(?:funny\s+|hilarious\s+)?(?:parody|parady|comedy|viral|trending|short)?\s*(?:story|video|kwento)?\s*(?:related\s+to|about|of|on|for|tungkol\s+sa)?\s*(?:the\s+|a\s+|an\s+)?",
         "",
         txt,
         flags=re.IGNORECASE,
@@ -329,11 +405,17 @@ def _clean_topic_subject(raw_text: str) -> tuple[str, bool]:
         flags=re.IGNORECASE,
     ).strip()
     cleaned = re.split(r"\.\s+(?:isang\s+ordinaryong|one\s+ordinary)", cleaned, maxsplit=1, flags=re.IGNORECASE)[0].strip()
-    cleaned = re.sub(r"\b(?:today|right now|ngayon)\s*$", "", cleaned, flags=re.IGNORECASE).strip(" .!?,—-")
+    # Strip trailing TikTok / trend chatter ("the trending in tiktok right now", "viral on tiktok today")
+    cleaned = re.sub(
+        r"\b(?:the\s+)?(?:trending|viral)\s+(?:in|on)\s+(?:tiktok|social\s+media|youtube|facebook)(?:\s+right\s+now|\s+today|\s+ngayon)?\s*$",
+        "",
+        cleaned,
+        flags=re.IGNORECASE,
+    ).strip()
+    cleaned = re.sub(r"\b(?:today|right now|ngayon|right\s+now)\s*$", "", cleaned, flags=re.IGNORECASE).strip(" .!?,—-")
     if not cleaned or len(cleaned) < 2:
         cleaned = txt[:60]
-    # Expand common PH acronyms cleanly for spoken narration
-    cleaned = re.sub(r"\bpbb\b", "Pinoy Big Brother (PBB)", cleaned, flags=re.IGNORECASE)
+    cleaned = re.sub(r"\bpbb\b", "Pinoy Big Brother", cleaned, flags=re.IGNORECASE)
     return cleaned, is_parody
 
 
@@ -421,31 +503,43 @@ def _extract_custom_story_cast(text: str, rng: random.Random) -> tuple[list[Char
         seen_lower.add(first)
         names.append(cand)
 
-    # Fallback cleanly to authentic fresh Filipino human names when prompt has no named characters!
+    # Fallback cleanly to FRESH unused Filipino human profiles (preserving exact gender, hairstyle, outfit & look!)
+    used_leads, _, _ = _scan_existing_stories_usage()
+    lead_prof = _pick_fresh(PROTAGONIST_ROSTER, used_leads, lambda x: x["name"], rng)
+    contrasting_friends = [f for f in FRIEND_ROSTER if f["gender"] != lead_prof["gender"]]
+    friend_prof = rng.choice(contrasting_friends or FRIEND_ROSTER)
+    elder_prof = rng.choice(ELDER_ROSTER)
+    kid_prof = rng.choice(KID_ROSTER)
+
     text_l = text.lower()
-    fallback_leads = [p["name"] for p in PROTAGONIST_ROSTER]
-    fallback_friends = [p["name"] for p in FRIEND_ROSTER]
-    fallback_kids = [p["name"] for p in KID_ROSTER]
-    fallback_elders = [p["name"] for p in ELDER_ROSTER]
-    lead_name = names[0] if names else rng.choice(fallback_leads)
-    friend_name = names[1] if len(names) > 1 else rng.choice([n for n in fallback_friends if n != lead_name])
-    kid_name = names[2] if len(names) > 2 else rng.choice(fallback_kids)
-    elder_name = names[3] if len(names) > 3 else rng.choice(fallback_elders)
+    has_named_lead = len(names) >= 1
+    has_named_friend = len(names) >= 2
+    lead_name = names[0] if has_named_lead else lead_prof["name"]
+    friend_name = names[1] if has_named_friend else friend_prof["name"]
+    kid_name = names[2] if len(names) > 2 else kid_prof["name"]
+    elder_name = names[3] if len(names) > 3 else elder_prof["name"]
 
-    # Infer genders from pronouns / kinship words
-    lead_gender = "male"
-    if re.search(rf"\b(?:her|she|sister|mother|ate|girl)\b", text_l) and not re.search(
-        rf"\b(?:his|he|him|uncle|brother|kuya|boy)\b", text_l
-    ):
-        lead_gender = "female"
-    elif re.search(rf"{re.escape(lead_name.split()[0].lower())}[^.?!]{{0,35}}\b(?:her|she)\b", text_l):
-        lead_gender = "female"
+    if has_named_lead:
+        lead_gender = "male"
+        if re.search(rf"\b(?:her|she|sister|mother|ate|girl)\b", text_l) and not re.search(
+            rf"\b(?:his|he|him|uncle|brother|kuya|boy)\b", text_l
+        ):
+            lead_gender = "female"
+        elif re.search(rf"{re.escape(lead_name.split()[0].lower())}[^.?!]{{0,35}}\b(?:her|she)\b", text_l):
+            lead_gender = "female"
+        elif lead_name.split()[0].lower().endswith(("a", "lyn", "ine", "elle", "ie")):
+            lead_gender = "female"
+    else:
+        lead_gender = lead_prof["gender"]
 
-    friend_gender = "female" if (
-        re.search(rf"\b(?:sister|girlfriend|wife|mother|ate)\b[^.?!]{{0,30}}{re.escape(friend_name.split()[0].lower())}", text_l)
-        or re.search(rf"{re.escape(friend_name.split()[0].lower())}[^.?!]{{0,30}}\b(?:her|she|sister)\b", text_l)
-        or friend_name.split()[0].lower().endswith(("a", "lyn", "ine", "elle", "ie", "y"))
-    ) else ("female" if lead_gender == "male" else "male")
+    if has_named_friend:
+        friend_gender = "female" if (
+            re.search(rf"\b(?:sister|girlfriend|wife|mother|ate)\b[^.?!]{{0,30}}{re.escape(friend_name.split()[0].lower())}", text_l)
+            or re.search(rf"{re.escape(friend_name.split()[0].lower())}[^.?!]{{0,30}}\b(?:her|she|sister)\b", text_l)
+            or friend_name.split()[0].lower().endswith(("a", "lyn", "ine", "elle", "ie", "y"))
+        ) else ("female" if lead_gender == "male" else "male")
+    else:
+        friend_gender = friend_prof["gender"]
 
     shirts = rng.sample(SHIRT_COLORS, 4)
     accents = rng.sample(ACCENT_COLORS, 4)
@@ -459,9 +553,11 @@ def _extract_custom_story_cast(text: str, rng: random.Random) -> tuple[list[Char
             accent_color=accents[0],
             skin_color=rng.choice(SKIN_TONES),
             hair_color=rng.choice(HAIR_COLORS),
-            hair_style="ponytail" if lead_gender == "female" else "spiky",
-            outfit="jacket",
-            accessory="backpack_scarf",
+            hair_style=lead_prof["hair_style"] if not has_named_lead else ("ponytail" if lead_gender == "female" else "spiky"),
+            outfit=lead_prof["outfit"] if not has_named_lead else "jacket",
+            accessory=lead_prof["accessory"] if not has_named_lead else "backpack_scarf",
+            facial_hair=lead_prof["facial_hair"] if not has_named_lead else "none",
+            glasses=lead_prof["glasses"] if not has_named_lead else False,
             scale=0.97 if lead_gender == "female" else 1.02,
         ),
         CharacterConfig(
@@ -473,38 +569,40 @@ def _extract_custom_story_cast(text: str, rng: random.Random) -> tuple[list[Char
             accent_color=accents[1],
             skin_color=rng.choice(SKIN_TONES),
             hair_color=rng.choice(HAIR_COLORS),
-            hair_style="long" if friend_gender == "female" else "side_part",
-            outfit="hoodie",
-            accessory="scarf",
+            hair_style=friend_prof["hair_style"] if not has_named_friend else ("long" if friend_gender == "female" else "side_part"),
+            outfit=friend_prof["outfit"] if not has_named_friend else "hoodie",
+            accessory=friend_prof["accessory"] if not has_named_friend else "scarf",
+            glasses=friend_prof["glasses"] if not has_named_friend else False,
             scale=0.96 if friend_gender == "female" else 1.01,
         ),
         CharacterConfig(
             id="elder",
             name=elder_name,
-            gender="male",
+            gender=elder_prof["gender"],
             shirt_color=shirts[2],
             pants_color=rng.choice(PANTS_COLORS),
             accent_color=accents[2],
             skin_color=rng.choice(SKIN_TONES),
             hair_color="#9ca3af",
-            hair_style="short",
-            outfit="apron",
-            accessory="none",
-            glasses=True,
+            hair_style=elder_prof["hair_style"],
+            outfit=elder_prof["outfit"],
+            accessory=elder_prof["accessory"],
+            facial_hair=elder_prof["facial_hair"],
+            glasses=elder_prof["glasses"],
             scale=1.0,
         ),
         CharacterConfig(
             id="kid",
             name=kid_name,
-            gender="male",
+            gender=kid_prof["gender"],
             shirt_color=shirts[3],
             pants_color=rng.choice(PANTS_COLORS),
             accent_color=accents[3],
             skin_color=rng.choice(SKIN_TONES),
             hair_color=rng.choice(HAIR_COLORS),
-            hair_style="cap",
-            outfit="casual",
-            accessory="backpack",
+            hair_style=kid_prof["hair_style"],
+            outfit=kid_prof["outfit"],
+            accessory=kid_prof["accessory"],
             scale=0.79,
         ),
     ]
@@ -602,7 +700,7 @@ def _expand_custom_story_beats(
             if len(expanded) + (len(cards) - idx_c - 1) >= target_scenes:
                 continue
 
-            if "climax_punchline" not in used_roles and _has_word(c_l, ["embraces", "destiny", "punchline", "share", "beating", "finally"]):
+            if "climax_punchline" not in used_roles and _has_word(c_l, ["embraces", "destiny", "punchline", "beating"]):
                 used_roles.add("climax_punchline")
                 if lang == "en":
                     line = (
@@ -617,7 +715,7 @@ def _expand_custom_story_beats(
                         else f"Buong tapang na humarap si {lead_first} sa kamera at sinabing i-share na lang ng lahat ang video!"
                     )
                 expanded.append({"text": line, "role": "climax_punchline"})
-            elif "livestream_reaction" not in used_roles and catchphrase and _has_word(c_l, ["livestream", "stream", "phrase", "introduces", "social"]):
+            elif "livestream_reaction" not in used_roles and catchphrase and _has_word(c_l, ["phrase", "introduces", "repeated"]):
                 used_roles.add("livestream_reaction")
                 if lang == "en":
                     expanded.append({
@@ -629,7 +727,7 @@ def _expand_custom_story_beats(
                         "text": f'Sa tuwing nagla-live sila sa kamera, nakangiting inuulit ni {friend} ang eksaktong linya: "{catchphrase}"',
                         "role": "livestream_reaction",
                     })
-            elif "viral_spread" not in used_roles and _has_word(c_l, ["internet", "escapes", "viral", "daily", "world"]):
+            elif "viral_spread" not in used_roles and _has_word(c_l, ["internet", "escapes", "daily", "following"]):
                 used_roles.add("viral_spread")
                 if lang == "en":
                     expanded.append({
@@ -641,7 +739,7 @@ def _expand_custom_story_beats(
                         "text": f"Sa isang iglap lang, kumalat sa buong social media ang video nina {lead_first} at {friend}—at kabisado na ito ng lahat!",
                         "role": "viral_spread",
                     })
-            elif "carinderia_beat" not in used_roles and _has_word(c_l, ["carinderia", "lunch", "food", "eat", "restaurant", "market", "shop"]):
+            elif "carinderia_beat" not in used_roles and _has_word(c_l, ["carinderia", "karinderya"]):
                 used_roles.add("carinderia_beat")
                 if lang == "en":
                     line = (
@@ -656,7 +754,7 @@ def _expand_custom_story_beats(
                         else f"Kahit tahimik lang si {lead_first} na oorder ng tanghalian, agad siyang pinagtinginan ng lahat sa karinderya!"
                     )
                 expanded.append({"text": line, "role": "carinderia_beat"})
-                if "office_beat" not in used_roles and _has_word(c_l, ["office", "government", "line", "waiting"]) and len(expanded) + (len(cards) - idx_c - 1) < target_scenes:
+                if "office_beat" not in used_roles and _has_word(c_l, ["government", "office"]) and len(expanded) + (len(cards) - idx_c - 1) < target_scenes:
                     used_roles.add("office_beat")
                     if lang == "en":
                         o_line = (
@@ -667,7 +765,7 @@ def _expand_custom_story_beats(
                     else:
                         o_line = f"Kahit sa mahabang pila sa opisina, hindi pa rin nakaligtas si {lead_first} dahil kilalang-kilala na siya ng lahat!"
                     expanded.append({"text": o_line, "role": "office_beat"})
-            elif "office_beat" not in used_roles and _has_word(c_l, ["office", "government", "line", "waiting", "school", "work", "bank"]):
+            elif "office_beat" not in used_roles and _has_word(c_l, ["government", "city hall"]):
                 used_roles.add("office_beat")
                 if lang == "en":
                     o_line = (
@@ -678,7 +776,7 @@ def _expand_custom_story_beats(
                 else:
                     o_line = f"Kahit sa mahabang pila sa opisina, hindi pa rin nakaligtas si {lead_first} dahil kilalang-kilala na siya ng lahat!"
                 expanded.append({"text": o_line, "role": "office_beat"})
-            elif "street_fame" not in used_roles and _has_word(c_l, ["strangers", "recognize", "title", "credentials", "escape", "meme", "fame", "everywhere", "street"]):
+            elif "street_fame" not in used_roles and _has_word(c_l, ["royal", "credentials", "escape", "meme"]):
                 used_roles.add("street_fame")
                 if lang == "en":
                     expanded.append({
@@ -764,6 +862,7 @@ def _apply_research_to_cast(
             if sp != "human":
                 ch.glasses = False
                 ch.accessory = "none"
+                ch.facial_hair = "none"
 
 
 def _apply_research_to_town(
@@ -820,8 +919,8 @@ def _build_topic_trend_storyboard(
     house_style_override: Optional[str],
     research_dossier: Optional[dict[str, Any]] = None,
 ) -> StoryConfig:
-    """Turn ANY trending topic or parody request (e.g. 'Create me a parody story about the PBB issue') into
-    a vivid, web-grounded 'Sa bayang ito...' story with accurate outfits, backgrounds, props, and ZERO prompt leaks!"""
+    """Turn ANY trending topic or parody request (e.g. 'Create me a parody video related to PBB collab') into
+    a 100% distinct, non-merged, multi-species 'Sa bayang ito...' storyboard with bespoke 3D worlds & ZERO recycled plots!"""
     topic_clean, is_parody = _clean_topic_subject(raw_prompt)
     lang = "en" if requested_lang == "en" else "tl"
     seed = _seed_from_text(raw_prompt)
@@ -833,73 +932,356 @@ def _build_topic_trend_storyboard(
     friend = names["friend"]
     kid = names["kid"]
     elder = names["elder"]
-    town_name = rng.choice(TOWN_NAMES)
+    used_leads, used_towns, used_biomes = _scan_existing_stories_usage(exclude_slug=story_slug)
+    recent_biomes, recent_palettes, _ = _recent_story_visual_signature(exclude_slug=story_slug, limit=3)
+    town_name = _pick_fresh(TOWN_NAMES, used_towns, lambda x: x, rng)
     tl_all = f"{raw_prompt.lower()} {topic_clean.lower()}"
     facts = (research_dossier or {}).get("facts") or []
-    first_fact = facts[0][:145].rstrip(".") if facts else ""
+    first_fact = facts[0][:140].rstrip(".") if facts else ""
 
-    is_pbb = _has_word(tl_all, ["pbb", "big brother", "housemate", "housemates", "eviction", "collab"])
+    is_pbb = _has_word(tl_all, ["pbb", "big brother", "housemate", "housemates", "eviction", "bahay ni kuya"])
     is_sports = _has_word(tl_all, ["nbl", "nbl27", "pba", "nba", "basketball", "breakers", "united", "squad", "match", "volleyball", "boxing"])
 
-    if is_pbb:
-        if lang == "tl":
-            story_text = (
-                f"Sa bayang ito, ginawang totoong Bahay ni Kuya ang buong barangay ng {town_name} dahil sa viral na {topic_clean}! "
-                f"Pumasok si {lead} kasama ang madaldal niyang kaibigang si {friend} sa bagong season na may bente-kwatro oras na livestream camera sa bawat sulok ng bahay. "
-                f'"Housemates, may bagong task kayo—bawal mag-marites habang bukas ang mikropono!" malalim na boses ni Kuya mula sa speaker, pero agad nadulas si {friend} sa live! '
-                f"Kinabukasan, nag-trending sa buong social media at carinderia ang nakakatawang pag-amin ni {lead} sa confession room habang nakatingin ang lahat ng kapitbahay. "
-                f"Pati sa mahabang pila sa City Hall, sinisigawan ng mga tao sina {lead} at {friend} na parang may live eviction night at nagtaas ng boto ang buong plaza! "
-                f'Sa gabi ng eviction sa higanteng monitor stage, sa halip na kabahan, ngumiti si {lead} kasama si {kid} at sumigaw: "I-save niyo kami—i-share na ang video!"'
-            )
-        else:
-            story_text = (
-                f"Sa bayang ito, the entire neighborhood turned into a giant reality TV house over the viral {topic_clean}! "
-                f"{lead} and loud-mouthed best friend {friend} stepped inside with nonstop livestream cameras recording every single move. "
-                f'"Housemates, zero gossip while the mics are live!" the booming voice warned—and {friend} immediately spilled the tea on camera! '
-                f"Overnight, clips from the confession room went mega-viral at the carinderia and across every phone feed in town. "
-                f"Even waiting in line at City Hall, strangers cheered and voted like it was live eviction night across the street. "
-                f'Standing beneath the giant monitor stage beside {kid}, {lead} grinned at the camera and shouted: "Vote to save us—hit share!"'
-            )
-    elif is_sports:
-        if lang == "tl":
-            story_text = (
-                f"Sa bayang ito, hindi natutulog ang buong {town_name} dahil sa mainit at trending na laban tungkol sa {topic_clean}! "
-                f"Suot ang paborito niyang jersey, nangako si {lead} sa kaibigang si {friend} na makakapanood sila ng live game kahit ubos na ang ticket. "
-                f"Sa karinderya, nagtatalo na ang buong barkada at si {elder} kung sino ang mananalo sa pinakahuling squad update ng liga. "
-                f"Habang tumatakbo sa kalsada papunta sa plaza screening, biglang nag-viral sa livestream ang matinding reaksyon ni {lead} nang pumasok ang buzzer-beater shot! "
-                f'Humarap si {lead} kasama sina {friend} at {kid} sa higanteng screen ng bayan at sumigaw: "Anong team ka? I-comment mo na sa baba!"'
-            )
-        else:
-            story_text = (
-                f"Sa bayang ito, the entire town went wild over the latest viral buzz around {topic_clean}! "
-                f"Rocking his team jersey, {lead} promised {friend} they would catch every second of the big match live. "
-                f"At the carinderia and across City Hall, {elder} and cheering fans debated every single roster twist from the live news update. "
-                f"Sprinting through the street to the giant plaza screen, {lead}'s hilarious reaction to the winning play went instantly viral online! "
-                f'Celebrating beneath the big screen beside {friend} and {kid}, {lead} cheered: "Which squad are you backing? Comment below!"'
-            )
-    else:
-        fact_line = f" Ayon sa pinakabagong ulat online, {first_fact}." if (first_fact and lang == "tl") else (f" According to live reports today, {first_fact}." if first_fact else "")
-        if lang == "tl":
-            story_text = (
-                f"Sa bayang ito, usap-usapan ng lahat ang pinakabagong viral trend tungkol sa {topic_clean}!{fact_line} "
-                f"Akala ni {lead} ay normal na araw lang ito sa {town_name}, hanggang sa biglang nag-livestream ang kaibigang si {friend} at ginawang bida si {lead} sa gitna ng isyu. "
-                f'"Grabe, totoo pala itong pinag-uusapan ng lahat!" natatawang sigaw ni {friend} habang hawak ang cellphone at kumakaway sa kamera. '
-                f"Mula sa karinderya hanggang sa mahabang pila sa opisina, agad nakilala nina {elder} at ng mga tao si {lead} dahil sa viral na video! "
-                f"Sa gitna ng plaza at kalsada, naglabasan ng cellphone ang lahat habang hinahabol ng mga tagahanga ang bagong sikat ng bayan. "
-                f'Sa huli, humarap si {lead} kasama sina {friend} at {kid} sa higanteng screen at sinabing: "Ito ang kwento sa likod ng trend—i-share mo na!"'
-            )
-        else:
-            story_text = (
-                f"Sa bayang ito, everyone is buzzing nonstop about today's viral trend: {topic_clean}!{fact_line} "
-                f"{lead} thought it would be a quiet day until best friend {friend} turned on a livestream and made {lead} the star of the whole parody. "
-                f'"No way this trend is actually happening right here!" {friend} laughed while filming every hilarious reaction live. '
-                f"From the carinderia lunch counter to the waiting line at City Hall, {elder} and strangers everywhere immediately pointed and cheered! "
-                f"Out on the sunny street, cheering fans lifted their phones as {lead} sprinted straight into overnight viral fame. "
-                f'Finally facing the giant monitor stage beside {friend} and {kid}, {lead} laughed: "Own the trend and share this video!"'
-            )
+    explicit_cards: list[dict[str, Any]] = []
+    town_overrides: dict[str, Any] = {}
 
+    if is_pbb:
+        # Bespoke "In This Town" style multi-species PBB Collab cast:
+        # Fresh human housemates + Towering Robot Kuya (2.2x) + Glowing Immunity Angel (0.95x)!
+        cast_by_id = {c.id: c for c in cast}
+        if "elder" in cast_by_id:
+            kuya = cast_by_id["elder"]
+            kuya.name = "Kuya AI"
+            kuya.species = "robot"
+            kuya.scale = 1.85
+            kuya.shirt_color = "#1d4ed8"
+            kuya.pants_color = "#0f172a"
+            kuya.accent_color = "#38bdf8"
+            kuya.glasses = False
+            kuya.accessory = "none"
+            kuya.facial_hair = "none"
+            names["elder"] = "Kuya AI"
+        if "kid" in cast_by_id:
+            angel_hm = cast_by_id["kid"]
+            angel_hm.species = "angel"
+            angel_hm.scale = 0.96
+            angel_hm.shirt_color = "#f8fafc"
+            angel_hm.accent_color = "#facc15"
+            angel_hm.glasses = False
+            angel_hm.accessory = "none"
+            angel_hm.facial_hair = "none"
+        if "friend" in cast_by_id:
+            # Vibrant PBB collab housemate jersey contrasting lead's yellow jacket!
+            cast_by_id["friend"].shirt_color = "#ec4899"
+            cast_by_id["friend"].accent_color = "#facc15"
+
+        town_overrides = {
+            "biome": "coastal_bay" if (recent_biomes and recent_biomes[0] == "heritage_pueblo") else "heritage_pueblo",
+            "house_style": "colorful_suburb",
+            "palette": ["#facc15", "#2563eb", "#ef4444", "#ec4899", "#10b981", "#fb923c"],
+        }
+        pbb_title = topic_clean if "pinoy big brother" in topic_clean.lower() else f"Pinoy Big Brother {topic_clean}"
+        if lang == "tl":
+            explicit_cards = [
+                {
+                    "text": f"Sa bayang ito, binuksan ang higanteng marble pool mansion ng {town_name} para sa viral na {pbb_title}!",
+                    "location": "luxury_mansion",
+                    "mood": "warm_indoor",
+                    "shot": "wide_establishing",
+                    "board_label": "PBB COLLAB",
+                    "show_friend": True,
+                    "show_elder": False,
+                    "show_kid": False,
+                    "lead_action": "wave",
+                    "lead_expr": "happy",
+                },
+                {
+                    "text": f"Pumasok sina {lead} at {friend} na may bente-kwatro oras na kamera sa tabi ng swimming pool at nangakong magpapakabait sila sa loob ng bahay.",
+                    "location": "luxury_mansion",
+                    "mood": "warm_indoor",
+                    "shot": "two_shot_interaction",
+                    "board_label": "PBB COLLAB",
+                    "props": [SceneProp(type="livestream_rig", position=(0.0, 0.0, 0.8), scale=0.95, label="● PBB LIVE")],
+                    "show_friend": True,
+                    "show_elder": False,
+                    "show_kid": False,
+                    "lead_action": "talk",
+                    "lead_expr": "happy",
+                },
+                {
+                    "text": f'"Housemates, bawal mag-marites habang bukas ang mikropono!" malalim na babala ng higanteng Robot na si Kuya AI mula sa confession room!',
+                    "location": "control_room",
+                    "mood": "night",
+                    "shot": "two_shot_interaction",
+                    "board_label": "CONFESSION ROOM // LIVE",
+                    "show_friend": False,
+                    "show_elder": True,
+                    "show_kid": False,
+                    "lead_action": "startle_jump",
+                    "lead_expr": "shocked",
+                    "elder_action": "talk",
+                },
+                {
+                    "text": f"Pagdating sa weekly task sa tuktok ng rooftop, agad nadulas ang bibig ni {friend} at nabuking ang sikretong chismis habang lumilipad palapit ang Task Angel na si {kid}!",
+                    "location": "rooftop",
+                    "mood": "day",
+                    "shot": "wide_establishing",
+                    "show_friend": True,
+                    "show_elder": False,
+                    "show_kid": True,
+                    "lead_action": "facepalm",
+                    "lead_expr": "shocked",
+                },
+                {
+                    "text": f"Bilang parusa sa viral na nadulas na linya, pinapasok sina {lead} at {friend} sa secret glass aquarium challenge sa ilalim ng tubig kasama ang mga isda!",
+                    "location": "underwater_dome",
+                    "mood": "day",
+                    "shot": "orbit",
+                    "show_friend": True,
+                    "show_elder": False,
+                    "show_kid": True,
+                    "lead_action": "celebrate",
+                    "lead_expr": "curious",
+                },
+                {
+                    "text": f"Pagsapit ng gabi, umikot at bumukas ang higanteng bakal na Eviction Door habang binabasa ni Kuya AI ang nakakakabang resulta ng boto!",
+                    "location": "vault_corridor",
+                    "mood": "sunset",
+                    "shot": "corridor_push",
+                    "vault_label": "EVICTION DOOR",
+                    "door_open": True,
+                    "show_friend": False,
+                    "show_elder": True,
+                    "show_kid": False,
+                    "lead_action": "step_back",
+                    "lead_expr": "shocked",
+                    "elder_action": "talk",
+                },
+                {
+                    "text": f'Sa harap ng apatnapu\'t walong giant monitor sa eviction stage, biglang umilaw ang pangalan ni {lead} at nagsigawan ang buong studio: "SAFE ANG DUO!"',
+                    "location": "monitor_command",
+                    "mood": "day",
+                    "shot": "screen_tilt_reveal",
+                    "screen_text": "PBB COLLAB\nSAFE ANG DUO!",
+                    "crowd_mode": "townsfolk_cheer",
+                    "show_friend": True,
+                    "show_elder": False,
+                    "show_kid": True,
+                    "lead_action": "celebrate",
+                    "lead_expr": "laugh",
+                },
+                {
+                    "text": f'Humarap sina {lead}, {friend}, at {kid} sa nagdiriwang na plaza ng {town_name} at sumigaw: "Sinong housemate ang i-sa-save mo? I-comment mo na!"',
+                    "location": "town_plaza",
+                    "mood": "day",
+                    "shot": "closeup_reaction",
+                    "crowd_mode": "townsfolk_cheer",
+                    "show_friend": True,
+                    "show_elder": False,
+                    "show_kid": True,
+                    "lead_action": "celebrate",
+                    "lead_expr": "laugh",
+                },
+            ]
+        else:
+            explicit_cards = [
+                {
+                    "text": f"Sa bayang ito, the grand marble pool mansion of {town_name} opened its doors for the viral {pbb_title}!",
+                    "location": "luxury_mansion",
+                    "mood": "warm_indoor",
+                    "shot": "wide_establishing",
+                    "board_label": "PBB COLLAB",
+                    "show_friend": True,
+                    "show_elder": False,
+                    "show_kid": False,
+                    "lead_action": "wave",
+                    "lead_expr": "happy",
+                },
+                {
+                    "text": f"{lead} and loud-mouthed partner {friend} stepped beside the indoor pool under 24/7 cameras, promising zero drama this season.",
+                    "location": "luxury_mansion",
+                    "mood": "warm_indoor",
+                    "shot": "two_shot_interaction",
+                    "board_label": "PBB COLLAB",
+                    "props": [SceneProp(type="livestream_rig", position=(0.0, 0.0, 0.8), scale=0.95, label="● PBB LIVE")],
+                    "show_friend": True,
+                    "show_elder": False,
+                    "show_kid": False,
+                    "lead_action": "talk",
+                    "lead_expr": "happy",
+                },
+                {
+                    "text": f'"Housemates, zero gossip while the mics are hot!" boomed the giant Robot Kuya AI inside the glowing Confession Room!',
+                    "location": "control_room",
+                    "mood": "night",
+                    "shot": "two_shot_interaction",
+                    "board_label": "CONFESSION ROOM // LIVE",
+                    "show_friend": False,
+                    "show_elder": True,
+                    "show_kid": False,
+                    "lead_action": "step_back",
+                    "lead_expr": "shocked",
+                    "elder_action": "talk",
+                },
+                {
+                    "text": f"Up on the sunny rooftop weekly task arena, {friend} instantly spilled the secret on a hot mic just as Task Angel {kid} swooped in!",
+                    "location": "rooftop",
+                    "mood": "day",
+                    "shot": "wide_establishing",
+                    "show_friend": True,
+                    "show_elder": False,
+                    "show_kid": True,
+                    "lead_action": "facepalm",
+                    "lead_expr": "shocked",
+                },
+                {
+                    "text": f"As a hilarious twist, {lead} and {friend} had to survive the underwater glass dome challenge with orange fish swimming overhead!",
+                    "location": "underwater_dome",
+                    "mood": "day",
+                    "shot": "orbit",
+                    "show_friend": True,
+                    "show_elder": False,
+                    "show_kid": True,
+                    "lead_action": "celebrate",
+                    "lead_expr": "curious",
+                },
+                {
+                    "text": f"At sundown, the giant steel Eviction Door spun wide open in blinding white light while Robot Kuya read the shocking vote tally!",
+                    "location": "vault_corridor",
+                    "mood": "sunset",
+                    "shot": "corridor_push",
+                    "vault_label": "EVICTION DOOR",
+                    "door_open": True,
+                    "show_friend": False,
+                    "show_elder": True,
+                    "show_kid": False,
+                    "lead_action": "step_back",
+                    "lead_expr": "shocked",
+                    "elder_action": "talk",
+                },
+                {
+                    "text": f'Under the giant 48-screen eviction wall, {lead}\'s name flashed bright blue as cheering fans roared: "SAVED BY THE VOTES!"',
+                    "location": "monitor_command",
+                    "mood": "day",
+                    "shot": "screen_tilt_reveal",
+                    "screen_text": "PBB COLLAB\nSAVED BY VOTES!",
+                    "crowd_mode": "townsfolk_cheer",
+                    "show_friend": True,
+                    "show_elder": False,
+                    "show_kid": True,
+                    "lead_action": "celebrate",
+                    "lead_expr": "laugh",
+                },
+                {
+                    "text": f'Celebrating out on the sunny {town_name} plaza with {friend} and {kid}, {lead} grinned: "Who would you save this week? Comment below!"',
+                    "location": "town_plaza",
+                    "mood": "day",
+                    "shot": "closeup_reaction",
+                    "crowd_mode": "townsfolk_cheer",
+                    "show_friend": True,
+                    "show_elder": False,
+                    "show_kid": True,
+                    "lead_action": "celebrate",
+                    "lead_expr": "laugh",
+                },
+            ]
+    elif is_sports:
+        town_overrides = {
+            "biome": "metro_city" if (not recent_biomes or recent_biomes[0] != "metro_city") else "coastal_bay",
+            "house_style": "tiered_wealth",
+            "palette": ["#1d4ed8", "#ef4444", "#facc15", "#10b981", "#38bdf8", "#f97316"],
+        }
+        if lang == "tl":
+            explicit_cards = [
+                {"text": f"Sa bayang ito, gising na gising ang buong plaza ng {town_name} dahil sa mainit at viral na laban tungkol sa {topic_clean}!", "location": "town_plaza", "mood": "day", "shot": "drone_dive", "crowd_mode": "townsfolk_cheer", "show_friend": True},
+                {"text": f"Suot ang bagong team jersey, nag-training agad sina {lead} at {friend} sa tulay ng parke habang nagtatalo kung sino ang MVP ngayong season.", "location": "park_bridge", "mood": "day", "shot": "two_shot_interaction", "show_friend": True, "lead_action": "talk"},
+                {"text": f"Sa replay control booth, sinuri ni Coach {elder} ang bawat play sa higanteng screen habang hinuhulaan ang winning lineup!", "location": "control_room", "mood": "night", "shot": "two_shot_interaction", "board_label": "REPLAY BOOTH // LIVE", "show_elder": True, "show_friend": False},
+                {"text": f"Umakyat pa sina {lead}, {friend}, at {kid} sa tuktok ng rooftop para sa pinakamalakas na cheer bago mag-buzzer beater!", "location": "rooftop", "mood": "sunset", "shot": "wide_establishing", "show_friend": True, "show_kid": True, "lead_action": "celebrate"},
+                {"text": f'Nang pumasok ang pampanalong tira sa giant stadium screen, nagsigawan ang buong crowd: "GAME WINNER PARA SA {town_name.upper()}!"', "location": "monitor_command", "mood": "day", "shot": "screen_tilt_reveal", "screen_text": "GAME WINNER!\nLIVE SCORE", "crowd_mode": "townsfolk_cheer", "show_friend": True, "lead_action": "celebrate", "lead_expr": "laugh"},
+                {"text": f'Humarap sina {lead} at {friend} sa kamera habang nagdiriwang ang mga fans: "Anong team ka ngayong season? I-comment mo na sa baba!"', "location": "town_plaza", "mood": "day", "shot": "closeup_reaction", "crowd_mode": "townsfolk_cheer", "show_friend": True, "show_kid": True, "lead_action": "celebrate", "lead_expr": "laugh"},
+            ]
+        else:
+            explicit_cards = [
+                {"text": f"Sa bayang ito, the entire plaza of {town_name} erupted over the trending showdown around {topic_clean}!", "location": "town_plaza", "mood": "day", "shot": "drone_dive", "crowd_mode": "townsfolk_cheer", "show_friend": True},
+                {"text": f"Rocking crisp team jerseys on the river bridge, {lead} and {friend} debated every bold roster prediction.", "location": "park_bridge", "mood": "day", "shot": "two_shot_interaction", "show_friend": True, "lead_action": "talk"},
+                {"text": f"Inside the glowing replay booth, Coach {elder} broke down the secret game-winning play on live monitors!", "location": "control_room", "mood": "night", "shot": "two_shot_interaction", "board_label": "REPLAY BOOTH // LIVE", "show_elder": True, "show_friend": False},
+                {"text": f"Up on the sunset rooftop overlooking the city skyline, {lead}, {friend}, and {kid} cheered as the final clock ticked down!", "location": "rooftop", "mood": "sunset", "shot": "wide_establishing", "show_friend": True, "show_kid": True, "lead_action": "celebrate"},
+                {"text": f'When the buzzer-beater splashed through on the giant monitor wall, fans went wild: "UNBELIEVABLE GAME WINNER!"', "location": "monitor_command", "mood": "day", "shot": "screen_tilt_reveal", "screen_text": "GAME WINNER!\nLIVE SCORE", "crowd_mode": "townsfolk_cheer", "show_friend": True, "lead_action": "celebrate", "lead_expr": "laugh"},
+                {"text": f'Celebrating with {friend} and {kid} in the plaza, {lead} yelled: "Which squad are you backing? Drop it in the comments!"', "location": "town_plaza", "mood": "day", "shot": "closeup_reaction", "crowd_mode": "townsfolk_cheer", "show_friend": True, "show_kid": True, "lead_action": "celebrate", "lead_expr": "laugh"},
+            ]
+    else:
+        # Pick a completely fresh, unused 3D world itinerary so NO generic topic ever clones a previous story!
+        itineraries = [
+            {
+                "biome": "coastal_bay",
+                "house_style": "quiet_barrio",
+                "palette": ["#0284c7", "#38bdf8", "#f59e0b", "#fb7185", "#10b981", "#fef3c7"],
+                "locs": ["harbor_pier", "park_bridge", "underwater_dome", "control_room", "monitor_command", "harbor_pier"],
+                "open_place_tl": "sa makulay na pantalan at dagat",
+                "open_place_en": "along the sunny coastal harbor pier",
+            },
+            {
+                "biome": "forest_barrio",
+                "house_style": "quiet_barrio",
+                "palette": ["#15803d", "#22c55e", "#d97706", "#0d9488", "#f59e0b", "#65a30d"],
+                "locs": ["forest_shrine", "park_bridge", "rooftop", "vault_corridor", "monitor_command", "forest_shrine"],
+                "open_place_tl": "sa mahiwagang gubat at dambana",
+                "open_place_en": "at the misty mountain forest shrine",
+            },
+            {
+                "biome": "mountain_valley",
+                "house_style": "colorful_suburb",
+                "palette": ["#ec4899", "#06b6d4", "#84cc16", "#f59e0b", "#6366f1", "#14b8a6"],
+                "locs": ["rooftop", "luxury_mansion", "control_room", "vault_corridor", "monitor_command", "town_plaza"],
+                "open_place_tl": "sa tuktok ng makulay na skyline",
+                "open_place_en": "high above the colorful mountain skyline",
+            },
+            {
+                "biome": "heritage_pueblo",
+                "house_style": "dense_street",
+                "palette": ["#e76f51", "#2a9d8f", "#e9c46a", "#f4a261", "#457b9d", "#52b788"],
+                "locs": ["town_plaza", "abandoned_station", "rooftop", "control_room", "monitor_command", "park_bridge"],
+                "open_place_tl": "sa masiglang lumang plaza",
+                "open_place_en": "in the lively heritage town plaza",
+            },
+        ]
+        fresh_its = [it for it in itineraries if it["biome"] not in recent_biomes[:2]]
+        chosen_it = rng.choice(fresh_its if fresh_its else itineraries)
+        town_overrides = {
+            "biome": chosen_it["biome"],
+            "house_style": chosen_it["house_style"],
+            "palette": chosen_it["palette"],
+        }
+        locs = chosen_it["locs"]
+        fact_line = (
+            f" Ayon sa bagong ulat online, {first_fact}."
+            if (first_fact and lang == "tl")
+            else (f" According to live reports today, {first_fact}." if first_fact else "")
+        )
+        screen_tag = re.sub(r"[^A-Za-z0-9 ]", "", topic_clean).upper()[:18] or "VIRAL TREND"
+        has_special_elder = any(c.id == "elder" and c.species != "human" for c in cast)
+        if lang == "tl":
+            explicit_cards = [
+                {"text": f"Sa bayang ito, biglang nagkagulo {chosen_it['open_place_tl']} ng {town_name} dahil sa pinakabagong trend tungkol sa {topic_clean}!{fact_line}", "location": locs[0], "mood": "day", "shot": "wide_establishing", "show_friend": True},
+                {"text": f"Sinubukan nina {lead} at {friend} na alamin kung totoo nga ang balita, pero agad silang napasabak sa nakakatawang twist ng trend!", "location": locs[1], "mood": "day", "shot": "two_shot_interaction", "show_friend": True, "lead_action": "talk"},
+                {"text": f'"Grabe, hindi ito gawa-gawa lang!" sigaw ni {friend} habang nakatutok sila sa kakaibang eksena kasama si {kid}!', "location": locs[2], "mood": "sunset", "shot": "wide_establishing", "show_friend": True, "show_kid": True, "lead_action": "startle_jump"},
+                {"text": f"Pati si {elder} ay biglang humarap sa kanila at ibinunyag ang sikretong detalye sa likod ng pinag-uusapang {topic_clean}!", "location": locs[3], "mood": "night" if locs[3] == "control_room" else "sunset", "shot": "corridor_push" if locs[3] == "vault_corridor" else "two_shot_interaction", "board_label": f"{screen_tag} // LIVE", "vault_label": screen_tag[:12], "door_open": locs[3] == "vault_corridor", "show_elder": True, "show_friend": False},
+                {"text": f'Sa higanteng monitor stage ng {town_name}, sumabog ang reaksyon ng mga manonood habang sabay-sabay silang nag-cheer para kina {lead} at {friend}!', "location": locs[4], "mood": "day", "shot": "screen_tilt_reveal", "screen_text": f"TRENDING!\n{screen_tag}", "crowd_mode": "townsfolk_cheer", "show_friend": True, "show_elder": has_special_elder, "lead_action": "celebrate", "lead_expr": "laugh"},
+                {"text": f'Sa huli, humarap sina {lead}, {friend}, at {kid} sa kamera at nagtanong: "Ano ang masasabi mo sa trend na ito? I-comment mo na!"', "location": locs[5], "mood": "day", "shot": "closeup_reaction", "crowd_mode": "townsfolk_cheer" if locs[5] in ("town_plaza", "main_street") else "none", "show_friend": True, "show_kid": True, "lead_action": "celebrate", "lead_expr": "laugh"},
+            ]
+        else:
+            explicit_cards = [
+                {"text": f"Sa bayang ito, everyone gathered {chosen_it['open_place_en']} of {town_name} over today's viral buzz: {topic_clean}!{fact_line}", "location": locs[0], "mood": "day", "shot": "wide_establishing", "show_friend": True},
+                {"text": f"{lead} and {friend} set out to see if the hype was real, only to stumble straight into the wildest parody twist in town!", "location": locs[1], "mood": "day", "shot": "two_shot_interaction", "show_friend": True, "lead_action": "talk"},
+                {"text": f'"No way this is actually happening right here!" {friend} gasped while {kid} pointed straight at the unbelievable reveal!', "location": locs[2], "mood": "sunset", "shot": "wide_establishing", "show_friend": True, "show_kid": True, "lead_action": "startle_jump"},
+                {"text": f"Then {elder} stepped forward and dropped the hidden truth behind {topic_clean} before anyone could blink!", "location": locs[3], "mood": "night" if locs[3] == "control_room" else "sunset", "shot": "corridor_push" if locs[3] == "vault_corridor" else "two_shot_interaction", "board_label": f"{screen_tag} // LIVE", "vault_label": screen_tag[:12], "door_open": locs[3] == "vault_corridor", "show_elder": True, "show_friend": False},
+                {"text": f"Inside the giant monitor stage, cheering crowds lit up their screens as {lead} and {friend} stole the entire spotlight!", "location": locs[4], "mood": "day", "shot": "screen_tilt_reveal", "screen_text": f"TRENDING!\n{screen_tag}", "crowd_mode": "townsfolk_cheer", "show_friend": True, "show_elder": has_special_elder, "lead_action": "celebrate", "lead_expr": "laugh"},
+                {"text": f'Facing the camera beside {friend} and {kid}, {lead} laughed: "What is your take on this trend? Drop a comment below!"', "location": locs[5], "mood": "day", "shot": "closeup_reaction", "crowd_mode": "townsfolk_cheer" if locs[5] in ("town_plaza", "main_street") else "none", "show_friend": True, "show_kid": True, "lead_action": "celebrate", "lead_expr": "laugh"},
+            ]
+
+    combined_text = " ".join(c["text"] for c in explicit_cards)
     story = _build_custom_story_storyboard(
-        raw_rule=story_text,
+        raw_rule=combined_text,
         story_slug=story_slug,
         voice=voice,
         requested_lang=lang,
@@ -908,6 +1290,8 @@ def _build_topic_trend_storyboard(
         house_style_override=house_style_override,
         research_dossier=research_dossier,
         cast_override=(cast, names),
+        explicit_cards=explicit_cards,
+        town_overrides=town_overrides,
     )
     story.title = f"Sa Bayang Ito: {topic_clean[:46]}"
     story.rule = raw_prompt.strip()
@@ -924,6 +1308,8 @@ def _build_custom_story_storyboard(
     house_style_override: Optional[str],
     research_dossier: Optional[dict[str, Any]] = None,
     cast_override: Optional[tuple[list[CharacterConfig], dict[str, str]]] = None,
+    explicit_cards: Optional[list[dict[str, Any]]] = None,
+    town_overrides: Optional[dict[str, Any]] = None,
 ) -> StoryConfig:
     """Build a 100% pure, non-merged Roblox-Cinema storyboard directly from a user's full custom story."""
     lang = _detect_text_language(raw_rule, requested_lang)
@@ -934,6 +1320,7 @@ def _build_custom_story_storyboard(
     else:
         cast, names = _extract_custom_story_cast(raw_rule, rng)
         _apply_research_to_cast(cast, research_dossier)
+    cast_by_id = {c.id: c for c in cast}
     lead_name = names["lead"]
     lead_first = lead_name.split()[0]
     friend_name = names["friend"]
@@ -947,6 +1334,7 @@ def _build_custom_story_storyboard(
             "meme", "livestream", "viral", "funny", "comedy", "catchphrase", "punchline",
             "carinderia", "joke", "laugh", "prank", "following", "social", "media", "fame",
             "royal", "title", "share", "tawa", "biro", "nakakatawa", "sikat", "uncle", "kapatid",
+            "pbb", "big brother", "housemates", "marites", "collab", "eviction", "parody",
         ],
     )
     is_thriller = (not is_comedy) and _has_word(
@@ -954,7 +1342,7 @@ def _build_custom_story_storyboard(
         [
             "murder", "killer", "ghost", "monster", "zombie", "curse", "horror", "blood",
             "dead", "demon", "haunted", "trapped", "secret", "bunker", "apocalypse",
-            "multo", "sumpa", "halimaw", "dugo", "patay", "nakakatakot",
+            "multo", "sumpa", "halimaw", "dugo", "patay", "nakakatakot", "higante", "higanteng", "giant",
         ],
     )
 
@@ -971,15 +1359,19 @@ def _build_custom_story_storyboard(
         or f"#{re.sub(r'[^A-Za-z0-9]', '', lead_name).upper()[:12]}"
     )
 
-    base_beats = _split_custom_story_beats(raw_rule)
-    if 0 < target_duration <= 45:
-        target_scenes = max(4, min(6, len(base_beats)))
-    elif target_duration <= 105:
-        target_scenes = max(6, min(10, len(base_beats) + 3))
+    if explicit_cards:
+        cards = list(explicit_cards)
+        if 0 < target_duration <= 45 and len(cards) > 4:
+            cards = [cards[0], cards[2], cards[-2], cards[-1]]
     else:
-        target_scenes = max(8, min(14, len(base_beats) * 2 + 2))
-
-    cards = _expand_custom_story_beats(base_beats, raw_rule, names, lang, is_comedy, target_scenes)
+        base_beats = _split_custom_story_beats(raw_rule)
+        if 0 < target_duration <= 45:
+            target_scenes = max(4, min(6, len(base_beats)))
+        elif target_duration <= 105:
+            target_scenes = max(6, min(10, len(base_beats) + 3))
+        else:
+            target_scenes = max(8, min(14, len(base_beats) * 2 + 2))
+        cards = _expand_custom_story_beats(base_beats, raw_rule, names, lang, is_comedy, target_scenes)
     n_cards = len(cards)
 
     # Smart voice-language alignment if user kept default Tagalog voice on an English story (or vice-versa)
@@ -994,10 +1386,20 @@ def _build_custom_story_storyboard(
         else ("quirky" if is_comedy else ("eerie" if is_thriller else "mysterious"))
     )
 
-    palette = rng.choice(REGIONAL_PALETTES)
+    # Guarantee fresh, distinct background biome & color palette compared to recent stories!
+    recent_biomes, recent_palettes, _ = _recent_story_visual_signature(exclude_slug=story_slug, limit=2)
+    fresh_palettes = [p for p in REGIONAL_PALETTES if p[0].lower() not in recent_palettes]
+    palette = rng.choice(fresh_palettes if fresh_palettes else REGIONAL_PALETTES)
+    all_biomes = ["coastal_bay", "heritage_pueblo", "forest_barrio", "mountain_valley", "metro_city"]
+    fresh_biomes = [b for b in all_biomes if b not in recent_biomes]
+    default_biome = (
+        "metro_city"
+        if _has_word(r_l, ["office", "government", "skyscraper", "manila", "bgc", "makati", "city hall"])
+        else rng.choice(fresh_biomes if fresh_biomes else all_biomes)
+    )
     town = TownConfig(
         seed=seed,
-        biome="metro_city" if _has_word(r_l, ["office", "government", "city", "social", "internet"]) else "heritage_pueblo",
+        biome=default_biome,
         house_style=house_style_override if house_style_override in ("colorful_suburb", "tiered_wealth", "dense_street", "quiet_barrio") else "colorful_suburb",
         house_height_mode="varied",
         road_layout="main_street",
@@ -1007,6 +1409,19 @@ def _build_custom_story_storyboard(
         palette=palette,
     )
     _apply_research_to_town(town, research_dossier, house_style_override)
+    if town_overrides:
+        if town_overrides.get("biome") in VALID_BIOMES:
+            town.biome = town_overrides["biome"]
+        if (not house_style_override or house_style_override == "auto") and town_overrides.get("house_style") in VALID_HOUSE_STYLES:
+            town.house_style = town_overrides["house_style"]
+        if isinstance(town_overrides.get("palette"), list) and len(town_overrides["palette"]) >= 4:
+            town.palette = town_overrides["palette"]
+
+    INDOOR_SET_LOCS = {"house_interior", "school_classroom", "luxury_mansion", "control_room", "vault_corridor", "abandoned_station", "underground_vault"}
+    OUTDOOR_SET_LOCS = {"main_street", "town_plaza", "night_market", "park_bridge", "harbor_pier", "forest_shrine", "rooftop"}
+
+    elder_is_creature = ("elder" in cast_by_id and cast_by_id["elder"].species != "human")
+    kid_is_creature = ("kid" in cast_by_id and cast_by_id["kid"].species != "human")
 
     scenes: list[SceneConfig] = []
     for idx, card in enumerate(cards):
@@ -1017,9 +1432,11 @@ def _build_custom_story_storyboard(
         is_last = idx == n_cards - 1
         is_climax = idx == n_cards - 2 or role == "climax_punchline"
 
-        # Choose authentic 3D Location matching THIS scene's actual text, beat role & researched world!
-        if is_first:
-            loc = pref_locs[0] if (pref_locs and pref_locs[0] in ("harbor_pier", "forest_shrine", "main_street", "town_plaza")) else "main_street"
+        # 1. Location: honor explicit card location first, otherwise match text & researched world!
+        if card.get("location") in VALID_LOCATIONS:
+            loc = card["location"]
+        elif is_first:
+            loc = pref_locs[0] if (pref_locs and pref_locs[0] in ("harbor_pier", "forest_shrine", "main_street", "town_plaza", "luxury_mansion", "rooftop")) else "main_street"
         elif role == "street_fame":
             loc = "main_street"
         elif role == "livestream_reaction":
@@ -1029,20 +1446,20 @@ def _build_custom_story_storyboard(
         elif role == "carinderia_beat" or _has_word(tl, ["carinderia", "lunch", "food", "eat", "restaurant", "market", "store", "shop", "karinderya", "tindahan"]):
             loc = "night_market"
         elif _has_word(tl, ["beach", "ocean", "sea", "island", "harbor", "pier", "surf", "surfer", "boat", "bangka", "fisherman", "dagat", "isla"]):
-            loc = "underwater_dome" if _has_word(tl, ["underwater", "pearl", "coral", "diver", "deep", "ilalim"]) else "harbor_pier"
+            loc = "underwater_dome" if _has_word(tl, ["underwater", "pearl", "coral", "diver", "deep", "ilalim", "aquarium"]) else "harbor_pier"
         elif _has_word(tl, ["forest", "mountain", "jungle", "shrine", "volcano", "baguio", "sagada", "hiking", "gubat", "bundok"]):
             loc = "forest_shrine"
         elif _has_word(tl, ["rooftop", "skyscraper", "tower", "burning", "fire", "building", "balcony", "bubong"]):
             loc = "rooftop" if not is_first else "main_street"
-        elif _has_word(tl, ["hospital", "clinic", "lab", "laboratory", "scientist", "police", "station", "control", "radar"]):
+        elif _has_word(tl, ["hospital", "clinic", "lab", "laboratory", "scientist", "police", "station", "control", "radar", "confession"]):
             loc = "control_room"
-        elif _has_word(tl, ["mansion", "palace", "billionaire", "luxury", "rich", "hotel", "ballroom"]):
+        elif _has_word(tl, ["mansion", "palace", "billionaire", "luxury", "rich", "hotel", "ballroom", "pool"]):
             loc = "luxury_mansion"
         elif _has_word(tl, ["alley", "dark", "chase", "midnight", "eskinita", "crime"]):
             loc = "dark_alley"
         elif role in ("viral_spread", "climax_punchline") or _has_word(tl, ["livestream", "stream", "live", "internet", "viral", "video", "camera", "share", "views", "followers", "following", "social", "media", "feed"]):
             loc = "monitor_command" if (role in ("viral_spread", "climax_punchline") or is_climax or is_last) else "house_interior"
-        elif _has_word(tl, ["bunker", "vault", "tunnel", "door"]):
+        elif _has_word(tl, ["bunker", "vault", "tunnel", "door", "eviction"]):
             loc = "vault_corridor"
         elif _has_word(tl, ["plaza", "town", "crowd", "strangers", "royal", "title", "everywhere", "recognize", "street", "corner", "credentials"]):
             loc = "town_plaza" if idx % 2 == 0 else "main_street"
@@ -1051,22 +1468,105 @@ def _build_custom_story_storyboard(
         elif pref_locs:
             loc = pref_locs[idx % len(pref_locs)]
         else:
-            loc = ["main_street", "town_plaza", "house_interior", "night_market"][idx % 4]
+            loc = ["town_plaza", "park_bridge", "rooftop", "harbor_pier", "house_interior"][idx % 5]
 
-        # Authentic Lighting Mood (bright daytime / warm indoor for comedy & slice-of-life!)
-        if is_comedy:
-            mood = "warm_indoor" if loc in ("house_interior", "school_classroom", "luxury_mansion") else "day"
+        # 2. Lighting Mood
+        if card.get("mood") in ("day", "sunset", "night", "storm", "warm_indoor", "red_alert"):
+            mood = card["mood"]
+        elif is_comedy:
+            mood = "warm_indoor" if loc in ("house_interior", "school_classroom", "luxury_mansion") else ("night" if loc == "control_room" else "day")
         elif is_thriller:
             mood = "red_alert" if is_climax else ("night" if idx >= n_cards // 2 else "sunset")
         else:
-            mood = "warm_indoor" if loc in ("house_interior", "school_classroom") else ("sunset" if idx >= n_cards // 2 else "day")
+            mood = "warm_indoor" if loc in ("house_interior", "school_classroom", "luxury_mansion") else ("sunset" if idx >= n_cards // 2 else "day")
 
-        is_outdoor_loc = loc in ("main_street", "town_plaza", "night_market", "park_bridge", "harbor_pier", "forest_shrine")
+        is_outdoor_loc = loc in OUTDOOR_SET_LOCS
+        is_indoor_loc = loc in INDOOR_SET_LOCS
 
-        # Dynamic Roblox-Blender Camera Choreography matched to scene beat & indoor/outdoor safety!
-        if is_first:
+        # 3. Determine who is on stage FIRST so camera framing & two-shot secondary targets match cleanly!
+        has_quote = '"' in txt or "'" in txt or "\u201c" in txt
+        is_livestream_beat = _has_word(tl, ["livestream", "stream", "live", "camera", "video", "following", "social", "feed"])
+        is_carinderia_beat = loc == "night_market"
+        is_office_beat = loc == "school_classroom"
+
+        if "show_elder" in card:
+            mentions_elder = bool(card["show_elder"])
+        else:
+            mentions_elder = (
+                is_carinderia_beat
+                or is_office_beat
+                or (elder_is_creature and (idx in (1, 2, 4) or is_climax or loc in ("control_room", "vault_corridor", "forest_shrine", "rooftop", "monitor_command")))
+            )
+
+        if "show_friend" in card:
+            mentions_friend = bool(card["show_friend"])
+        else:
+            mentions_friend = (not (is_carinderia_beat or is_office_beat)) and (
+                friend_name.split()[0].lower() in tl
+                or _has_word(tl, ["sister", "brother", "friend", "she", "her"])
+                or (loc == "house_interior" and idx in (1, 2, 3))
+                or loc == "monitor_command"
+            )
+
+        if "show_kid" in card:
+            mentions_kid = bool(card["show_kid"])
+        else:
+            mentions_kid = (not (is_carinderia_beat or is_office_beat)) and (
+                names["kid"].split()[0].lower() in tl
+                or _has_word(tl, ["nephew", "kid", "child", "uncle", "angel"])
+                or (kid_is_creature and idx in (2, 3))
+                or is_last
+            )
+
+        # 4. Dynamic Roblox-Blender Camera Choreography (indoor-safe + giant/robot-aware!)
+        forced_shot = card.get("shot")
+        if forced_shot == "wide_establishing":
+            shot = "wide_establishing"
+            if loc == "luxury_mansion":
+                cam = CameraConfig(shot="wide_establishing", target=(0.0, 2.3, 1.4), distance=9.4, height=3.6)
+            elif loc == "rooftop":
+                cam = CameraConfig(shot="wide_establishing", target_character="lead", distance=9.2, height=3.9)
+            else:
+                cam = CameraConfig(shot="wide_establishing", target_character="lead", distance=10.5, height=4.4)
+            beat = "hook" if is_first else "normal_life"
+        elif forced_shot == "orbit":
+            shot = "orbit"
+            if loc == "underwater_dome":
+                # Keep camera cleanly INSIDE the glass dome (radius 7.0 centered at z=-3.5) so no white dome rib blocks the cast!
+                cam = CameraConfig(shot="wide_establishing", target=(0.0, 2.4, -2.5), distance=5.2, height=3.0)
+                shot = "wide_establishing"
+            else:
+                cam = CameraConfig(shot="orbit", target_character="lead", distance=9.0, height=3.8)
+            beat = "temptation" if idx > n_cards // 2 else "normal_life"
+        elif forced_shot == "two_shot_interaction":
+            shot = "two_shot_interaction"
+            sec_id = "elder" if (mentions_elder and not mentions_friend) else ("friend" if mentions_friend else "elder")
+            cam_dist = 8.8 if (sec_id == "elder" and elder_is_creature) else 7.8
+            cam = CameraConfig(shot="two_shot_interaction", target_character="lead", secondary_character=sec_id, distance=cam_dist, height=3.3)
+            beat = "lore" if idx >= 2 else "hook"
+        elif forced_shot == "corridor_push":
+            shot = "corridor_push"
+            cam = CameraConfig(shot="corridor_push", target_character="lead", distance=7.8, height=2.9)
+            beat = "escalation"
+        elif forced_shot == "screen_tilt_reveal":
+            shot = "screen_tilt_reveal"
+            cam = CameraConfig(shot="screen_tilt_reveal", target_character="lead", distance=8.0, height=3.0)
+            beat = "climax" if is_climax else ("outro" if is_last else "escalation")
+        elif forced_shot == "closeup_reaction":
+            shot = "closeup_reaction"
+            cam = CameraConfig(shot="closeup_reaction", target_character="lead", distance=5.2, height=2.5)
+            beat = "outro" if is_last else "escalation"
+        elif forced_shot == "drone_dive" and not is_indoor_loc:
             shot = "drone_dive"
             cam = CameraConfig(shot="drone_dive", target=(0.0, 2.2, -12.0), distance=18.0, height=16.0)
+            beat = "hook"
+        elif is_first:
+            if is_indoor_loc:
+                shot = "wide_establishing"
+                cam = CameraConfig(shot="wide_establishing", target=(0.0, 2.5, 0.2), distance=9.4, height=3.8)
+            else:
+                shot = "drone_dive"
+                cam = CameraConfig(shot="drone_dive", target=(0.0, 2.2, -12.0), distance=18.0, height=16.0)
             beat = "hook"
         elif idx == 1 and is_outdoor_loc:
             shot = "back_to_front_hero"
@@ -1092,83 +1592,87 @@ def _build_custom_story_storyboard(
             shot = "dutch_overhead"
             cam = CameraConfig(shot="dutch_overhead", target_character="lead", distance=8.5, height=4.4)
             beat = "normal_life"
-        elif loc in ("house_interior", "school_classroom"):
+        elif loc in ("house_interior", "school_classroom", "control_room", "luxury_mansion"):
             shot = "two_shot_interaction"
-            cam = CameraConfig(shot="two_shot_interaction", target_character="lead", secondary_character="friend" if loc == "house_interior" else "elder", distance=7.8, height=3.2)
+            sec_id = "elder" if (mentions_elder and not mentions_friend) else ("friend" if mentions_friend else "elder")
+            cam = CameraConfig(shot="two_shot_interaction", target_character="lead", secondary_character=sec_id, distance=8.2, height=3.2)
             beat = "hook" if idx == 1 else "lore"
         else:
             shot = "closeup_reaction" if idx % 2 == 1 else "wide_establishing"
             cam = CameraConfig(shot=shot, target_character="lead", distance=6.0 if shot == "closeup_reaction" else 11.0, height=2.5 if shot == "closeup_reaction" else 4.6)
             beat = "temptation" if idx > n_cards // 2 else "normal_life"
 
-        # Bespoke 3D Story Set-Piece Props & Dynamic Wall Signage!
-        scene_props: list[SceneProp] = []
-        board_label: Optional[str] = None
-        if loc == "house_interior" and _has_word(tl, ["livestream", "stream", "live", "camera", "video", "following", "social", "internet", "phrase"]):
-            scene_props.append(SceneProp(type="livestream_rig", position=(0.0, 0.0, -2.1), scale=1.0, label="● LIVE"))
-        elif loc == "night_market":
-            scene_props.append(SceneProp(type="carinderia_stall", position=(0.0, 0.0, -3.2), scale=1.0, label="CARINDERIA"))
-        elif loc == "school_classroom":
-            board_label = "CITY HALL OFFICE" if _has_word(tl, ["office", "government", "waiting", "line"]) else "COMMUNITY HALL"
-            scene_props.append(SceneProp(type="office_counter", position=(0.0, 0.0, -2.5), scale=1.0, label="NOW SERVING #42"))
-        elif loc == "main_street" and not is_first and is_comedy:
-            scene_props.append(SceneProp(type="viral_billboard", position=(0.0, 0.0, -10.8), scale=0.95, label=hashtag_label))
+        # 5. Bespoke 3D Story Set-Piece Props & Dynamic Wall Signage!
+        scene_props: list[SceneProp] = list(card.get("props") or [])
+        board_label: Optional[str] = card.get("board_label")
+        if not scene_props:
+            if loc == "house_interior" and _has_word(tl, ["livestream", "stream", "live", "camera", "video", "following", "social", "internet", "phrase"]):
+                scene_props.append(SceneProp(type="livestream_rig", position=(0.0, 0.0, -2.1), scale=1.0, label="● LIVE"))
+            elif loc == "night_market":
+                scene_props.append(SceneProp(type="carinderia_stall", position=(0.0, 0.0, -3.2), scale=1.0, label="CARINDERIA"))
+            elif loc == "school_classroom":
+                board_label = board_label or ("CITY HALL OFFICE" if _has_word(tl, ["office", "government", "waiting", "line"]) else "COMMUNITY HALL")
+                scene_props.append(SceneProp(type="office_counter", position=(0.0, 0.0, -2.5), scale=1.0, label="NOW SERVING #42"))
+            elif loc == "main_street" and not is_first and is_comedy:
+                scene_props.append(SceneProp(type="viral_billboard", position=(0.0, 0.0, -10.8), scale=0.95, label=hashtag_label))
 
-        # Dynamic Crowd Mode (detailed smiling fans with phones for comedy, tense crowds only for thrillers!)
-        crowd_mode = "none"
-        if loc in ("main_street", "town_plaza", "night_market", "monitor_command"):
-            if is_comedy and (_has_word(tl, ["strangers", "recognize", "everywhere", "crowd", "carinderia", "viral", "fame", "share", "meme", "title", "street", "lunch"]) or is_climax or is_last or idx == 1):
-                crowd_mode = "townsfolk_cheer"
-            elif is_thriller and idx >= n_cards // 2:
-                crowd_mode = "townsfolk_bow" if is_last else ("civilians_run" if idx == 1 else "townsfolk_stare")
+        # 6. Dynamic Crowd Mode
+        if card.get("crowd_mode") is not None:
+            crowd_mode = card["crowd_mode"]
+        else:
+            crowd_mode = "none"
+            if loc in ("main_street", "town_plaza", "night_market", "monitor_command"):
+                if is_comedy and (_has_word(tl, ["strangers", "recognize", "everywhere", "crowd", "carinderia", "viral", "fame", "share", "meme", "title", "street", "lunch", "plaza"]) or is_climax or is_last or idx == 1):
+                    crowd_mode = "townsfolk_cheer"
+                elif is_thriller and idx >= n_cards // 2:
+                    crowd_mode = "townsfolk_bow" if is_last else ("civilians_run" if idx == 1 else "townsfolk_stare")
 
-        # Characters on stage with clean non-overlapping positions & rich multi-phase Blender-cinema acting!
-        has_quote = '"' in txt or "'" in txt or "\u201c" in txt
-        is_livestream_beat = _has_word(tl, ["livestream", "stream", "live", "camera", "video", "following", "social", "feed"])
-        is_carinderia_beat = loc == "night_market"
-        is_office_beat = loc == "school_classroom"
-
-        # Public stranger locations (carinderia / government office) feature clerk/strangers instead of family tagging along!
-        mentions_elder = is_carinderia_beat or is_office_beat
-        mentions_friend = (not mentions_elder) and (
-            friend_name.split()[0].lower() in tl
-            or _has_word(tl, ["sister", "brother", "friend", "she", "her"])
-            or (loc == "house_interior" and idx in (1, 2, 3))
-            or loc == "monitor_command"
-        )
-        mentions_kid = (not mentions_elder) and (
-            names["kid"].split()[0].lower() in tl
-            or _has_word(tl, ["nephew", "kid", "child", "uncle"])
-            or is_last
-        )
-
-        lead_expr = (
+        # 7. Characters on stage with location-accurate dry-floor placement & giant/robot-safe spacing!
+        lead_expr = card.get("lead_expr") or (
             "laugh" if (is_comedy and (is_climax or is_last))
             else ("happy" if (is_comedy and is_first)
-                  else ("shocked" if _has_word(tl, ["spirals", "escape", "recognize", "out loud", "viral", "staring", "shocked", "chanted", "announced"])
+                  else ("shocked" if _has_word(tl, ["spirals", "escape", "recognize", "out loud", "viral", "staring", "shocked", "chanted", "announced", "nadulas", "nabuking"])
                         else ("suspicious" if idx >= 3 else "curious")))
         )
-        if is_comedy and (is_climax or is_last):
-            lead_act = "celebrate"
-        elif shot in ("drone_dive", "crowd_part_track"):
-            lead_act = "walk"
-        elif shot == "front_chase_pullback":
-            lead_act = "sprint_camera"
-        elif shot == "back_to_front_hero":
-            lead_act = "walk_and_stop"
-        elif is_carinderia_beat:
-            lead_act = "eat_lunch"
-        elif is_comedy and (is_office_beat or (is_livestream_beat and mentions_friend and not is_climax) or _has_word(tl, ["escapes", "escape", "spirals"])):
-            lead_act = "facepalm"
-        elif has_quote:
-            lead_act = "talk"
-        else:
-            lead_act = "idle"
+        lead_act = card.get("lead_action")
+        if not lead_act or lead_act not in VALID_ACTIONS:
+            if is_comedy and (is_climax or is_last):
+                lead_act = "celebrate"
+            elif shot in ("drone_dive", "crowd_part_track"):
+                lead_act = "walk"
+            elif shot == "front_chase_pullback":
+                lead_act = "sprint_camera"
+            elif shot == "back_to_front_hero":
+                lead_act = "walk_and_stop"
+            elif is_carinderia_beat:
+                lead_act = "eat_lunch"
+            elif is_comedy and (is_office_beat or (is_livestream_beat and mentions_friend and not is_climax) or _has_word(tl, ["escapes", "escape", "spirals", "nadulas"])):
+                lead_act = "facepalm"
+            elif has_quote:
+                lead_act = "talk"
+            else:
+                lead_act = "wave" if is_first else "idle"
 
-        # Clean horizontal spacing so NO character ever clips into or blocks another!
-        if loc == "monitor_command":
-            lead_pos = (-1.15 if mentions_friend else 0.0, 0.0, 0.15)
-            lead_rot = 12 if mentions_friend else 0
+        elder_scale = cast_by_id["elder"].scale if "elder" in cast_by_id else 1.0
+        extra_gap = 0.65 if (mentions_elder and elder_scale >= 1.7) else 0.0
+        base_y = 1.1 if loc == "underwater_dome" else 0.0
+
+        # Location-safe coordinates (dry poolside deck in luxury_mansion, interior dome floor in underwater_dome, etc.)!
+        if loc == "luxury_mansion":
+            lead_pos = (-1.15 if mentions_friend else 0.0, 0.0, 2.45)
+            lead_rot = 20 if mentions_friend else 0
+        elif loc == "underwater_dome":
+            lead_pos = (-1.25 if mentions_friend else 0.0, base_y, -2.35)
+            lead_rot = 18 if mentions_friend else 0
+        elif loc == "control_room":
+            lead_pos = (-1.55 - extra_gap * 0.3, 0.0, 0.95)
+            lead_rot = 38
+        elif loc == "vault_corridor":
+            lead_pos = (-1.2 if mentions_elder else 0.0, 0.0, -4.6)
+            lead_rot = 18 if mentions_elder else 0
+        elif loc == "monitor_command":
+            lead_pos = (-1.35 if (mentions_friend or mentions_elder) else 0.0, 0.0, 0.25)
+            lead_rot = 14 if (mentions_friend or mentions_elder) else 0
         elif shot == "drone_dive":
             lead_pos = (0.0, 0.0, 1.4)
             lead_rot = 180
@@ -1176,8 +1680,8 @@ def _build_custom_story_storyboard(
             lead_pos = (0.0, 0.0, 2.2)
             lead_rot = 0
         elif mentions_friend or mentions_elder:
-            lead_pos = (-1.45, 0.0, 0.75)
-            lead_rot = 48
+            lead_pos = (-1.55 - extra_gap * 0.5, 0.0, 0.75)
+            lead_rot = 44
         else:
             lead_pos = (0.0, 0.0, 0.6)
             lead_rot = 0
@@ -1192,14 +1696,28 @@ def _build_custom_story_storyboard(
                 reaction_at=0.32,
                 action=lead_act,
                 move_to=(0.0, 0.0, -3.5) if shot == "drone_dive" else ((0.0, 0.0, 0.0) if shot == "back_to_front_hero" else ((0.0, 0.0, 3.2) if shot in ("crowd_part_track", "front_chase_pullback") else None)),
-                look_at="friend" if (mentions_friend and loc not in ("monitor_command", "main_street", "town_plaza")) else "camera",
-                speaking=has_quote and (is_climax or is_last or not mentions_friend),
+                look_at="elder" if (mentions_elder and not mentions_friend and loc in ("control_room", "vault_corridor")) else ("friend" if (mentions_friend and loc not in ("monitor_command", "main_street", "town_plaza", "luxury_mansion")) else "camera"),
+                speaking=has_quote and (is_climax or is_last or (not mentions_friend and not mentions_elder)),
             )
         ]
+
         if mentions_friend and shot not in ("drone_dive", "front_chase_pullback"):
-            f_pos = (1.25, 0.0, 0.15) if loc == "monitor_command" else ((2.4, 0.0, -2.2) if shot == "back_to_front_hero" else (1.45, 0.0, 0.75))
-            f_rot = -12 if loc == "monitor_command" else -48
-            f_act = "film_phone" if (is_livestream_beat or loc == "monitor_command") else ("point_cheer" if is_comedy else "talk")
+            if loc == "luxury_mansion":
+                f_pos = (1.15, 0.0, 2.45)
+                f_rot = -20
+            elif loc == "underwater_dome":
+                f_pos = (1.25, base_y, -2.35)
+                f_rot = -18
+            elif loc == "monitor_command":
+                f_pos = (1.35, 0.0, 0.25)
+                f_rot = -14
+            elif shot == "back_to_front_hero":
+                f_pos = (2.4, 0.0, -2.2)
+                f_rot = -38
+            else:
+                f_pos = (1.55, 0.0, 0.75)
+                f_rot = -44
+            f_act = "film_phone" if (is_livestream_beat or loc == "monitor_command") else ("celebrate" if (is_comedy and is_last) else ("point_cheer" if is_comedy else "talk"))
             chars.append(
                 SceneCharacterState(
                     id="friend",
@@ -1207,13 +1725,20 @@ def _build_custom_story_storyboard(
                     rotation_y=f_rot,
                     expression="laugh" if is_comedy else "curious",
                     action=f_act,
-                    look_at="camera" if loc == "monitor_command" else "lead",
-                    speaking=has_quote and not is_climax and not is_last,
+                    look_at="camera" if loc in ("monitor_command", "luxury_mansion", "underwater_dome") else "lead",
+                    speaking=has_quote and not is_climax and not is_last and not mentions_elder,
                 )
             )
+
         if mentions_kid and shot not in ("drone_dive", "front_chase_pullback", "back_to_front_hero"):
-            # Placed cleanly CENTERED in mid-ground between lead & friend — NEVER stacked behind friend!
-            k_pos = (0.05, 0.0, -0.75) if loc == "monitor_command" else (0.0, 0.0, -1.25)
+            if loc == "underwater_dome":
+                k_pos = (0.0, base_y, -3.7)
+            elif loc == "rooftop":
+                k_pos = (0.0, 0.0, -1.35)
+            elif loc == "monitor_command":
+                k_pos = (0.05, 0.0, -0.85)
+            else:
+                k_pos = (0.0, 0.0, -1.25)
             chars.append(
                 SceneCharacterState(
                     id="kid",
@@ -1221,26 +1746,46 @@ def _build_custom_story_storyboard(
                     rotation_y=0,
                     expression="happy" if is_comedy else "curious",
                     action="celebrate" if (is_comedy and is_last) else ("wave" if is_comedy else "idle"),
-                    look_at="camera" if loc == "monitor_command" else "lead",
-                )
-            )
-        if mentions_elder and not mentions_friend and shot not in ("drone_dive", "front_chase_pullback"):
-            chars.append(
-                SceneCharacterState(
-                    id="elder",
-                    position=(1.55, 0.0, -1.2 if is_office_beat else 0.55),
-                    rotation_y=-42,
-                    expression="laugh" if is_comedy else "suspicious",
-                    action="point_cheer" if is_comedy else "talk",
-                    look_at="lead",
-                    speaking=has_quote,
+                    look_at="camera" if loc in ("monitor_command", "underwater_dome", "rooftop") else "lead",
                 )
             )
 
-        # Giant 3D Screen Text when in monitor_command (bright blue viral studio for comedy, alert only for thriller!)
-        scr_txt = None
-        scr_alert = False
-        if loc == "monitor_command":
+        if mentions_elder and shot not in ("drone_dive", "front_chase_pullback"):
+            if loc == "control_room":
+                e_pos = (1.65 + extra_gap * 0.35, 0.0, -1.35)
+                e_rot = -28
+            elif loc == "vault_corridor":
+                e_pos = (1.35, 0.0, -7.2)
+                e_rot = -18
+            elif loc == "monitor_command":
+                # Towering Robot Kuya / Giant Elder stands heroically center-back behind lead & friend!
+                e_pos = (0.0, 0.0, -2.85)
+                e_rot = 0
+            elif is_office_beat:
+                e_pos = (1.55, 0.0, -1.2)
+                e_rot = -42
+            else:
+                e_pos = (1.85 + extra_gap, 0.0, -0.35 if mentions_friend else 0.55)
+                e_rot = -38
+            e_act = card.get("elder_action") or ("point_cheer" if is_comedy else "talk")
+            if e_act not in VALID_ACTIONS:
+                e_act = "talk"
+            chars.append(
+                SceneCharacterState(
+                    id="elder",
+                    position=e_pos,
+                    rotation_y=e_rot,
+                    expression="laugh" if (is_comedy and loc == "monitor_command") else ("suspicious" if not is_comedy else "happy"),
+                    action=e_act,
+                    look_at="camera" if loc == "monitor_command" else "lead",
+                    speaking=has_quote and (loc in ("control_room", "vault_corridor") or not mentions_friend),
+                )
+            )
+
+        # 8. Giant 3D Screen Text when in monitor_command
+        scr_txt = card.get("screen_text")
+        scr_alert = bool(card.get("screen_alert", False))
+        if loc == "monitor_command" and not scr_txt:
             if is_last:
                 scr_txt = f"SHARE THE VIDEO!\n{lead_first.upper()} LIVE" if is_comedy else f"PHASE 2\n{lead_first.upper()}"
             elif is_climax:
@@ -1254,7 +1799,7 @@ def _build_custom_story_storyboard(
             else (["red_klaxon", "vine_boom"] if scr_alert else ["whoosh", "riser"])
         )
         word_count = max(6, len(txt.split()))
-        est_dur = round(max(5.0, min(14.0, word_count / 2.55 + 1.1)), 1)
+        est_dur = round(max(5.2, min(14.0, word_count / 2.5 + 1.2)), 1)
 
         scenes.append(
             SceneConfig(
@@ -1272,8 +1817,8 @@ def _build_custom_story_storyboard(
                 transition="cut" if idx == 0 else ("flash" if is_climax else "cross_dissolve"),
                 screen_text=scr_txt,
                 screen_alert=scr_alert,
-                door_open=(loc == "vault_corridor" and is_climax),
-                vault_label=lead_first.upper()[:12] if loc == "vault_corridor" else None,
+                door_open=bool(card.get("door_open", loc == "vault_corridor" and is_climax)),
+                vault_label=card.get("vault_label") or (lead_first.upper()[:12] if loc == "vault_corridor" else None),
                 board_label=board_label,
                 crowd_mode=crowd_mode,
             )
@@ -1959,6 +2504,11 @@ def generate_story_from_rule(
             )
         except Exception as exc:
             print(f"  [Brain] Online research skipped ({exc})", flush=True)
+    if research_dossier is None:
+        try:
+            research_dossier = build_local_visual_dossier(clean_rule)
+        except Exception:
+            pass
 
     story_slug = slug or f"story_{slugify_tagalog(clean_rule)}"
     active_key = (gemini_api_key or os.environ.get("GEMINI_API_KEY") or "").strip()
