@@ -26,6 +26,7 @@ from src.intelligence import (
     VALID_HOUSE_STYLES,
     VALID_LOCATIONS,
     VALID_OUTFITS,
+    get_animation_quality_guidance,
     learn_from_story,
     research_topic_online,
 )
@@ -298,13 +299,88 @@ def _is_full_custom_story(raw_text: str) -> bool:
     return len(sents) >= 2
 
 
+def _is_topic_or_parody_prompt(raw_text: str) -> bool:
+    """Detect prompt-style requests (e.g. 'Create me a parody story about PBB issue', 'kwento tungkol sa...')."""
+    rl = raw_text.lower().strip()
+    return bool(
+        re.search(
+            r"\b(?:create\s+(?:me\s+)?a|make\s+(?:me\s+)?a|write\s+(?:me\s+)?a|generate\s+a|parody|parady|"
+            r"story\s+about|kwento\s+tungkol|gumawa\s+ng\s+kwento|pbb\s+issue|trending\s+na|usap-usapan)\b",
+            rl,
+        )
+    )
+
+
+def _clean_topic_subject(raw_text: str) -> tuple[str, bool]:
+    """Strip meta-instruction prefixes ('Create me a parody story about...') and return (clean_topic, is_parody)."""
+    txt = raw_text.strip()
+    is_parody = bool(re.search(r"\b(?:parody|parady|funny|comedy|meme|joke|nakakatawa|kalokohan)\b", txt, flags=re.IGNORECASE))
+    cleaned = re.sub(
+        r"^(?:please\s+)?(?:create|make|write|generate|give)\s+(?:me\s+)?(?:a\s+)?(?:funny\s+|hilarious\s+)?(?:parody|parady|comedy|viral|trending|short)?\s*(?:story|video|kwento)?\s*(?:about|of|on|for|tungkol\s+sa)?\s*(?:the\s+)?",
+        "",
+        txt,
+        flags=re.IGNORECASE,
+    ).strip()
+    cleaned = re.sub(
+        r"^(?:sa\s+bayang\s+ito[,\s]+)?(?:ngayong\s+araw[,\s]+)?(?:usap-usapan\s+(?:sa\s+buong\s+bayan|ng\s+lahat)\s+ang\s+(?:trending\s+na\s+)?|gumising\s+ang\s+(?:buong\s+bayan|lahat)\s+dahil\s+sa\s+viral\s+na\s+balitang\s+|everyone\s+(?:can't|cant)\s+stop\s+talking\s+about\s+(?:today's\s+viral\s+trend\s+)?)",
+        "",
+        cleaned,
+        flags=re.IGNORECASE,
+    ).strip()
+    cleaned = re.split(r"\.\s+(?:isang\s+ordinaryong|one\s+ordinary)", cleaned, maxsplit=1, flags=re.IGNORECASE)[0].strip()
+    cleaned = re.sub(r"\b(?:today|right now|ngayon)\s*$", "", cleaned, flags=re.IGNORECASE).strip(" .!?,—-")
+    if not cleaned or len(cleaned) < 2:
+        cleaned = txt[:60]
+    # Expand common PH acronyms cleanly for spoken narration
+    cleaned = re.sub(r"\bpbb\b", "Pinoy Big Brother (PBB)", cleaned, flags=re.IGNORECASE)
+    return cleaned, is_parody
+
+
+def _enforce_sa_bayang_ito_and_quality(story: StoryConfig) -> StoryConfig:
+    """Guarantee Scene 1 ALWAYS starts with 'Sa bayang ito...' and upgrade static idle acting via Brain lessons."""
+    if story.scenes:
+        s0 = story.scenes[0]
+        narr = s0.narration.strip()
+        # Replace "In this town," or prepend "Sa bayang ito," so EVERY story honors the user's signature opener!
+        if re.match(r"^in\s+this\s+town[,:\s]+", narr, flags=re.IGNORECASE):
+            narr = "Sa bayang ito, " + re.sub(r"^in\s+this\s+town[,:\s]+", "", narr, flags=re.IGNORECASE).strip()
+        elif not re.match(r"^sa\s+bayang\s+ito\b", narr, flags=re.IGNORECASE):
+            # Lowercase first letter only if not a proper noun quote/name
+            first_word = narr.split()[0] if narr.split() else ""
+            if first_word.lower() in ("kilalanin", "meet", "dalawampu't", "ngayong", "gumising", "bago", "habang", "isang", "noong", "everyone", "today"):
+                narr = f"Sa bayang ito, {narr[0].lower()}{narr[1:]}"
+            else:
+                narr = f"Sa bayang ito, {narr}"
+        s0.narration = narr
+
+    # Continuous Animation Quality Improvement: reduce stiff 'idle' poses using learned expressive actions!
+    try:
+        guidance = get_animation_quality_guidance()
+        learned_acts = [a for a in (guidance.get("best_actions") or []) if a in ("talk", "point_cheer", "facepalm", "wave", "inspect", "head_turn", "walk", "film_phone", "celebrate")]
+    except Exception:
+        learned_acts = []
+    fallback_acts = learned_acts or ["talk", "head_turn", "inspect", "wave"]
+    for idx, sc in enumerate(story.scenes):
+        for c_idx, ch in enumerate(sc.characters):
+            if ch.action == "idle" and sc.beat != "outro":
+                if ch.speaking:
+                    ch.action = "talk"
+                elif sc.beat in ("climax", "escalation"):
+                    ch.action = "head_turn" if c_idx == 0 else "point_cheer"
+                elif idx % 2 == 1:
+                    ch.action = fallback_acts[(idx + c_idx) % len(fallback_acts)]
+    return story
+
+
 def _extract_custom_story_cast(text: str, rng: random.Random) -> tuple[list[CharacterConfig], dict[str, str]]:
-    """Extract real named characters & roles directly from the user's custom story text."""
+    """Extract real named characters & roles directly from the user's custom story text (filtering out non-names!)."""
     stop_caps = {
         "The", "This", "That", "When", "While", "Where", "Wherever", "After", "Before", "During",
         "Because", "Realizing", "Everyone", "Every", "Someone", "Nobody", "Finally", "Suddenly",
         "Inside", "Outside", "However", "Instead", "Although", "Until", "One", "Two", "Three",
         "Sa", "Ang", "Ngunit", "Subalit", "Habang", "Biglang", "Kapag", "Tuwing", "Lahat", "Bawal",
+        "Ngayong", "Isang", "Gumising", "Kahit", "Noong", "Bukod", "Dito", "Doon", "Saksi", "Bayan",
+        "Bayang", "Ito", "Kilalanin", "Trending", "Usap", "Balitang", "Kwento", "Kuwento",
         "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday",
         "Part", "Phase", "Video", "Social", "Media", "Internet", "Government", "Office",
         "Uncle", "Aunt", "Sister", "Brother", "Kuya", "Ate", "Lolo", "Lola", "Mang", "Aling",
@@ -315,12 +391,17 @@ def _extract_custom_story_cast(text: str, rng: random.Random) -> tuple[list[Char
         "City", "Town", "Island", "Beach", "Ocean", "Street", "Hall", "Today", "Meet", "Firefighter",
         "Doctor", "Nurse", "Police", "Officer", "Surfer", "Chef", "Student", "Teacher", "Driver",
         "Rider", "Gamer", "Streamer", "Vlogger", "Soldier", "Mayor", "President", "Typhoon", "Viral",
+        "Create", "Make", "Write", "Parody", "Parady", "Issue", "Squad", "Update", "Round", "Match",
+        "Season", "Game", "Clash", "Report", "News", "Live", "Collab", "Big", "House", "Housemates",
+        "Breakers", "United", "Team", "League", "National", "Basketball", "Association", "Eviction",
     }
-    # Match multi-word or single capitalized names (like "Kerwin Noja", "Rovelyn", "Bobet")
+    # Match multi-word or single capitalized names (like "Kerwin Noja", "Rovelyn", "Bobet"), excluding words with digits
     raw_matches = re.findall(r"\b([A-Z][a-z]{2,}(?:\s+[A-Z][a-z]{2,})?)\b", text)
     names: list[str] = []
     seen_lower: set[str] = set()
     for m in raw_matches:
+        if any(ch.isdigit() for ch in m):
+            continue
         parts = [p for p in m.split() if p not in stop_caps]
         if not parts:
             continue
@@ -328,18 +409,21 @@ def _extract_custom_story_cast(text: str, rng: random.Random) -> tuple[list[Char
         first = parts[0].lower()
         if first in seen_lower:
             continue
-        # Avoid duplicates if full name already captured first name
         if any(first == existing.split()[0].lower() for existing in names):
             continue
         seen_lower.add(first)
         names.append(cand)
 
-    # Identify roles by context clues near each name
+    # Fallback cleanly to authentic fresh Filipino human names when prompt has no named characters!
     text_l = text.lower()
-    lead_name = names[0] if names else "Alex"
-    friend_name = names[1] if len(names) > 1 else "Sam"
-    kid_name = names[2] if len(names) > 2 else "Leo"
-    elder_name = names[3] if len(names) > 3 else "Mang Ben"
+    fallback_leads = [p["name"] for p in PROTAGONIST_ROSTER]
+    fallback_friends = [p["name"] for p in FRIEND_ROSTER]
+    fallback_kids = [p["name"] for p in KID_ROSTER]
+    fallback_elders = [p["name"] for p in ELDER_ROSTER]
+    lead_name = names[0] if names else rng.choice(fallback_leads)
+    friend_name = names[1] if len(names) > 1 else rng.choice([n for n in fallback_friends if n != lead_name])
+    kid_name = names[2] if len(names) > 2 else rng.choice(fallback_kids)
+    elder_name = names[3] if len(names) > 3 else rng.choice(fallback_elders)
 
     # Infer genders from pronouns / kinship words
     lead_gender = "male"
@@ -494,15 +578,15 @@ def _expand_custom_story_beats(
     if len(cards) < target_scenes:
         expanded: list[dict[str, Any]] = []
         used_roles: set[str] = set()
-        if len(cards) < target_scenes:
+        if len(cards) < target_scenes and not (cards and cards[0]["text"].lower().startswith("sa bayang ito")):
             if lang == "en":
                 hook_line = (
-                    f"Meet {lead}. All {lead_first} ever wanted was a normal, quiet life—until one unforgettable moment changed everything overnight."
+                    f"Sa bayang ito, meet {lead}. All {lead_first} ever wanted was a normal, quiet life—until one unforgettable moment changed everything overnight."
                     if not is_comedy
-                    else f"Meet {lead}. All {lead_first} wanted was a normal life—until one hilarious catchphrase took over the entire town!"
+                    else f"Sa bayang ito, meet {lead}. All {lead_first} wanted was a normal life—until one hilarious catchphrase took over the entire town!"
                 )
             else:
-                hook_line = f"Kilalanin si {lead}. Simple lang ang gusto niya sa buhay—hanggang sa isang hindi inaasahang pangyayari ang biglang nagpabago sa lahat!"
+                hook_line = f"Sa bayang ito, kilalanin si {lead}. Simple lang ang gusto niya sa buhay—hanggang sa isang hindi inaasahang pangyayari ang biglang nagpabago sa lahat!"
             expanded.append({"text": hook_line, "role": "hook_intro"})
 
         for idx_c, c in enumerate(cards):
@@ -690,6 +774,110 @@ def _compact_research_brief(dossier: Optional[dict[str, Any]]) -> Optional[dict[
     }
 
 
+def _build_topic_trend_storyboard(
+    raw_prompt: str,
+    story_slug: str,
+    voice: str,
+    requested_lang: str,
+    target_duration: float,
+    bgm_override: Optional[str],
+    house_style_override: Optional[str],
+    research_dossier: Optional[dict[str, Any]] = None,
+) -> StoryConfig:
+    """Turn ANY trending topic or parody request (e.g. 'Create me a parody story about the PBB issue') into
+    a vivid, web-grounded 'Sa bayang ito...' story with accurate outfits, backgrounds, props, and ZERO prompt leaks!"""
+    topic_clean, is_parody = _clean_topic_subject(raw_prompt)
+    lang = "en" if requested_lang == "en" else "tl"
+    seed = _seed_from_text(raw_prompt)
+    rng = random.Random(seed)
+    cast, names = _extract_custom_story_cast(raw_prompt, rng)
+    _apply_research_to_cast(cast, research_dossier)
+
+    lead = names["lead"]
+    friend = names["friend"]
+    kid = names["kid"]
+    elder = names["elder"]
+    town_name = rng.choice(TOWN_NAMES)
+    tl_all = f"{raw_prompt.lower()} {topic_clean.lower()}"
+    facts = (research_dossier or {}).get("facts") or []
+    first_fact = facts[0][:145].rstrip(".") if facts else ""
+
+    is_pbb = _has_word(tl_all, ["pbb", "big brother", "housemate", "housemates", "eviction", "collab"])
+    is_sports = _has_word(tl_all, ["nbl", "nbl27", "pba", "nba", "basketball", "breakers", "united", "squad", "match", "volleyball", "boxing"])
+
+    if is_pbb:
+        if lang == "tl":
+            story_text = (
+                f"Sa bayang ito, ginawang totoong Bahay ni Kuya ang buong barangay ng {town_name} dahil sa viral na {topic_clean}! "
+                f"Pumasok si {lead} kasama ang madaldal niyang kaibigang si {friend} sa bagong season na may bente-kwatro oras na livestream camera sa bawat sulok ng bahay. "
+                f'"Housemates, may bagong task kayo—bawal mag-marites habang bukas ang mikropono!" malalim na boses ni Kuya mula sa speaker, pero agad nadulas si {friend} sa live! '
+                f"Kinabukasan, nag-trending sa buong social media at carinderia ang nakakatawang pag-amin ni {lead} sa confession room habang nakatingin ang lahat ng kapitbahay. "
+                f"Pati sa mahabang pila sa City Hall, sinisigawan ng mga tao sina {lead} at {friend} na parang may live eviction night at nagtaas ng boto ang buong plaza! "
+                f'Sa gabi ng eviction sa higanteng monitor stage, sa halip na kabahan, ngumiti si {lead} kasama si {kid} at sumigaw: "I-save niyo kami—i-share na ang video!"'
+            )
+        else:
+            story_text = (
+                f"Sa bayang ito, the entire neighborhood turned into a giant reality TV house over the viral {topic_clean}! "
+                f"{lead} and loud-mouthed best friend {friend} stepped inside with nonstop livestream cameras recording every single move. "
+                f'"Housemates, zero gossip while the mics are live!" the booming voice warned—and {friend} immediately spilled the tea on camera! '
+                f"Overnight, clips from the confession room went mega-viral at the carinderia and across every phone feed in town. "
+                f"Even waiting in line at City Hall, strangers cheered and voted like it was live eviction night across the street. "
+                f'Standing beneath the giant monitor stage beside {kid}, {lead} grinned at the camera and shouted: "Vote to save us—hit share!"'
+            )
+    elif is_sports:
+        if lang == "tl":
+            story_text = (
+                f"Sa bayang ito, hindi natutulog ang buong {town_name} dahil sa mainit at trending na laban tungkol sa {topic_clean}! "
+                f"Suot ang paborito niyang jersey, nangako si {lead} sa kaibigang si {friend} na makakapanood sila ng live game kahit ubos na ang ticket. "
+                f"Sa karinderya, nagtatalo na ang buong barkada at si {elder} kung sino ang mananalo sa pinakahuling squad update ng liga. "
+                f"Habang tumatakbo sa kalsada papunta sa plaza screening, biglang nag-viral sa livestream ang matinding reaksyon ni {lead} nang pumasok ang buzzer-beater shot! "
+                f'Humarap si {lead} kasama sina {friend} at {kid} sa higanteng screen ng bayan at sumigaw: "Anong team ka? I-comment mo na sa baba!"'
+            )
+        else:
+            story_text = (
+                f"Sa bayang ito, the entire town went wild over the latest viral buzz around {topic_clean}! "
+                f"Rocking his team jersey, {lead} promised {friend} they would catch every second of the big match live. "
+                f"At the carinderia and across City Hall, {elder} and cheering fans debated every single roster twist from the live news update. "
+                f"Sprinting through the street to the giant plaza screen, {lead}'s hilarious reaction to the winning play went instantly viral online! "
+                f'Celebrating beneath the big screen beside {friend} and {kid}, {lead} cheered: "Which squad are you backing? Comment below!"'
+            )
+    else:
+        fact_line = f" Ayon sa pinakabagong ulat online, {first_fact}." if (first_fact and lang == "tl") else (f" According to live reports today, {first_fact}." if first_fact else "")
+        if lang == "tl":
+            story_text = (
+                f"Sa bayang ito, usap-usapan ng lahat ang pinakabagong viral trend tungkol sa {topic_clean}!{fact_line} "
+                f"Akala ni {lead} ay normal na araw lang ito sa {town_name}, hanggang sa biglang nag-livestream ang kaibigang si {friend} at ginawang bida si {lead} sa gitna ng isyu. "
+                f'"Grabe, totoo pala itong pinag-uusapan ng lahat!" natatawang sigaw ni {friend} habang hawak ang cellphone at kumakaway sa kamera. '
+                f"Mula sa karinderya hanggang sa mahabang pila sa opisina, agad nakilala nina {elder} at ng mga tao si {lead} dahil sa viral na video! "
+                f"Sa gitna ng plaza at kalsada, naglabasan ng cellphone ang lahat habang hinahabol ng mga tagahanga ang bagong sikat ng bayan. "
+                f'Sa huli, humarap si {lead} kasama sina {friend} at {kid} sa higanteng screen at sinabing: "Ito ang kwento sa likod ng trend—i-share mo na!"'
+            )
+        else:
+            story_text = (
+                f"Sa bayang ito, everyone is buzzing nonstop about today's viral trend: {topic_clean}!{fact_line} "
+                f"{lead} thought it would be a quiet day until best friend {friend} turned on a livestream and made {lead} the star of the whole parody. "
+                f'"No way this trend is actually happening right here!" {friend} laughed while filming every hilarious reaction live. '
+                f"From the carinderia lunch counter to the waiting line at City Hall, {elder} and strangers everywhere immediately pointed and cheered! "
+                f"Out on the sunny street, cheering fans lifted their phones as {lead} sprinted straight into overnight viral fame. "
+                f'Finally facing the giant monitor stage beside {friend} and {kid}, {lead} laughed: "Own the trend and share this video!"'
+            )
+
+    story = _build_custom_story_storyboard(
+        raw_rule=story_text,
+        story_slug=story_slug,
+        voice=voice,
+        requested_lang=lang,
+        target_duration=target_duration,
+        bgm_override=bgm_override or ("quirky" if (is_parody or is_pbb or is_sports) else None),
+        house_style_override=house_style_override,
+        research_dossier=research_dossier,
+        cast_override=(cast, names),
+    )
+    story.title = f"Sa Bayang Ito: {topic_clean[:46]}"
+    story.rule = raw_prompt.strip()
+    return _enforce_sa_bayang_ito_and_quality(story)
+
+
 def _build_custom_story_storyboard(
     raw_rule: str,
     story_slug: str,
@@ -699,13 +887,17 @@ def _build_custom_story_storyboard(
     bgm_override: Optional[str],
     house_style_override: Optional[str],
     research_dossier: Optional[dict[str, Any]] = None,
+    cast_override: Optional[tuple[list[CharacterConfig], dict[str, str]]] = None,
 ) -> StoryConfig:
     """Build a 100% pure, non-merged Roblox-Cinema storyboard directly from a user's full custom story."""
     lang = _detect_text_language(raw_rule, requested_lang)
     seed = _seed_from_text(raw_rule)
     rng = random.Random(seed)
-    cast, names = _extract_custom_story_cast(raw_rule, rng)
-    _apply_research_to_cast(cast, research_dossier)
+    if cast_override is not None:
+        cast, names = cast_override
+    else:
+        cast, names = _extract_custom_story_cast(raw_rule, rng)
+        _apply_research_to_cast(cast, research_dossier)
     lead_name = names["lead"]
     lead_first = lead_name.split()[0]
     friend_name = names["friend"]
@@ -1583,10 +1775,17 @@ def _try_gemini_screenwriter(
     """Use Gemini 2.5 Flash grounded with live web research + learned Brain memory to author a StoryConfig."""
     n_scenes = 4 if (0 < target_duration <= 45) else (8 if target_duration <= 105 else 20)
     lang_note = (
-        f'Write crisp, gripping viral first-person English narration ("In this town, {clean_rule}... except me. My name is...").'
-        if language == "en"
-        else f'Sumulat ng nakaka-hook at natural na Tagalog first-person/cinema narration ("Sa bayang ito, {clean_rule}...").'
+        f'Scene 1 MUST ALWAYS start with "Sa bayang ito," followed by gripping viral storytelling.'
+        if language == "tl"
+        else f'Scene 1 MUST ALWAYS start with "Sa bayang ito," followed by crisp, gripping viral English storytelling.'
     )
+    try:
+        anim_guide = get_animation_quality_guidance()
+        guard_txt = "; ".join(anim_guide.get("guardrails") or [])
+    except Exception:
+        guard_txt = ""
+    if guard_txt:
+        lang_note += f" Learned quality rules from previous video reviews: {guard_txt}."
     research_block = ""
     if research_dossier:
         facts_txt = "\n".join(f"- {f}" for f in (research_dossier.get("facts") or [])[:5])
@@ -1662,8 +1861,9 @@ def generate_story_from_rule(
     raw_trimmed = rule.strip()
     clean_rule = raw_trimmed.rstrip(".!")
     clean_rule = re.sub(r"^(?:sa bayang ito|in this town)[,:\s]+", "", clean_rule, flags=re.IGNORECASE).strip()
-    is_custom_plot = _is_full_custom_story(raw_trimmed)
-    lang = _detect_text_language(clean_rule, language) if is_custom_plot else ("en" if language == "en" else "tl")
+    is_topic_req = _is_topic_or_parody_prompt(raw_trimmed)
+    is_custom_plot = (not is_topic_req) and _is_full_custom_story(raw_trimmed)
+    lang = ("en" if language == "en" else "tl") if is_topic_req else (_detect_text_language(clean_rule, language) if is_custom_plot else ("en" if language == "en" else "tl"))
 
     # 1. Live Online Research + Recall Persistent SQLite Brain Memory!
     research_dossier: Optional[dict[str, Any]] = None
@@ -1695,11 +1895,30 @@ def generate_story_from_rule(
             research_dossier=research_dossier,
         )
         if ai_story is not None:
+            ai_story = _enforce_sa_bayang_ito_and_quality(ai_story)
             try:
                 learn_from_story(ai_story.model_dump(mode="json"))
             except Exception:
                 pass
             return ai_story
+
+    # Topic / Parody / Live-Trend Request -> Dedicated Web-Grounded "Sa bayang ito..." Story Builder!
+    if is_topic_req:
+        topic_story = _build_topic_trend_storyboard(
+            raw_prompt=clean_rule,
+            story_slug=story_slug,
+            voice=voice,
+            requested_lang=lang,
+            target_duration=target_duration,
+            bgm_override=bgm_override,
+            house_style_override=house_style_override,
+            research_dossier=research_dossier,
+        )
+        try:
+            learn_from_story(topic_story.model_dump(mode="json"))
+        except Exception:
+            pass
+        return topic_story
 
     # CRITICAL FIX: If the user pasted a multi-sentence custom story (e.g., comedy, drama, real-life plot),
     # adapt THEIR exact story, characters, places & tone — NEVER merge it into a canned horror/bunker template!
@@ -1714,6 +1933,7 @@ def generate_story_from_rule(
             house_style_override=house_style_override,
             research_dossier=research_dossier,
         )
+        custom_story = _enforce_sa_bayang_ito_and_quality(custom_story)
         try:
             learn_from_story(custom_story.model_dump(mode="json"))
         except Exception:
@@ -2305,6 +2525,7 @@ def generate_story_from_rule(
         scenes=scenes,
         research_brief=_compact_research_brief(research_dossier),
     )
+    built_story = _enforce_sa_bayang_ito_and_quality(built_story)
     try:
         learn_from_story(built_story.model_dump(mode="json"))
     except Exception:

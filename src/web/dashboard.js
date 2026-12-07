@@ -97,6 +97,10 @@
   const refreshVideosBtn = document.getElementById("refreshVideosBtn");
   const toastEl = document.getElementById("toast");
   const postCaptionTextEl = document.getElementById("postCaptionText");
+  const videoReviewCard = document.getElementById("videoReviewCard");
+  const vrGradeBadge = document.getElementById("vrGradeBadge");
+  const vrBody = document.getElementById("vrBody");
+  const rerunReviewBtn = document.getElementById("rerunReviewBtn");
   let activeCaptionText = "Sa bayang ito... Panoorin hanggang dulo! 😱🏘️ #sabayangito #kwentongtiktok #pinoyanimation #tagalogstory #fyp";
 
   function showToast(msg) {
@@ -423,8 +427,8 @@
       brainStatsRow.innerHTML = `
         <div class="brain-stat-box"><span class="b-num">${stats.topics_researched}</span><span class="b-lbl">Topics Researched</span></div>
         <div class="brain-stat-box"><span class="b-num">${stats.visual_rules_learned}</span><span class="b-lbl">Visual Rules Learned</span></div>
-        <div class="brain-stat-box"><span class="b-num">${stats.user_taught_rules}</span><span class="b-lbl">Your Edits & Rules</span></div>
-        <div class="brain-stat-box"><span class="b-num">${stats.stories_remembered}</span><span class="b-lbl">Stories Remembered</span></div>
+        <div class="brain-stat-box"><span class="b-num">${stats.videos_reviewed || 0}</span><span class="b-lbl">Videos Auto-Reviewed</span></div>
+        <div class="brain-stat-box"><span class="b-num">${stats.avg_video_score ? stats.avg_video_score + "%" : "—"}</span><span class="b-lbl">Avg Video Quality</span></div>
       `;
     }
     if (brainLearnedList) {
@@ -896,8 +900,10 @@
           clearInterval(pollTimer);
           generateBtn.disabled = false;
           renderEditedBtn.disabled = false;
-          showToast("🎉 Video finished! Playing preview now.");
+          const sc = job.result && job.result.review ? ` (Auto-Review: ${job.result.review.score}/100 ${job.result.review.grade})` : "";
+          showToast(`🎉 Video finished${sc}! Playing preview now.`);
           await loadVideos(job.result && job.result.filename);
+          loadBrainStats();
         } else if (job.status === "failed") {
           clearInterval(pollTimer);
           generateBtn.disabled = false;
@@ -911,6 +917,45 @@
 
     tick();
     pollTimer = setInterval(tick, 1200);
+  }
+
+  // Automatic Post-Render Quality Review Viewer
+  function renderVideoReview(rev) {
+    if (!videoReviewCard || !rev) return;
+    videoReviewCard.classList.remove("hidden");
+    const good = rev.score >= 85;
+    if (vrGradeBadge) {
+      vrGradeBadge.textContent = `${rev.score}/100 (${rev.grade})`;
+      vrGradeBadge.className = "vr-grade " + (good ? "vr-good" : rev.score >= 70 ? "vr-mid" : "vr-low");
+    }
+    if (vrBody) {
+      const okHtml = (rev.strengths || []).slice(0, 4).map((s) => `<div class="vr-ok">✓ ${escHtml(s)}</div>`).join("");
+      const issHtml = (rev.issues || []).slice(0, 4).map((i) => `<div class="vr-issue">⚠ ${escHtml(i)}</div>`).join("");
+      const recHtml = (rev.recommendations || []).slice(0, 2).map((r) => `<div class="vr-rec">🧠 Brain learned: ${escHtml(r)}</div>`).join("");
+      vrBody.innerHTML = okHtml + issHtml + recHtml;
+    }
+  }
+
+  async function loadVideoReview(filename, forceRefresh = false) {
+    if (!videoReviewCard || !filename) return;
+    videoReviewCard.classList.remove("hidden");
+    if (vrBody) vrBody.innerHTML = `<span class="muted">🔍 Running frame, audio & story quality audit...</span>`;
+    try {
+      const res = await fetch(`/api/videos/${encodeURIComponent(filename)}/review?refresh=${forceRefresh ? "true" : "false"}`);
+      const data = await parseApiResponse(res);
+      if (data.review) renderVideoReview(data.review);
+      if (data.brain) renderBrainStats(data.brain);
+    } catch (err) {
+      if (vrBody) vrBody.innerHTML = `<span class="muted">Review unavailable: ${escHtml(err.message)}</span>`;
+    }
+  }
+
+  if (rerunReviewBtn) {
+    rerunReviewBtn.addEventListener("click", () => {
+      if (currentVideo && currentVideo.filename) {
+        loadVideoReview(currentVideo.filename, true);
+      }
+    });
   }
 
   // Load video into 9:16 preview player
@@ -934,6 +979,7 @@
     document.querySelectorAll(".video-item").forEach((el) => {
       el.classList.toggle("active", el.dataset.filename === vid.filename);
     });
+    loadVideoReview(vid.filename, false);
   }
 
   // Copy viral TikTok caption
@@ -968,6 +1014,7 @@
             <h4 title="${v.filename}">${v.filename}</h4>
             <div class="video-sub">
               <span class="dur-badge">⏱️ ${v.duration_formatted}</span>
+              ${v.review_score != null ? `<span class="dur-badge">🔍 ${v.review_score}% ${escHtml(v.review_grade || "")}</span>` : ""}
               <span>${v.size_mb} MB</span>
               <span>${v.created_at}</span>
             </div>

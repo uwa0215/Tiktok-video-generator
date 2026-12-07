@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Sa Bayang Ito — 3D Tagalog TikTok Story Studio</title>
-  <link rel="stylesheet" href="/static/styles.css?v=9" />
+  <link rel="stylesheet" href="/static/styles.css?v=10" />
 </head>
 <body>
   <header class="topbar">
@@ -328,6 +328,18 @@
           <a id="downloadVideoBtn" class="btn btn-primary btn-full disabled" href="#" download>⬇️ Download MP4 for TikTok</a>
           <button id="copyCaptionBtn" class="btn btn-secondary" title="Copy post description & hashtags">📋 Copy Post Text</button>
         </div>
+
+        <!-- AUTOMATIC VIDEO QUALITY REVIEW SCORECARD -->
+        <div id="videoReviewCard" class="video-review-card hidden">
+          <div class="vr-head">
+            <div>
+              <strong>🔍 Auto Quality Review</strong>
+              <span id="vrGradeBadge" class="vr-grade">—</span>
+            </div>
+            <button type="button" id="rerunReviewBtn" class="mini-btn" title="Run fresh frame, audio & story audit">↻ Review</button>
+          </div>
+          <div id="vrBody" class="vr-body">Select a video to inspect quality audit...</div>
+        </div>
       </div>
 
       <!-- GENERATED VIDEO LIBRARY -->
@@ -342,6 +354,6 @@
   </main>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="/static/dashboard.js?v=9"></script>
+  <script src="/static/dashboard.js?v=10"></script>
 </body>
 </html>

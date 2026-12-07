@@ -29,6 +29,7 @@ from src.audio import list_filipino_voices, synthesize_voice_preview
 from src.intelligence import (
     fetch_live_trends,
     get_brain_stats,
+    get_video_review,
     learn_from_story,
     learn_from_user_edits,
     research_topic_online,
@@ -37,6 +38,7 @@ from src.intelligence import (
 from src.pipeline import generate_story_video
 from src.story_generator import generate_story_from_rule
 from src.story_schema import StoryConfig, load_story, save_story
+from src.video_reviewer import review_rendered_video
 
 ROOT_DIR = Path(__file__).resolve().parent
 STORIES_DIR = ROOT_DIR / "stories"
@@ -483,6 +485,7 @@ def list_videos() -> list[dict[str, Any]]:
     for p in sorted(OUTPUT_DIR.glob("*.mp4"), key=lambda f: f.stat().st_mtime, reverse=True):
         stat = p.stat()
         dur = _probe_video_duration(p)
+        rev = get_video_review(p.name)
         vids.append(
             {
                 "filename": p.name,
@@ -493,9 +496,26 @@ def list_videos() -> list[dict[str, Any]]:
                 "duration_sec": dur,
                 "duration_formatted": _fmt_mmss(dur),
                 "created_at": datetime.fromtimestamp(stat.st_mtime).strftime("%Y-%m-%d %H:%M"),
+                "review_score": rev["score"] if rev else None,
+                "review_grade": rev["grade"] if rev else None,
             }
         )
     return vids
+
+
+@app.get("/api/videos/{filename}/review")
+def get_or_run_video_review(filename: str, refresh: bool = False) -> dict[str, Any]:
+    """Return cached or freshly computed automatic quality review for any rendered MP4 and feed lessons to Brain."""
+    safe_name = Path(filename).name
+    target = OUTPUT_DIR / safe_name
+    if not target.exists():
+        raise HTTPException(status_code=404, detail="Video file not found.")
+    if not refresh:
+        cached = get_video_review(safe_name)
+        if cached:
+            return {"review": cached, "brain": get_brain_stats()}
+    report = review_rendered_video(target, stories_dir=STORIES_DIR, record_to_brain=True)
+    return {"review": report, "brain": get_brain_stats()}
 
 
 @app.get("/api/download/{filename}")

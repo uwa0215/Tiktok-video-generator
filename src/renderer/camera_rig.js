@@ -450,6 +450,25 @@
       pos.z = clamp(pos.z, -2.5, isGrandRoom ? 11.2 : 9.2);
     }
 
+    // 3D Character-Head Collision Safety Guard: NEVER let the camera clip inside any character's head/body!
+    if (charactersMap) {
+      for (const cid of Object.keys(charactersMap)) {
+        const ch = charactersMap[cid];
+        if (!ch || !ch.root || !ch.root.visible) continue;
+        const cp = ch.root.position;
+        const dx = pos.x - cp.x;
+        const dy = pos.y - (cp.y + 1.9);
+        const dz = pos.z - cp.z;
+        const distSq = dx * dx + dy * dy + dz * dz;
+        const minClear = 1.95;
+        if (distSq < minClear * minClear) {
+          // Push camera cleanly back toward +Z (viewer side) & slightly up so no head ever fills the lens!
+          pos.z = Math.max(pos.z + 1.65, cp.z + 2.35);
+          pos.y = Math.max(pos.y, cp.y + 2.15);
+        }
+      }
+    }
+
     if (Math.abs(camera.fov - fov) > 0.05) {
       camera.fov = fov;
       camera.updateProjectionMatrix();

@@ -413,6 +413,15 @@ def init_brain_db() -> None:
                     fetched_at TEXT NOT NULL
                 );
 
+                CREATE TABLE IF NOT EXISTS video_reviews (
+                    filename TEXT PRIMARY KEY,
+                    slug TEXT NOT NULL,
+                    score INTEGER NOT NULL,
+                    grade TEXT NOT NULL,
+                    report_json TEXT NOT NULL,
+                    reviewed_at TEXT NOT NULL
+                );
+
                 CREATE INDEX IF NOT EXISTS idx_lp_keyword ON learned_patterns(keyword);
                 CREATE INDEX IF NOT EXISTS idx_trends_geo ON trend_snapshots(geo, fetched_at);
                 """
@@ -679,11 +688,11 @@ def fetch_live_trends(geo: str = "PH", force_refresh: bool = False, limit: int =
                 continue
             context_bit = f" — {news_title[:90]}" if news_title else ""
             rule_en = (
-                f"Today everyone in town can't stop talking about {title}{context_bit}. "
-                f"One ordinary local gets caught right in the middle of the viral craze and discovers a surprising twist behind {title}!"
+                f"Sa bayang ito, everyone can't stop talking about today's viral trend {title}{context_bit}. "
+                f"One ordinary resident gets caught right in the middle of the craze and uncovers a hilarious, unexpected twist behind {title}!"
             )
             rule_tl = (
-                f"Ngayong araw, usap-usapan sa buong bayan ang trending na {title}{context_bit}. "
+                f"Sa bayang ito, usap-usapan ng lahat ang trending na {title}{context_bit}. "
                 f"Isang ordinaryong residente ang biglang nasangkot sa gitna ng kasikatan at nadiskubre ang nakakagulat na kwento sa likod ng {title}!"
             )
             items.append(
@@ -720,8 +729,8 @@ def fetch_live_trends(geo: str = "PH", force_refresh: bool = False, limit: int =
                         "traffic": "Live News",
                         "news_headline": raw_t[:120],
                         "news_url": link,
-                        "suggested_rule_en": f"Everyone in the city wakes up talking about {title}—until one eyewitness reveals the real story behind what happened!",
-                        "suggested_rule_tl": f"Gumising ang buong bayan dahil sa viral na balitang {title}—hanggang sa may isang saksi na nagbunyag ng totoong nangyari!",
+                        "suggested_rule_en": f"Sa bayang ito, everyone wakes up talking about {title}—until one eyewitness reveals the real story behind what happened!",
+                        "suggested_rule_tl": f"Sa bayang ito, gumising ang lahat dahil sa viral na balitang {title}—hanggang sa may isang saksi na nagbunyag ng totoong nangyari!",
                         "fetched_at": _now_iso(),
                     }
                 )
@@ -1409,8 +1418,111 @@ def teach_brain(
     return {"keywords": kws, "rules_saved": saved}
 
 
+def learn_from_video_review(
+    review_report: dict[str, Any],
+    story_dict: Optional[dict[str, Any]] = None,
+) -> dict[str, Any]:
+    """Store automatic post-render video review in SQLite and continuously improve animation & story weights!"""
+    init_brain_db()
+    fname = str(review_report.get("filename", "video.mp4"))
+    slug = str(review_report.get("slug", "story"))
+    score = int(review_report.get("score", 70))
+    grade = str(review_report.get("grade", "B"))
+    reviewed_at = str(review_report.get("reviewed_at") or _now_iso())
+
+    lessons: list[str] = []
+    with _DB_LOCK:
+        conn = _connect_db()
+        try:
+            conn.execute(
+                """
+                INSERT INTO video_reviews (filename, slug, score, grade, report_json, reviewed_at)
+                VALUES (?, ?, ?, ?, ?, ?)
+                ON CONFLICT(filename) DO UPDATE SET
+                    score = excluded.score,
+                    grade = excluded.grade,
+                    report_json = excluded.report_json,
+                    reviewed_at = excluded.reviewed_at
+                """,
+                (fname, slug, score, grade, json.dumps(review_report, ensure_ascii=False), reviewed_at),
+            )
+
+            # Continuous Self-Learning: reinforce high-scoring shots, actions, and visual traits!
+            if story_dict:
+                rule = str(story_dict.get("rule") or story_dict.get("title") or "")
+                tokens = [t for t in _extract_tokens(rule) if len(t) >= 4][:6]
+                scenes = story_dict.get("scenes") or []
+                if score >= 85:
+                    # Reward effective camera shots & expressive actions globally + per topic!
+                    good_shots = list(dict.fromkeys(
+                        (sc.get("camera") or {}).get("shot", "") for sc in scenes if (sc.get("camera") or {}).get("shot")
+                    ))[:4]
+                    good_acts = list(dict.fromkeys(
+                        ch.get("action", "") for sc in scenes for ch in (sc.get("characters") or [])
+                        if ch.get("action") and ch.get("action") not in ("idle", "freeze")
+                    ))[:4]
+                    for sh in good_shots:
+                        _reinforce_pattern(conn, "__animation_global__", "best_shot", sh, delta=1.2, source="video_review")
+                    for act in good_acts:
+                        _reinforce_pattern(conn, "__animation_global__", "best_action", act, delta=1.2, source="video_review")
+                    for kw in tokens:
+                        biome = (story_dict.get("town") or {}).get("biome")
+                        if biome in VALID_BIOMES:
+                            _reinforce_pattern(conn, kw, "biome", biome, delta=1.5, source="video_review")
+                    lessons.append(f"Reinforced high-scoring ({score}/100) camera shots & expressive actions")
+                else:
+                    # Learn what to improve automatically on future renders
+                    for rec in (review_report.get("recommendations") or [])[:3]:
+                        _reinforce_pattern(conn, "__animation_global__", "quality_guardrail", rec[:90], delta=1.5, source="video_review")
+                        lessons.append(f"Recorded quality guardrail: {rec[:65]}")
+
+            conn.commit()
+        finally:
+            conn.close()
+
+    return {"stored": True, "score": score, "grade": grade, "lessons": lessons}
+
+
+def get_video_review(filename: str) -> Optional[dict[str, Any]]:
+    init_brain_db()
+    with _DB_LOCK:
+        conn = _connect_db()
+        try:
+            row = conn.execute(
+                "SELECT report_json FROM video_reviews WHERE filename = ?", (filename,)
+            ).fetchone()
+            return json.loads(row["report_json"]) if row else None
+        except Exception:
+            return None
+        finally:
+            conn.close()
+
+
+def get_animation_quality_guidance() -> dict[str, Any]:
+    """Return learned high-scoring animation actions, shots, and quality guardrails from past video reviews."""
+    init_brain_db()
+    with _DB_LOCK:
+        conn = _connect_db()
+        try:
+            rows = conn.execute(
+                """
+                SELECT attr_type, attr_value, weight
+                FROM learned_patterns
+                WHERE keyword = '__animation_global__'
+                ORDER BY weight DESC
+                LIMIT 20
+                """
+            ).fetchall()
+        finally:
+            conn.close()
+    shots = [r["attr_value"] for r in rows if r["attr_type"] == "best_shot"][:5]
+    actions = [r["attr_value"] for r in rows if r["attr_type"] == "best_action"][:6]
+    guardrails = [r["attr_value"] for r in rows if r["attr_type"] == "quality_guardrail"][:4]
+    return {"best_shots": shots, "best_actions": actions, "guardrails": guardrails}
+
+
 def get_brain_stats() -> dict[str, Any]:
-    """Return live summary of everything the Self-Learning Brain has researched & learned."""
+    """Return live summary of everything the Self-Learning Brain has researched, reviewed & learned."""
     init_brain_db()
     with _DB_LOCK:
         conn = _connect_db()
@@ -1422,7 +1534,21 @@ def get_brain_stats() -> dict[str, Any]:
             ).fetchone()[0]
             stories_n = conn.execute("SELECT COUNT(*) FROM story_history").fetchone()[0]
             trends_n = conn.execute("SELECT COUNT(*) FROM trend_snapshots").fetchone()[0]
+            reviews_n = conn.execute("SELECT COUNT(*) FROM video_reviews").fetchone()[0]
+            avg_row = conn.execute("SELECT AVG(score) FROM video_reviews").fetchone()
+            avg_score = round(float(avg_row[0]), 1) if avg_row and avg_row[0] is not None else 0.0
 
+            recent_reviews = [
+                {
+                    "filename": r["filename"],
+                    "score": r["score"],
+                    "grade": r["grade"],
+                    "reviewed_at": r["reviewed_at"],
+                }
+                for r in conn.execute(
+                    "SELECT filename, score, grade, reviewed_at FROM video_reviews ORDER BY reviewed_at DESC LIMIT 6"
+                ).fetchall()
+            ]
             recent_topics = [
                 {
                     "topic": r["query"],
@@ -1446,6 +1572,7 @@ def get_brain_stats() -> dict[str, Any]:
                     """
                     SELECT keyword, attr_type, attr_value, weight, source
                     FROM learned_patterns
+                    WHERE keyword != '__animation_global__'
                     ORDER BY CASE WHEN source IN ('user_teach', 'user_edit') THEN 0 ELSE 1 END, weight DESC, updated_at DESC
                     LIMIT 14
                     """
@@ -1460,6 +1587,9 @@ def get_brain_stats() -> dict[str, Any]:
         "user_taught_rules": user_rules_n,
         "stories_remembered": stories_n,
         "trends_tracked": trends_n,
+        "videos_reviewed": reviews_n,
+        "avg_video_score": avg_score,
+        "recent_reviews": recent_reviews,
         "recent_topics": recent_topics,
         "top_learned_rules": top_rules,
     }

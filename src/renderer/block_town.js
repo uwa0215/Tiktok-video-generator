@@ -3168,7 +3168,7 @@
             u.body.position.y = Math.abs(Math.cos(ph)) * 0.14;
             u.body.rotation.x = 0.2;
           } else if (isCheer) {
-            // Smiling fans with phones cleanly flanking the outer edges — NEVER blocking hero faces or counters!
+            // Smiling fans cleanly flanking outer edges and strictly z <= -0.4 outdoors so NO fan ever blocks the camera lens!
             const isCmd = activeLocation === "monitor_command";
             const isMarket = activeLocation === "night_market";
             const side = i % 2 === 0 ? -1 : 1;
@@ -3177,8 +3177,8 @@
               ? side * (3.15 + (row % 3) * 0.85)
               : isMarket
               ? side * (3.15 + (row % 2) * 0.85)
-              : side * (2.6 + (i % 3) * 0.95);
-            const gz = isCmd ? -1.4 + row * 0.72 : isMarket ? -6.2 + row * 2.1 : -9.5 + row * 2.4;
+              : side * (2.8 + (i % 3) * 0.95);
+            const gz = isCmd ? -1.4 + row * 0.72 : isMarket ? -8.4 + row * 1.15 : -11.5 + row * 1.45;
             a.position.set(gx, isCmd ? -0.35 : 0, gz);
             a.rotation.y = Math.atan2(-gx, (isCmd ? 0.2 : 0.6) - gz);
             const bounce = Math.abs(Math.sin(localT * 5.4 + i * 1.3));
@@ -3201,10 +3201,11 @@
             const isCmd = activeLocation === "monitor_command";
             const side = i % 2 === 0 ? -1 : 1;
             const row = Math.floor(i / 2);
-            const gx = isCmd ? side * (1.45 + (row % 3) * 0.92) : side * (2.2 + (i % 3) * 0.9);
-            const gz = isCmd ? 0.6 + row * 0.85 : -8 + row * 3.0;
-            a.position.set(gx, 0, gz);
-            a.rotation.y = Math.atan2(-gx, (isCmd ? -0.6 : 0) - gz);
+            // Keep crowds cleanly on flanks and outdoors strictly at z <= -0.4 so NO NPC head ever hits the camera lens!
+            const gx = isCmd ? side * (2.65 + (row % 3) * 0.9) : side * (2.7 + (i % 3) * 0.95);
+            const gz = isCmd ? -1.1 + row * 0.72 : -11.5 + row * 1.45;
+            a.position.set(gx, isCmd ? -0.35 : 0, gz);
+            a.rotation.y = Math.atan2(-gx, (isCmd ? -0.4 : 0) - gz);
             if (isZombie || isShadow) {
               u.lA.rotation.x = -1.2;
               u.rA.rotation.x = -1.2;

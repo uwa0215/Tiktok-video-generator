@@ -11,6 +11,7 @@ from src.assemble import assemble_video
 from src.audio import build_story_audio
 from src.renderer.render_scenes import render_story_scenes
 from src.story_schema import StoryConfig
+from src.video_reviewer import review_rendered_video
 
 PipelineProgress = Optional[Callable[[float, str, str], None]]
 # Callback signature: (overall_percent_0_to_100, stage_label, detail_message)
@@ -62,8 +63,8 @@ def generate_story_video(
             on_progress=lambda frac, m: emit(22.0 + frac * 66.0, "3/4 3D Block-Town Render", m),
         )
 
-        # Stage 4: FFmpeg Assembly (88% -> 100%)
-        emit(88.0, "4/4 FFmpeg Video Mastering", "Stitching scenes & burning Tagalog captions...")
+        # Stage 4: FFmpeg Assembly (88% -> 96%)
+        emit(88.0, "4/5 FFmpeg Video Mastering", "Stitching scenes & burning captions...")
         assemble_video(
             scene_clips=scene_clips,
             master_wav=audio_res.master_wav,
@@ -73,15 +74,33 @@ def generate_story_video(
             fps=story.fps,
             width=story.width,
             height=story.height,
-            on_progress=lambda frac, m: emit(88.0 + frac * 12.0, "4/4 FFmpeg Video Mastering", m),
+            on_progress=lambda frac, m: emit(88.0 + frac * 8.0, "4/5 FFmpeg Video Mastering", m),
         )
+
+        # Stage 5: Automatic Post-Render Quality Review & Continuous Self-Learning (96% -> 100%)
+        emit(96.5, "5/5 Auto Video Review & Brain Learning", "Reviewing frames, audio, opening & teaching AI Brain...")
+        review_report = None
+        try:
+            review_report = review_rendered_video(
+                mp4_path=final_mp4,
+                story=story,
+                record_to_brain=True,
+            )
+            print(
+                f"  [AutoReview] {final_mp4.name} -> Score {review_report['score']}/100 ({review_report['grade']}), "
+                f"issues={len(review_report['issues'])}, frames={review_report['visual_audit']['frames_checked']}",
+                flush=True,
+            )
+        except Exception as exc:
+            print(f"  [AutoReview] Review skipped ({exc})", flush=True)
 
         elapsed = time.perf_counter() - t0
         size_mb = final_mp4.stat().st_size / (1024 * 1024)
+        score_note = f" • Quality {review_report['score']}/100 ({review_report['grade']})" if review_report else ""
         emit(
             100.0,
             "Completed",
-            f"Ready! {final_mp4.name} ({audio_res.total_duration:.1f}s, {size_mb:.2f} MB in {elapsed:.1f}s)",
+            f"Ready! {final_mp4.name} ({audio_res.total_duration:.1f}s, {size_mb:.2f} MB in {elapsed:.1f}s){score_note}",
         )
         return {
             "output_path": str(final_mp4),
@@ -90,6 +109,7 @@ def generate_story_video(
             "size_mb": round(size_mb, 2),
             "elapsed_sec": round(elapsed, 1),
             "scenes_count": len(story.scenes),
+            "review": review_report,
         }
     finally:
         if not keep_temp and work_dir.exists():

@@ -1355,6 +1355,70 @@ code {
   font-size: 0.72rem;
 }
 
+/* AUTOMATIC VIDEO QUALITY REVIEW CARD */
+.video-review-card {
+  margin-top: 12px;
+  background: rgba(15, 23, 42, 0.84);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 0.76rem;
+}
+
+.vr-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+
+.vr-grade {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-weight: 800;
+  font-size: 0.72rem;
+}
+
+.vr-good {
+  background: rgba(16, 185, 129, 0.18);
+  color: #6ee7b7;
+  border: 1px solid rgba(16, 185, 129, 0.45);
+}
+
+.vr-mid {
+  background: rgba(245, 158, 11, 0.18);
+  color: #fcd34d;
+  border: 1px solid rgba(245, 158, 11, 0.45);
+}
+
+.vr-low {
+  background: rgba(239, 68, 68, 0.2);
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.45);
+}
+
+.vr-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  line-height: 1.4;
+}
+
+.vr-ok {
+  color: #86efac;
+}
+
+.vr-issue {
+  color: #fcd34d;
+}
+
+.vr-rec {
+  color: #d8b4fe;
+}
+
 /* TOAST */
 .toast {
   position: fixed;
