@@ -55,11 +55,33 @@ STOPWORDS = {
     "what", "which", "who", "will", "have", "been", "were", "their", "there", "they", "them",
     "then", "than", "also", "just", "only", "over", "under", "after", "before", "while",
     "story", "town", "people", "everyone", "every", "someone", "attempt", "gain", "make",
+    "create", "write", "generate", "give", "parody", "parady", "issue", "issues", "today",
+    "viral", "trend", "trending", "craze", "ordinary", "local", "caught", "middle", "twist",
+    "surprising", "discovers", "behind", "talking", "stop", "can't", "cant", "real", "news",
     "ang", "mga", "sa", "ng", "na", "ay", "at", "ni", "si", "ko", "mo", "ka", "ito", "iyan",
     "iyon", "para", "dahil", "kapag", "tuwing", "bawat", "isang", "bayang", "bayan", "kwento",
     "kung", "pero", "kasi", "lang", "naman", "talaga", "yung", "nung", "dito", "doon", "wala",
     "may", "hindi", "bawal", "lahat", "tao", "siya", "niya", "sila", "nila", "kami", "tayo",
-    "in", "on", "of", "to", "a", "an", "is", "are", "was", "be", "by", "as", "or", "it", "his", "her",
+    "ngayong", "araw", "usap", "usapan", "buong", "residente", "biglang", "nasangkot", "gitna",
+    "kasikatan", "nadiskubre", "nakakagulat", "likod", "gumising", "balitang", "saksi", "nagbunyag",
+    "in", "on", "of", "to", "a", "an", "is", "are", "was", "be", "by", "as", "or", "it", "his", "her", "me",
+}
+
+ACRONYM_EXPANSIONS: dict[str, str] = {
+    "pbb": "Pinoy Big Brother",
+    "pba": "Philippine Basketball Association",
+    "nbl": "National Basketball League",
+    "nba": "NBA Basketball",
+    "uaap": "UAAP Philippines",
+    "bgc": "Bonifacio Global City",
+    "mpl": "Mobile Legends MPL",
+    "mlbb": "Mobile Legends",
+    "sb19": "SB19 P-pop",
+    "bini": "BINI P-pop",
+    "pagasa": "PAGASA weather typhoon",
+    "mmda": "MMDA Manila traffic",
+    "mrt": "Manila MRT train",
+    "lrt": "Manila LRT train",
 }
 
 # Profession / Archetype Visual Grounding Dictionary (expanded continuously by SQLite learned_patterns!)
@@ -161,8 +183,8 @@ ROLE_VISUAL_CATALOG: list[dict[str, Any]] = [
         "prop_hint": "office_counter",
     },
     {
-        "triggers": ["streamer", "vlogger", "youtuber", "tiktoker", "influencer", "gamer", "esports", "hacker", "programmer", "coder", "developer", "ai", "robot", "tech", "crypto", "livestream", "viral", "podcast"],
-        "label": "Creator / Tech Streamer",
+        "triggers": ["pbb", "pinoy big brother", "big brother", "housemate", "housemates", "eviction", "confession room", "reality show", "kuya", "streamer", "vlogger", "youtuber", "tiktoker", "influencer", "gamer", "esports", "hacker", "programmer", "coder", "developer", "ai", "robot", "tech", "crypto", "livestream", "viral", "podcast"],
+        "label": "Reality TV / Creator / Streamer",
         "outfit": "hoodie",
         "shirt_color": "#7c3aed",
         "pants_color": "#1e293b",
@@ -203,7 +225,7 @@ ROLE_VISUAL_CATALOG: list[dict[str, Any]] = [
         "mood": "day",
     },
     {
-        "triggers": ["basketball", "pba", "nba", "gilas", "athlete", "boxer", "boxing", "pacquiao", "gymnast", "yulo", "volleyball", "runner", "marathon", "olympics", "champion", "tournament", "coach", "jersey"],
+        "triggers": ["basketball", "pba", "nba", "nbl", "nbl27", "gilas", "squad", "athlete", "boxer", "boxing", "pacquiao", "gymnast", "yulo", "volleyball", "runner", "marathon", "olympics", "champion", "tournament", "coach", "jersey"],
         "label": "Athlete / Champion",
         "outfit": "vest",
         "shirt_color": "#1d4ed8",
@@ -460,17 +482,21 @@ def _clean_html_snippet(raw: str) -> str:
 
 
 def _build_search_queries(raw_prompt: str) -> tuple[str, str]:
-    """Build laser-focused factual topic/place query + visual appearance query (skipping fictional first names!)."""
+    """Build laser-focused factual topic/place query + visual appearance query (with PH acronym expansion!)."""
     prompt_l = raw_prompt.lower()
+    expanded_terms: list[str] = []
+    # 0. Expand popular PH/Global acronyms & alphanumeric league tags (e.g., "pbb" -> "Pinoy Big Brother", "NBL27" -> "National Basketball League")
+    for acr, full_name in ACRONYM_EXPANSIONS.items():
+        if re.search(rf"\b{re.escape(acr)}\d*\b", prompt_l):
+            if full_name not in expanded_terms:
+                expanded_terms.append(full_name)
+
     # 1. Detect real-world geographic / landmark terms first so Wikipedia nails the real setting!
     known_places: list[str] = []
     for trigs in BIOME_TRIGGERS.values():
         for t in trigs:
             if len(t) >= 4 and _has_phrase(prompt_l, [t]) and t not in known_places:
                 known_places.append(t)
-    # Expand common PH abbreviations for sharper Wikipedia hits
-    if _has_phrase(prompt_l, ["bgc"]):
-        known_places.insert(0, "Bonifacio Global City")
 
     # 2. Detect real-world professions / roles / cultural topics
     known_roles: list[str] = []
@@ -480,30 +506,27 @@ def _build_search_queries(raw_prompt: str) -> tuple[str, str]:
                 known_roles.append(t)
                 break
 
-    # 3. Multi-word capitalized proper nouns (real public figures / brands / places like "Emma Watson", "Kerwin Noja", "BGC Manila")
-    # Skip single-word sentence-leading fictional character names ("Marco is a...", "Mika is a...")
-    multi_proper = re.findall(r"\b[A-Z][a-zA-Z0-9]{2,}\s+[A-Z][a-zA-Z0-9]{2,}(?:\s+[A-Z][a-zA-Z0-9]{2,})?\b", raw_prompt)
-    ignore_start = {"The", "This", "That", "When", "Every", "Meet", "Until", "Even", "While", "After", "Before", "Suddenly", "One", "Day", "Today"}
+    # 3. Multi-word capitalized proper nouns (real public figures / brands / places like "Emma Watson", "NBL27 Squad Update")
+    multi_proper = re.findall(r"\b[A-Z][a-zA-Z0-9]{1,}\s+[A-Z][a-zA-Z0-9]{2,}(?:\s+[A-Z][a-zA-Z0-9]{2,})?\b", raw_prompt)
+    ignore_start = {"The", "This", "That", "When", "Every", "Meet", "Until", "Even", "While", "After", "Before", "Suddenly", "One", "Day", "Today", "Ngayong", "Isang", "Create", "Make", "Write"}
     entities = [p for p in multi_proper if p.split()[0] not in ignore_start][:2]
 
     tokens = [t for t in _extract_tokens(raw_prompt) if " " not in t]
-    # Build main factual query prioritizing real places + roles + multi-word entities!
     parts: list[str] = []
-    for item in (known_places[:2] + known_roles[:2] + entities[:2]):
+    for item in (expanded_terms[:2] + known_places[:2] + entities[:2] + known_roles[:1]):
         if item.lower() not in " ".join(parts).lower():
             parts.append(item)
     if len(parts) < 2:
-        # Exclude the very first word if it looks like a fictional protagonist name followed by "is a / was a / drives / works"
         lead_match = re.match(r"^\s*([A-Z][a-z]{2,})\s+(?:is|was|works|drives|lives|tries|wants|paddles|walks)\b", raw_prompt)
         skip_first = lead_match.group(1).lower() if lead_match else ""
         for tok in tokens:
             if tok != skip_first and tok not in " ".join(parts).lower():
                 parts.append(tok)
-            if len(parts) >= 4:
+            if len(parts) >= 3:
                 break
 
-    main_q = " ".join(parts[:4]).strip() or " ".join(tokens[:5]) or raw_prompt[:60]
-    visual_subject = (known_roles[0] if known_roles else "") + " " + (known_places[0] if known_places else "")
+    main_q = " ".join(parts[:3]).strip() or " ".join(tokens[:4]) or raw_prompt[:60]
+    visual_subject = (expanded_terms[0] if expanded_terms else "") or (known_roles[0] if known_roles else "") + " " + (known_places[0] if known_places else "")
     visual_q = f"{(visual_subject.strip() or main_q)} appearance uniform scenery"
     return main_q[:90], visual_q[:110]
 
@@ -1075,6 +1098,15 @@ def research_topic_online(
         results.extend(f_ddg.result())
         results.extend(f_news.result())
         trends = f_trends.result()
+
+    # Fallback: if multi-word query yielded 0 results, retry Wikipedia + News on the core 2 keywords!
+    if not results and len(main_q.split()) > 2:
+        short_q = " ".join(main_q.split()[:2])
+        with ThreadPoolExecutor(max_workers=2) as ex2:
+            r1 = ex2.submit(_search_wikipedia, short_q, "en", 3)
+            r2 = ex2.submit(_search_google_news_rss, short_q, "PH", 3)
+            results.extend(r1.result())
+            results.extend(r2.result())
 
     # Deduplicate snippets cleanly
     seen_titles: set[str] = set()
