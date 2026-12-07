@@ -26,6 +26,7 @@ from src.intelligence import (
     VALID_HOUSE_STYLES,
     VALID_LOCATIONS,
     VALID_OUTFITS,
+    VALID_SPECIES,
     get_animation_quality_guidance,
     learn_from_story,
     research_topic_online,
@@ -369,6 +370,12 @@ def _enforce_sa_bayang_ito_and_quality(story: StoryConfig) -> StoryConfig:
                     ch.action = "head_turn" if c_idx == 0 else "point_cheer"
                 elif idx % 2 == 1:
                     ch.action = fallback_acts[(idx + c_idx) % len(fallback_acts)]
+        # Ensure towering Giants / Giant Robots / Giant Monsters have generous stage spacing & never overlap humans!
+        cast_scales = {c.id: c.scale for c in story.cast}
+        for ch in sc.characters:
+            if cast_scales.get(ch.id, 1.0) >= 2.0:
+                px, py, pz = ch.position
+                ch.position = (2.25 if px >= 0 else -2.25, py, min(pz, -2.8))
     return story
 
 
@@ -703,32 +710,60 @@ def _apply_research_to_cast(
     cast: list[CharacterConfig],
     research_dossier: Optional[dict[str, Any]],
 ) -> None:
-    """Apply online-researched & Brain-learned visual accuracy to the protagonist's 3D appearance."""
+    """Apply online-researched & Brain-learned visual accuracy + multi-species casting (giants, robots, monsters, etc.)!"""
     if not research_dossier or not cast:
         return
-    lead_look = (research_dossier.get("visual") or {}).get("lead_appearance") or {}
-    if not lead_look:
-        return
-    lead = next((c for c in cast if c.id == "lead"), cast[0])
-    if lead_look.get("gender") in ("male", "female"):
-        lead.gender = lead_look["gender"]
-        lead.scale = 0.97 if lead.gender == "female" else 1.02
-    if lead_look.get("outfit") in VALID_OUTFITS:
-        lead.outfit = lead_look["outfit"]
-    if str(lead_look.get("shirt_color", "")).startswith("#"):
-        lead.shirt_color = lead_look["shirt_color"]
-    if str(lead_look.get("pants_color", "")).startswith("#"):
-        lead.pants_color = lead_look["pants_color"]
-    if str(lead_look.get("accent_color", "")).startswith("#"):
-        lead.accent_color = lead_look["accent_color"]
-    if lead_look.get("hair_style") in VALID_HAIRSTYLES:
-        lead.hair_style = lead_look["hair_style"]
-    if lead_look.get("accessory") in VALID_ACCESSORIES:
-        lead.accessory = lead_look["accessory"]
-    if isinstance(lead_look.get("glasses"), bool):
-        lead.glasses = lead_look["glasses"]
-    if lead_look.get("facial_hair") in ("none", "mustache", "beard"):
-        lead.facial_hair = lead_look["facial_hair"]
+    vis = research_dossier.get("visual") or {}
+    lead_look = vis.get("lead_appearance") or {}
+    cast_by_id = {c.id: c for c in cast}
+    lead = cast_by_id.get("lead", cast[0])
+
+    if lead_look:
+        if lead_look.get("species") in VALID_SPECIES:
+            lead.species = lead_look["species"]
+            lead.is_zombie = lead.species == "zombie"
+        if lead_look.get("gender") in ("male", "female"):
+            lead.gender = lead_look["gender"]
+            if lead.species == "human":
+                lead.scale = 0.97 if lead.gender == "female" else 1.02
+        if isinstance(lead_look.get("scale"), (int, float)) and 0.5 <= float(lead_look["scale"]) <= 4.0:
+            lead.scale = float(lead_look["scale"])
+        if lead_look.get("outfit") in VALID_OUTFITS:
+            lead.outfit = lead_look["outfit"]
+        if str(lead_look.get("shirt_color", "")).startswith("#"):
+            lead.shirt_color = lead_look["shirt_color"]
+        if str(lead_look.get("pants_color", "")).startswith("#"):
+            lead.pants_color = lead_look["pants_color"]
+        if str(lead_look.get("accent_color", "")).startswith("#"):
+            lead.accent_color = lead_look["accent_color"]
+        if lead_look.get("hair_style") in VALID_HAIRSTYLES:
+            lead.hair_style = lead_look["hair_style"]
+        if lead_look.get("accessory") in VALID_ACCESSORIES:
+            lead.accessory = lead_look["accessory"]
+        if isinstance(lead_look.get("glasses"), bool):
+            lead.glasses = lead_look["glasses"]
+        if lead_look.get("facial_hair") in ("none", "mustache", "beard"):
+            lead.facial_hair = lead_look["facial_hair"]
+
+    # Apply story-driven non-human species (giants, monsters, robots, aliens, ghosts, angels, demons, knights!) to supporting cast!
+    cast_species = vis.get("cast_species") or {}
+    for slot_id, sp_info in cast_species.items():
+        ch = cast_by_id.get(slot_id)
+        if not ch or not isinstance(sp_info, dict):
+            continue
+        sp = sp_info.get("species")
+        if sp in VALID_SPECIES:
+            ch.species = sp
+            ch.is_zombie = sp == "zombie"
+            if isinstance(sp_info.get("scale"), (int, float)):
+                ch.scale = max(0.6, min(3.8, float(sp_info["scale"])))
+            if str(sp_info.get("shirt_color", "")).startswith("#"):
+                ch.shirt_color = sp_info["shirt_color"]
+            if str(sp_info.get("accent_color", "")).startswith("#"):
+                ch.accent_color = sp_info["accent_color"]
+            if sp != "human":
+                ch.glasses = False
+                ch.accessory = "none"
 
 
 def _apply_research_to_town(
@@ -764,6 +799,7 @@ def _compact_research_brief(dossier: Optional[dict[str, Any]]) -> Optional[dict[
         "learned_hits": (dossier.get("learned_hits") or [])[:6],
         "visual_reasons": (vis.get("reasons") or [])[:5],
         "lead_appearance": vis.get("lead_appearance") or {},
+        "detected_species": vis.get("detected_species") or [],
         "world": {
             "biome": (vis.get("world") or {}).get("biome"),
             "house_style": (vis.get("world") or {}).get("house_style"),
@@ -1284,6 +1320,48 @@ def _build_archetype(
         "harbor_pier": "pantalan",
         "forest_shrine": "gubat",
     }.get(world["hub_loc"], "bayan")
+
+    # 0b. VIRAL TIKTOK "IN THIS TOWN" GIANTS / GIANT ROBOTS / MONSTERS / SCI-FI CREATURES!
+    if _has_word(r, ["giant", "giants", "higante", "higanteng", "dambuhala", "dambuhalang", "titan", "robot", "robots", "mecha", "cyborg", "monster", "monsters", "halimaw", "alien", "aliens", "angel", "anghel", "demon", "demonyo", "demonyong", "knight", "mandirigma"]):
+        is_robot_story = _has_word(r, ["robot", "robots", "mecha", "cyborg", "machine", "android"])
+        is_giant_story = _has_word(r, ["giant", "giants", "higante", "higanteng", "dambuhala", "dambuhalang", "titan", "taller than buildings"])
+        creature_tl = "higanteng robot" if (is_robot_story and is_giant_story) else ("mga robot" if is_robot_story else ("mga higante" if is_giant_story else "mga halimaw"))
+        return {
+            "kind": "creature_titan",
+            "bgm_mood": "tense",
+            "hook_mood": "sunset",
+            "day_mood": "day",
+            "dusk_mood": "sunset",
+            "night_mood": "night",
+            "alert_mood": "red_alert",
+            "sky_anomaly": "red_moon",
+            "prop_type": "warning_sign",
+            "prop_label": "TITAN ALERT" if is_giant_story else ("ROBOT ZONE" if is_robot_story else "MONSTER ZONE"),
+            "secret_loc": "monitor_command",
+            "house_height_mode": "tiered_extreme" if is_robot_story else "varied",
+            "streetlight_color": "#38bdf8" if is_robot_story else "#ff9e64",
+            "climax_light": "#ef4444",
+            "cold_open": f"Sa bayang ito, {clean_rule}... at bawat gabi ay yumayanig ang buong {town_name} sa mga yabag ng {creature_tl}! Ang pangalan ko ay {lead}.",
+            "hook_intro": f"Mula nang lumitaw ang {creature_tl} na mas matangkad pa sa mga gusali, bawat pamilya sa {town_name} ay sumusunod sa mahigpit na batas upang makaligtas!",
+            "personal_stake": f"Sa ilalim ng lupa at sa gitna ng lungsod, iba-iba ang mundo ng mga nakatira—may mga nagtatago sa salamin, may mga bakal na pader, at may lihim na bantay.",
+            "home_dialogue": f"Hingal na nagbabala si {friend}: '{lead}, huwag kang gagawa ng kahit isang ingay kapag dumaan sila!' Ngunit napansin ni {lead} na hindi sila sinusugod ng {creature_tl}!",
+            "elder_lore": f"Tumayo sa harap nila ang dambuhalang si {elder}—nagniningning ang mga mata nito habang nagbabala na may mas malalim na lihim sa likod ng batas ng {town_name}!",
+            "rooftop_clue": f"Mula sa pinakamataas na gusali, nakita ni {lead} ang kumikislap na senyas sa dibdib ng dambuhalang nilalang—parang nakakonekta ito sa buong bayan!",
+            "bridge_clue": f"Iniabot ng batang si {kid} ang isang kumikinang na metal core: '{lead_honorific} {lead}, nahulog po ito mula sa dambuhalang bantay kanina!'",
+            "curfew_panic": f"Pagsapit ng gabi, umalingawngaw ang sirena sa buong {town_name} at nagtakbuhan ang lahat nang yumanig ang kalsada sa bawat hakbang!",
+            "alley_sneak": f"Habang nagtatago ang lahat, lakas-loob na tinahak ni {lead} ang gitna ng kalsada patungo sa dambuhalang anino sa dulo ng {hub_tagalog}.",
+            "friend_warn": f"Biglang sumulpot si {friend}: '{lead}, bumalik ka! Diretso silang nakatingin sa atin!' Pero nang huminto sila, yumuko ang mga nilalang sa harap ni {lead}!",
+            "kid_danger": f"Itinuro ni {kid} ang higanteng bakal na pinto sa ilalim ng bayan kung saan nagmumula ang kulay-asul at pulang liwanag!",
+            "eruption": f"Nang idikit ni {lead} ang kanyang kamay sa dambuhalang pinto, biglang bumukas ang lihim na kontrol at nasilaw ang buong pasilyo!",
+            "rescue": f"Sa loob ay tumambad ang dambuhalang control center na may daan-daang live monitor na nagbabantay sa bawat kalye ng {town_name}!",
+            "violation": f"Lumapit si {lead} sa main terminal at tiningnan ang master blueprint ng buong bayan—at biglang lumabas ang sarili niyang pangalan sa screen!",
+            "closeup_terror": f"Sa isang iglap, nagpulang-dugo ang lahat ng monitor! Tumunog ang alarma: 'SYSTEM OVERRIDE — COMMANDER RETURNED!'",
+            "loophole": f"Humarap si {lead} nang pumasok ang mga higante, robot, at halimaw sa likod niya—hindi sila sumusugod, kundi naghihintay ng kanyang utos!",
+            "chamber_reveal": f"Tumambad ang lumang hologram ni {elder}: 'Hindi ginawa ang mga nilalang na ito para wasakin ang bayan—ginawa sila para protektahan ang buong {town_name} mula sa panganib sa labas!'",
+            "confession": f"Doon nalaman ni {lead} ang nakakagulat na katotohanan: ang buong {town_name} ay buhay lamang dahil sa dambuhalang tagapagtanggol na kinatatakutan nila!",
+            "climax_sky": f"Sabay-sabay na lumuhod ang mga higante at dambuhalang bantay sa harap ni {lead} habang nagbibilang ang higanteng screen: sampu, siyam, walo!",
+            "outro_cta": f"Bumukas na ang lahat ng pinto ng {town_name} at nagsimula na ang Phase Two! Kung ikaw si {lead}, anong ipag-uutos mo sa mga higante at robot? I-comment mo!",
+        }
 
     # 0. BUNKER / ZOMBIE APOCALYPSE / SUBJECT ZERO (Viral Roblox-Blender Cinema Flagship!)
     if _has_word(r, ["bunker", "zombie", "apocalypse", "subject zero", "silong", "ilalim ng lupa"]):
@@ -1806,7 +1884,7 @@ Author a complete validated JSON StoryConfig for this premise: "{clean_rule}"
 {research_block}
 STRICT CINEMA DIRECTIVES:
 1. Exactly {n_scenes} scenes (target {int(target_duration)}s total, ~20-26 spoken words per scene). {lang_note}
-2. UNIQUE CAST: Invent a fresh protagonist (male or female) with iconic Roblox-cinema silhouette accurately reflecting the topic (outfit in ["casual","jacket","uniform","hoodie","dress","apron","vest","suit","labcoat","tattered"], accessory in ["backpack_scarf","backpack","scarf","badge","none"], hair_style in ["short","spiky","long","cap","bun","ponytail","curly","straw_hat","twin_buns","bob","side_part","beret","bandana"]).
+2. UNIQUE MULTI-SPECIES CAST: Invent fresh characters whose 3D species match the story! Set character.species in ["human","giant","monster","robot","alien","ghost","shadow","angel","demon","knight","zombie"] and character.scale (1.0 normal, 1.5-2.0 hulking monster/demon, 2.6-3.4 towering giant / giant robot!). For humans, pick outfit in ["casual","jacket","uniform","hoodie","dress","apron","vest","suit","labcoat","tattered"], accessory in ["backpack_scarf","backpack","scarf","badge","none"], hair_style in ["short","spiky","long","cap","bun","ponytail","curly","straw_hat","twin_buns","bob","side_part","beret","bandana"].
 3. USE HIGH-IMPACT CINEMA SETS from all 18 locations: ["main_street", "cutaway_underground", "underwater_dome", "luxury_mansion", "vault_corridor", "monitor_command", "abandoned_station", "town_plaza", "house_interior", "dark_alley", "rooftop", "control_room", "underground_vault", "park_bridge", "school_classroom", "night_market", "harbor_pier", "forest_shrine"].
 4. USE SIGNATURE VIRAL CAMERA SHOTS across acts:
    - Opening: "drone_dive", then "back_to_front_hero", then "elevator_descend" or "front_chase_pullback".

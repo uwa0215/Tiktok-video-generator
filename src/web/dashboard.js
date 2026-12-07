@@ -15,6 +15,7 @@
     "vault_corridor", "monitor_command", "abandoned_station",
   ];
   const MOOD_OPTIONS = ["day", "sunset", "night", "warm_indoor", "eerie", "storm", "red_alert"];
+  const SPECIES_OPTIONS = ["human", "giant", "monster", "robot", "alien", "ghost", "shadow", "angel", "demon", "knight", "zombie"];
   const OUTFIT_OPTIONS = ["casual", "jacket", "uniform", "hoodie", "dress", "apron", "vest", "suit", "labcoat", "tattered"];
   const HAIR_OPTIONS = ["short", "spiky", "long", "cap", "bun", "ponytail", "curly", "straw_hat", "twin_buns", "bob", "side_part", "beret", "bandana"];
   const ACC_OPTIONS = ["none", "backpack", "scarf", "badge", "backpack_scarf"];
@@ -32,6 +33,7 @@
   const researchNowBtn = document.getElementById("researchNowBtn");
   const researchCard = document.getElementById("researchCard");
   const teachKeywordInput = document.getElementById("teachKeywordInput");
+  const teachSpeciesSelect = document.getElementById("teachSpeciesSelect");
   const teachOutfitSelect = document.getElementById("teachOutfitSelect");
   const teachHairSelect = document.getElementById("teachHairSelect");
   const teachBiomeSelect = document.getElementById("teachBiomeSelect");
@@ -496,6 +498,8 @@
     const sources = briefOrDossier.sources || [];
     const reasons = vis.reasons || briefOrDossier.visual_reasons || [];
     const pills = [];
+    const spList = briefOrDossier.detected_species || (vis.detected_species || []);
+    if (spList.length) pills.push(`<span class="r-pill">👾 3D Cast Species: <strong>${escHtml(spList.join(", "))}</strong></span>`);
     if (world.biome) pills.push(`<span class="r-pill">🌍 Biome: <strong>${escHtml(world.biome)}</strong></span>`);
     if (lead.outfit) pills.push(`<span class="r-pill">👕 Outfit: <strong>${escHtml(lead.outfit)}</strong></span>`);
     if (lead.shirt_color) pills.push(`<span class="r-pill"><span class="color-dot" style="background:${escHtml(lead.shirt_color)}"></span> Color: ${escHtml(lead.shirt_color)}</span>`);
@@ -580,6 +584,7 @@
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             keyword: kw,
+            species: teachSpeciesSelect ? teachSpeciesSelect.value || null : null,
             outfit: teachOutfitSelect ? teachOutfitSelect.value || null : null,
             hair_style: teachHairSelect ? teachHairSelect.value || null : null,
             biome: teachBiomeSelect ? teachBiomeSelect.value || null : null,
@@ -619,32 +624,66 @@
 
     if (sbVisualEditor && story.cast && story.cast.length) {
       const lead = story.cast.find((c) => c.id === "lead") || story.cast[0];
+      const elder = story.cast.find((c) => c.id === "elder");
+      const friend = story.cast.find((c) => c.id === "friend");
       const town = story.town || {};
       sbVisualEditor.classList.remove("hidden");
       sbVisualEditor.innerHTML = `
-        <h4>🎨 Edit Protagonist Look (${escHtml(lead.name)}) & 3D World — Brain learns your changes permanently!</h4>
+        <h4>🎨 Edit Cast Species (Giants, Robots, Monsters, Angels...), Outfits & 3D World — Brain learns your changes!</h4>
         <div class="sb-visual-grid">
-          <label>Outfit
+          <label>Protagonist (${escHtml(lead.name)}) Species
+            <select id="sbLeadSpecies">${SPECIES_OPTIONS.map((s) => `<option value="${s}" ${(lead.species || "human") === s ? "selected" : ""}>${s}</option>`).join("")}</select>
+          </label>
+          <label>Lead Size Scale
+            <select id="sbLeadScale">
+              <option value="1.0" ${(lead.scale || 1) < 1.35 ? "selected" : ""}>1.0x Normal</option>
+              <option value="1.65" ${(lead.scale || 1) >= 1.35 && (lead.scale || 1) < 2.2 ? "selected" : ""}>1.65x Hulking</option>
+              <option value="2.9" ${(lead.scale || 1) >= 2.2 ? "selected" : ""}>2.9x Towering Giant</option>
+            </select>
+          </label>
+          ${elder ? `<label>Entity / Boss (${escHtml(elder.name)}) Species
+            <select id="sbElderSpecies">${SPECIES_OPTIONS.map((s) => `<option value="${s}" ${(elder.species || "human") === s ? "selected" : ""}>${s}</option>`).join("")}</select>
+          </label>` : ""}
+          ${friend ? `<label>Co-Star (${escHtml(friend.name)}) Species
+            <select id="sbFriendSpecies">${SPECIES_OPTIONS.map((s) => `<option value="${s}" ${(friend.species || "human") === s ? "selected" : ""}>${s}</option>`).join("")}</select>
+          </label>` : ""}
+          <label>Lead Outfit
             <select id="sbLeadOutfit">${OUTFIT_OPTIONS.map((o) => `<option value="${o}" ${lead.outfit === o ? "selected" : ""}>${o}</option>`).join("")}</select>
           </label>
-          <label>Shirt / Gear Color
+          <label>Primary Color
             <input type="color" id="sbLeadColor" value="${escHtml(lead.shirt_color || "#3a86ff")}" />
           </label>
           <label>Hair / Hat
             <select id="sbLeadHair">${HAIR_OPTIONS.map((h) => `<option value="${h}" ${lead.hair_style === h ? "selected" : ""}>${h}</option>`).join("")}</select>
-          </label>
-          <label>Accessory
-            <select id="sbLeadAcc">${ACC_OPTIONS.map((a) => `<option value="${a}" ${lead.accessory === a ? "selected" : ""}>${a}</option>`).join("")}</select>
           </label>
           <label>3D World Biome
             <select id="sbTownBiome">${BIOME_OPTIONS.map((b) => `<option value="${b}" ${town.biome === b ? "selected" : ""}>${b}</option>`).join("")}</select>
           </label>
         </div>
       `;
+      sbVisualEditor.querySelector("#sbLeadSpecies").addEventListener("change", (e) => {
+        lead.species = e.target.value;
+        lead.is_zombie = lead.species === "zombie";
+        if (lead.species === "giant" && (lead.scale || 1) < 2.2) lead.scale = 2.9;
+      });
+      sbVisualEditor.querySelector("#sbLeadScale").addEventListener("change", (e) => { lead.scale = parseFloat(e.target.value); });
+      if (elder) {
+        sbVisualEditor.querySelector("#sbElderSpecies").addEventListener("change", (e) => {
+          elder.species = e.target.value;
+          elder.is_zombie = elder.species === "zombie";
+          elder.scale = elder.species === "giant" ? 2.9 : (elder.species === "monster" || elder.species === "demon" ? 1.65 : 1.05);
+        });
+      }
+      if (friend) {
+        sbVisualEditor.querySelector("#sbFriendSpecies").addEventListener("change", (e) => {
+          friend.species = e.target.value;
+          friend.is_zombie = friend.species === "zombie";
+          friend.scale = friend.species === "giant" ? 2.6 : 1.05;
+        });
+      }
       sbVisualEditor.querySelector("#sbLeadOutfit").addEventListener("change", (e) => { lead.outfit = e.target.value; });
       sbVisualEditor.querySelector("#sbLeadColor").addEventListener("input", (e) => { lead.shirt_color = e.target.value; });
       sbVisualEditor.querySelector("#sbLeadHair").addEventListener("change", (e) => { lead.hair_style = e.target.value; });
-      sbVisualEditor.querySelector("#sbLeadAcc").addEventListener("change", (e) => { lead.accessory = e.target.value; });
       sbVisualEditor.querySelector("#sbTownBiome").addEventListener("change", (e) => {
         if (!currentStoryboard.town) currentStoryboard.town = {};
         currentStoryboard.town.biome = e.target.value;

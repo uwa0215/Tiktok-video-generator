@@ -331,6 +331,85 @@ MALE_CUES = {
     "king", "prince", "actor", "male", "lalaki", "tito", "lolo", "boyfriend", "husband", "mr",
 }
 
+VALID_SPECIES = {
+    "human", "giant", "monster", "robot", "alien", "ghost", "shadow", "angel", "demon", "knight", "zombie",
+}
+
+SPECIES_CATALOG: list[dict[str, Any]] = [
+    {
+        "species": "giant",
+        "triggers": ["giant", "giants", "titan", "titans", "higante", "higanteng", "dambuhala", "dambuhalang", "colossus", "colossal", "taller than buildings", "kapre", "kapreng", "behemoth"],
+        "default_scale": 2.9,
+        "shirt_color": "#57534e",
+        "accent_color": "#f59e0b",
+    },
+    {
+        "species": "robot",
+        "triggers": ["robot", "robots", "cyborg", "android", "mecha", "mech", "automaton", "iron giant", "metal titan", "mechanical"],
+        "default_scale": 1.18,
+        "giant_scale": 2.85,
+        "shirt_color": "#64748b",
+        "accent_color": "#38bdf8",
+    },
+    {
+        "species": "monster",
+        "triggers": ["monster", "monsters", "halimaw", "beast", "kaiju", "aswang", "dragon", "mutant", "werewolf", "creature", "manananggal", "man-eating"],
+        "default_scale": 1.65,
+        "giant_scale": 2.75,
+        "shirt_color": "#365314",
+        "accent_color": "#facc15",
+    },
+    {
+        "species": "alien",
+        "triggers": ["alien", "aliens", "ufo", "extraterrestrial", "martian", "spaceship", "invader"],
+        "default_scale": 1.08,
+        "shirt_color": "#1e293b",
+        "accent_color": "#22d3ee",
+    },
+    {
+        "species": "ghost",
+        "triggers": ["ghost", "ghosts", "multo", "multong", "white lady", "spirit", "phantom", "specter", "poltergeist"],
+        "default_scale": 1.06,
+        "shirt_color": "#e0f2fe",
+        "accent_color": "#38bdf8",
+    },
+    {
+        "species": "shadow",
+        "triggers": ["shadow", "shadows", "anino", "aninong", "void creature", "dark entity", "shadow person"],
+        "default_scale": 1.15,
+        "shirt_color": "#09090b",
+        "accent_color": "#9333ea",
+    },
+    {
+        "species": "angel",
+        "triggers": ["angel", "angels", "anghel", "diwata", "diwatang", "seraph", "guardian angel", "winged"],
+        "default_scale": 1.12,
+        "shirt_color": "#f8fafc",
+        "accent_color": "#facc15",
+    },
+    {
+        "species": "demon",
+        "triggers": ["demon", "demons", "demonyo", "demonyong", "devil", "engkanto", "engkantong", "underworld", "hellhound", "fiend"],
+        "default_scale": 1.42,
+        "shirt_color": "#7f1d1d",
+        "accent_color": "#ef4444",
+    },
+    {
+        "species": "knight",
+        "triggers": ["knight", "knights", "warrior", "mandirigma", "mandirigmang", "paladin", "armored", "samurai", "sword"],
+        "default_scale": 1.14,
+        "shirt_color": "#94a3b8",
+        "accent_color": "#dc2626",
+    },
+    {
+        "species": "zombie",
+        "triggers": ["zombie", "zombies", "infected", "undead", "walker"],
+        "default_scale": 1.02,
+        "shirt_color": "#52525b",
+        "accent_color": "#84cc16",
+    },
+]
+
 VALID_OUTFITS = {"casual", "jacket", "uniform", "hoodie", "dress", "apron", "vest", "suit", "labcoat", "tattered"}
 VALID_HAIRSTYLES = {
     "short", "spiky", "long", "cap", "bun", "ponytail", "curly",
@@ -998,8 +1077,66 @@ def _extract_visual_grounding(
             world_look.setdefault("house_style", "quiet_barrio")
             world_look.setdefault("preferred_locations", ["forest_shrine", "park_bridge", "abandoned_station", "house_interior"])
 
+    # 4b. Multi-Species Detection (Giants, Monsters, Robots, Aliens, Ghosts, Shadows, Angels, Demons, Knights, Zombies!)
+    detected_species: list[dict[str, Any]] = []
+    has_giant_mod = _has_phrase(prompt_l, ["giant", "giants", "higante", "higanteng", "titan", "colossal", "huge", "dambuhala", "dambuhalang", "taller than buildings"])
+    for sp_spec in SPECIES_CATALOG:
+        if _has_phrase(prompt_l, sp_spec["triggers"]):
+            sc = sp_spec.get("giant_scale", sp_spec["default_scale"]) if (has_giant_mod and "giant_scale" in sp_spec) else sp_spec["default_scale"]
+            detected_species.append(
+                {
+                    "species": sp_spec["species"],
+                    "scale": sc,
+                    "shirt_color": sp_spec["shirt_color"],
+                    "accent_color": sp_spec["accent_color"],
+                }
+            )
+    # If user explicitly says "giant robot" or "giant monster", prioritize the scaled robot/monster over generic stone giant!
+    if len(detected_species) >= 2 and detected_species[0]["species"] == "giant":
+        if any(x["species"] in ("robot", "monster") for x in detected_species[1:]) and not _has_phrase(prompt_l, ["giants", "titan", "higante"]):
+            detected_species = [x for x in detected_species if x["species"] != "giant"]
+
+    cast_species: dict[str, dict[str, Any]] = {}
+    if detected_species:
+        # Classic viral "In this town, everyone is a [X] except me" -> keep lead HUMAN outsider, make town cast the species!
+        is_outsider_rule = bool(
+            re.search(r"\b(except me|maliban sa akin|hunt|attacks?|chases?|eat|fear|hide|nakatira|kasama ang mga tao)\b", prompt_l)
+        )
+        lead_is_creature = bool(
+            re.search(r"\b(i am a|ako ay isang|is a|ay isang)\s+(?:giant|monster|robot|alien|ghost|angel|demon|knight|cyborg|higante|halimaw)\b", prompt_l)
+        ) and not is_outsider_rule
+
+        if lead_is_creature:
+            first_sp = detected_species[0]
+            lead_look["species"] = first_sp["species"]
+            lead_look["scale"] = first_sp["scale"]
+            if "shirt_color" not in lead_look:
+                lead_look["shirt_color"] = first_sp["shirt_color"]
+            lead_look["accent_color"] = first_sp["accent_color"]
+            remaining = detected_species[1:]
+            for slot, sp_info in zip(["elder", "friend", "kid"], remaining or [first_sp]):
+                cast_species[slot] = sp_info
+        else:
+            # Keep protagonist human (or learned species) and assign detected creatures across elder (main towering entity), friend, kid!
+            slots = ["elder", "friend", "kid"]
+            for idx_s, sp_info in enumerate(detected_species[:3]):
+                cast_species[slots[idx_s]] = sp_info
+            # If only 1 creature type was mentioned (e.g. "everyone is a robot" or "giant monsters"), give BOTH elder (boss/giant) & friend that species!
+            if len(detected_species) == 1:
+                sp0 = dict(detected_species[0])
+                cast_species["elder"] = sp0
+                sp_small = dict(sp0)
+                if sp_small["scale"] > 2.0:
+                    sp_small["scale"] = 1.65
+                cast_species["friend"] = sp_small
+        sp_names = ", ".join(x["species"] for x in detected_species[:4])
+        reasons.append(f"Auto-cast 3D creature species for story: {sp_names}")
+
     # 5. APPLY LEARNED SQLITE MEMORY OVERRIDES (Self-Learning Brain gets Priority!)
     learned_applied: list[str] = []
+    if best_learned.get("species") in VALID_SPECIES:
+        lead_look["species"] = best_learned["species"]
+        learned_applied.append(f"species={best_learned['species']}")
     if best_learned.get("outfit") in VALID_OUTFITS:
         lead_look["outfit"] = best_learned["outfit"]
         learned_applied.append(f"outfit={best_learned['outfit']}")
@@ -1056,6 +1193,8 @@ def _extract_visual_grounding(
 
     return {
         "lead_appearance": lead_look,
+        "cast_species": cast_species,
+        "detected_species": [x["species"] for x in detected_species],
         "world": world_look,
         "reasons": reasons or ["Balanced modern Roblox-Blender visual profile"],
         "trend_angle": trend_angle,
@@ -1291,14 +1430,18 @@ def learn_from_user_edits(
     with _DB_LOCK:
         conn = _connect_db()
         try:
-            # 1. Detect Lead Appearance edits (outfit, colors, hair, accessory, glasses)
-            o_lead = orig_cast.get("lead", {})
-            e_lead = edit_cast.get("lead", {})
-            for k in ("outfit", "shirt_color", "pants_color", "accent_color", "hair_style", "accessory"):
-                if e_lead.get(k) and e_lead.get(k) != o_lead.get(k):
-                    diffs.append(f"lead.{k} -> {e_lead[k]}")
-                    for kw in tokens:
-                        _reinforce_pattern(conn, kw, k, str(e_lead[k]), delta=4.0, source="user_edit")
+            # 1. Detect Lead & Cast Appearance edits (species, scale, outfit, colors, hair, accessory)
+            for cid in ("lead", "elder", "friend", "kid"):
+                oc = orig_cast.get(cid, {})
+                ec = edit_cast.get(cid, {})
+                if not ec:
+                    continue
+                for k in ("species", "outfit", "shirt_color", "pants_color", "accent_color", "hair_style", "accessory"):
+                    if ec.get(k) and ec.get(k) != oc.get(k):
+                        diffs.append(f"{cid}.{k} -> {ec[k]}")
+                        if cid == "lead" or k == "species":
+                            for kw in tokens:
+                                _reinforce_pattern(conn, kw, k, str(ec[k]), delta=4.5, source="user_edit")
 
             # 2. Detect World / Biome edits
             o_town = original_story.get("town") or {}
@@ -1340,6 +1483,7 @@ def learn_from_user_edits(
 
 def teach_brain(
     keyword: str,
+    species: Optional[str] = None,
     outfit: Optional[str] = None,
     shirt_color: Optional[str] = None,
     hair_style: Optional[str] = None,
@@ -1349,16 +1493,21 @@ def teach_brain(
     mood: Optional[str] = None,
     note: Optional[str] = None,
 ) -> dict[str, Any]:
-    """Explicitly teach the AI Brain permanent visual & background preferences for any topic or keyword!"""
+    """Explicitly teach the AI Brain permanent species, visual & background preferences for any topic or keyword!"""
     init_brain_db()
     kws = _extract_tokens(keyword) or [keyword.strip().lower()]
     if keyword.strip().lower() not in kws:
         kws.insert(0, keyword.strip().lower())
     kws = kws[:4]
 
-    # Also auto-parse natural-language teaching notes if provided (e.g. "red jacket, coastal_bay, cap")
+    # Also auto-parse natural-language teaching notes if provided (e.g. "giant robot, red jacket, coastal_bay")
     if note:
         nl = note.lower()
+        if not species:
+            for sp in VALID_SPECIES:
+                if sp != "human" and _has_phrase(nl, [sp]):
+                    species = sp
+                    break
         if not outfit:
             for o in VALID_OUTFITS:
                 if _has_phrase(nl, [o]):
@@ -1390,6 +1539,9 @@ def teach_brain(
         conn = _connect_db()
         try:
             for kw in kws:
+                if species and species in VALID_SPECIES:
+                    _reinforce_pattern(conn, kw, "species", species, delta=6.5, source="user_teach")
+                    saved.append(f"{kw}: species={species}")
                 if outfit and outfit in VALID_OUTFITS:
                     _reinforce_pattern(conn, kw, "outfit", outfit, delta=6.0, source="user_teach")
                     saved.append(f"{kw}: outfit={outfit}")

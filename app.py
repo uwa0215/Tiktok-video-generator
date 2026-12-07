@@ -133,6 +133,7 @@ class ResearchTopicRequest(BaseModel):
 
 class TeachBrainRequest(BaseModel):
     keyword: str
+    species: Optional[str] = None
     outfit: Optional[str] = None
     shirt_color: Optional[str] = None
     hair_style: Optional[str] = None
@@ -305,6 +306,7 @@ def brain_teach(req: TeachBrainRequest) -> dict[str, Any]:
         raise HTTPException(status_code=400, detail="Enter a topic/keyword to teach the AI Brain.")
     res = teach_brain(
         keyword=req.keyword,
+        species=req.species,
         outfit=req.outfit,
         shirt_color=req.shirt_color,
         hair_style=req.hair_style,

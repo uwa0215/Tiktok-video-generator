@@ -288,14 +288,16 @@
       target = p1.clone().lerp(p2, 0.48);
     }
 
-    const rawDist = (camCfg.distance || 15.0) * sub.distScale;
-    const rawHeight = camCfg.height || 6.6;
+    const focusChar = sub.focusCharId && charactersMap[sub.focusCharId];
+    const focusScale = focusChar && focusChar.root ? Math.max(1.0, focusChar.root.scale.y || 1.0) : 1.0;
+    const scaleDistMult = focusScale > 1.45 ? 0.65 + focusScale * 0.42 : 1.0;
+    const rawDist = (camCfg.distance || 15.0) * sub.distScale * scaleDistMult;
+    const rawHeight = (camCfg.height || 6.6) * (focusScale > 1.45 ? 0.6 + focusScale * 0.45 : 1.0);
     const isGrandRoom = sceneObj && sceneObj.location === "luxury_mansion";
-    const dist = isIndoor ? Math.min(rawDist, isGrandRoom ? 14.5 : 10.0) : rawDist;
-    const height = isIndoor ? Math.min(rawHeight, isGrandRoom ? 6.8 : 4.7) : rawHeight;
+    const dist = isIndoor ? Math.min(rawDist, isGrandRoom ? 15.5 : 11.5) : rawDist;
+    const height = isIndoor ? Math.min(rawHeight, isGrandRoom ? 7.5 : 5.4) : rawHeight;
     const shot = sub.shot;
 
-    const focusChar = sub.focusCharId && charactersMap[sub.focusCharId];
     const charFacingYaw = focusChar && focusChar.getFacingYaw ? focusChar.getFacingYaw() : 0;
 
     const pos = new THREE.Vector3();
@@ -450,21 +452,21 @@
       pos.z = clamp(pos.z, -2.5, isGrandRoom ? 11.2 : 9.2);
     }
 
-    // 3D Character-Head Collision Safety Guard: NEVER let the camera clip inside any character's head/body!
+    // 3D Character-Head Collision Safety Guard (scale-aware for Giants & normal characters!):
     if (charactersMap) {
       for (const cid of Object.keys(charactersMap)) {
         const ch = charactersMap[cid];
         if (!ch || !ch.root || !ch.root.visible) continue;
         const cp = ch.root.position;
+        const chS = Math.max(1.0, ch.root.scale.y || 1.0);
         const dx = pos.x - cp.x;
-        const dy = pos.y - (cp.y + 1.9);
+        const dy = pos.y - (cp.y + 1.9 * chS);
         const dz = pos.z - cp.z;
         const distSq = dx * dx + dy * dy + dz * dz;
-        const minClear = 1.95;
+        const minClear = 1.95 * chS;
         if (distSq < minClear * minClear) {
-          // Push camera cleanly back toward +Z (viewer side) & slightly up so no head ever fills the lens!
-          pos.z = Math.max(pos.z + 1.65, cp.z + 2.35);
-          pos.y = Math.max(pos.y, cp.y + 2.15);
+          pos.z = Math.max(pos.z + 1.65 * chS, cp.z + 2.35 * chS);
+          pos.y = Math.max(pos.y, cp.y + 2.15 * chS);
         }
       }
     }

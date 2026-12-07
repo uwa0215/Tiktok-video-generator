@@ -9,6 +9,19 @@ from typing import Any, Literal, Optional
 from pydantic import BaseModel, Field, field_validator
 
 
+SpeciesType = Literal[
+    "human",
+    "giant",
+    "monster",
+    "robot",
+    "alien",
+    "ghost",
+    "shadow",
+    "angel",
+    "demon",
+    "knight",
+    "zombie",
+]
 MoodType = Literal["day", "sunset", "night", "eerie", "storm", "red_alert", "warm_indoor"]
 LocationType = Literal[
     "main_street",
@@ -190,6 +203,7 @@ class TownConfig(BaseModel):
 class CharacterConfig(BaseModel):
     id: str
     name: str
+    species: SpeciesType = "human"
     gender: Literal["male", "female"] = "male"
     shirt_color: str = "#3a86ff"
     pants_color: str = "#2b2d42"
@@ -219,7 +233,7 @@ class CharacterConfig(BaseModel):
     facial_hair: Literal["none", "mustache", "beard"] = "none"
     glasses: bool = False
     is_zombie: bool = False
-    scale: float = Field(default=1.0, ge=0.5, le=2.0)
+    scale: float = Field(default=1.0, ge=0.5, le=4.0)
 
 
 class SceneCharacterState(BaseModel):

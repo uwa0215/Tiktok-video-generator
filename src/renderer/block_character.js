@@ -203,17 +203,186 @@
     return tex;
   }
 
-  // Minimalist Roblox-Blender Anime Face (clean vertical dark eyes, shocked pinprick circles, NO cartoony blobs!)
+  // Minimalist Roblox-Blender Anime Face + Specialized Faces for Robot, Monster, Giant, Alien, Ghost, Shadow, Demon, Knight!
   function drawLiveFace(ctx, skinColor, params) {
     const W = 512;
     const H = 512;
-    const { expr, t, blink, pupilX, pupilY, talkOpen, isZombie, isFemale } = params;
+    const { expr, t, blink, pupilX, pupilY, talkOpen, isZombie, isFemale, species, accentHex } = params;
+    const sp = species || (isZombie ? "zombie" : "human");
 
     ctx.clearRect(0, 0, W, H);
     ctx.fillStyle = skinColor;
     ctx.fillRect(0, 0, W, H);
 
-    // Subtle soft cheek blush on non-zombie characters
+    const px = clamp(pupilX, -1, 1) * 14;
+    const py = clamp(pupilY, -1, 1) * 10;
+    const leftX = 186;
+    const rightX = 326;
+    const eyeY = 252;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+
+    // --- ROBOT MECHA LED VISOR FACE ---
+    if (sp === "robot") {
+      // Metallic face seam lines
+      ctx.strokeStyle = "rgba(15, 23, 42, 0.35)";
+      ctx.lineWidth = 6;
+      ctx.strokeRect(26, 26, 460, 460);
+      // Dark glossy visor band
+      ctx.fillStyle = "#090d16";
+      ctx.fillRect(58, 174, 396, 138);
+      ctx.strokeStyle = "#334155";
+      ctx.lineWidth = 8;
+      ctx.strokeRect(58, 174, 396, 138);
+      // Glowing cyan / crimson animated LED eyes inside visor
+      const ledCol = expr === "angry" || expr === "panic" ? "#ef4444" : (accentHex && accentHex !== "#ffffff" ? accentHex : "#38bdf8");
+      ctx.fillStyle = ledCol;
+      ctx.shadowColor = ledCol;
+      ctx.shadowBlur = 22;
+      const eyeH = blink > 0.7 ? 10 : expr === "angry" ? 30 : 48;
+      ctx.fillRect(leftX - 42 + px * 0.7, eyeY - eyeH / 2 + py * 0.5, 84, eyeH);
+      ctx.fillRect(rightX - 42 + px * 0.7, eyeY - eyeH / 2 + py * 0.5, 84, eyeH);
+      ctx.shadowBlur = 0;
+      // Glowing voice equalizer mouth grille
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(156, 354, 200, 56);
+      ctx.fillStyle = ledCol;
+      for (let b = 0; b < 7; b++) {
+        const bh = 10 + Math.abs(Math.sin(t * 14 + b * 1.1)) * (talkOpen > 0.1 ? 36 : 12);
+        ctx.fillRect(170 + b * 26, 382 - bh / 2, 16, bh);
+      }
+      return;
+    }
+
+    // --- MONSTER / DEMON FIERCE FANGED FACE ---
+    if (sp === "monster" || sp === "demon") {
+      const eyeGlow = sp === "demon" ? "#ef4444" : "#facc15";
+      // Glowing slanted beast eyes + slit pupils
+      for (const [ex, dir] of [[leftX, 1], [rightX, -1]]) {
+        ctx.fillStyle = "#18181b";
+        ctx.beginPath();
+        ctx.ellipse(ex, eyeY, 44, 30, dir * 0.25, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = eyeGlow;
+        ctx.beginPath();
+        ctx.ellipse(ex + px * 0.4, eyeY + py * 0.3, 34, 21, dir * 0.25, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#09090b";
+        ctx.beginPath();
+        ctx.ellipse(ex + px * 0.6, eyeY + py * 0.4, 9, 20, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      // Jagged fanged roar mouth
+      const mOpen = 36 + talkOpen * 42 + (expr === "angry" || expr === "shocked" ? 20 : 0);
+      ctx.fillStyle = "#450a0a";
+      ctx.strokeStyle = "#18181b";
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.roundRect(142, 336, 228, mOpen, 18);
+      ctx.fill();
+      ctx.stroke();
+      // Sharp white upper & lower fangs
+      ctx.fillStyle = "#f8fafc";
+      for (const fx of [166, 214, 298, 346]) {
+        ctx.beginPath();
+        ctx.moveTo(fx - 14, 338);
+        ctx.lineTo(fx, 338 + Math.min(34, mOpen * 0.72));
+        ctx.lineTo(fx + 14, 338);
+        ctx.closePath();
+        ctx.fill();
+      }
+      return;
+    }
+
+    // --- GIANT TITAN FACE (Molten glowing eyes, rugged carved brow & fierce grin) ---
+    if (sp === "giant") {
+      // Rugged stone-brow ridges
+      ctx.fillStyle = "rgba(15, 23, 42, 0.26)";
+      ctx.fillRect(102, 182, 308, 28);
+      for (const ex of [leftX, rightX]) {
+        ctx.fillStyle = "#1c1917";
+        ctx.beginPath();
+        ctx.arc(ex, eyeY, 34, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#fbbf24";
+        ctx.beginPath();
+        ctx.arc(ex + px * 0.5, eyeY + py * 0.5, 22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#fffbeb";
+        ctx.beginPath();
+        ctx.arc(ex - 5 + px * 0.5, eyeY - 5 + py * 0.5, 8, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.strokeStyle = "#1c1917";
+      ctx.lineWidth = 14;
+      ctx.beginPath();
+      ctx.moveTo(156, 358);
+      ctx.quadraticCurveTo(256, 350 + talkOpen * 45, 356, 358);
+      ctx.stroke();
+      return;
+    }
+
+    // --- ALIEN EXTRATERRESTRIAL FACE (Huge glossy tilted almond eyes!) ---
+    if (sp === "alien") {
+      for (const [ex, rot] of [[leftX - 10, 0.36], [rightX + 10, -0.36]]) {
+        ctx.save();
+        ctx.translate(ex, eyeY + 8);
+        ctx.rotate(rot);
+        ctx.fillStyle = "#09090b";
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 56, 38, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = "#38bdf8";
+        ctx.beginPath();
+        ctx.ellipse(-14, -10, 14, 9, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.strokeStyle = "#064e3b";
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.arc(256, 366, 22, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
+      return;
+    }
+
+    // --- GHOST / SHADOW ENTITY FACE (Haunting hollow glowing eyes!) ---
+    if (sp === "ghost" || sp === "shadow") {
+      const glowC = sp === "ghost" ? "#ffffff" : "#ef4444";
+      ctx.fillStyle = glowC;
+      ctx.shadowColor = glowC;
+      ctx.shadowBlur = 24;
+      for (const ex of [leftX, rightX]) {
+        ctx.beginPath();
+        ctx.ellipse(ex + px * 0.5, eyeY + py * 0.5, 30, 38, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = sp === "ghost" ? "#bae6fd" : "#991b1b";
+      ctx.beginPath();
+      ctx.ellipse(256, 356, 26, 26 + talkOpen * 26, 0, 0, Math.PI * 2);
+      ctx.fill();
+      return;
+    }
+
+    // --- ARMORED KNIGHT HELMET VISOR FACE ---
+    if (sp === "knight") {
+      ctx.fillStyle = "#475569";
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(72, 214, 368, 66);
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillRect(142 + px * 0.6, 232, 62, 28);
+      ctx.fillRect(308 + px * 0.6, 232, 62, 28);
+      // Breather vents on lower helmet
+      ctx.fillStyle = "#1e293b";
+      for (let v = 0; v < 4; v++) {
+        ctx.fillRect(148 + v * 58, 336, 32, 76);
+      }
+      return;
+    }
+
+    // Subtle soft cheek blush on non-zombie human/angel characters
     if (!isZombie && (expr === "neutral" || expr === "happy" || expr === "curious" || expr === "talking")) {
       ctx.fillStyle = isFemale ? "rgba(244, 114, 182, 0.17)" : "rgba(248, 113, 113, 0.11)";
       ctx.beginPath();
@@ -222,16 +391,7 @@
       ctx.fill();
     }
 
-    const px = clamp(pupilX, -1, 1) * 14;
-    const py = clamp(pupilY, -1, 1) * 10;
     const jitter = expr === "panic" ? Math.sin(t * 32) * 2.2 : 0;
-
-    const leftX = 186;
-    const rightX = 326;
-    const eyeY = 252;
-
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
 
     // --- EYES ---
     if (isZombie) {
@@ -433,21 +593,76 @@
     root.add(bodyGroup);
 
     const idSeed = hashString(config.id || config.name || "char");
-    const isZombie = !!config.is_zombie;
+    const species = config.species || (config.is_zombie ? "zombie" : "human");
+    const isZombie = species === "zombie" || !!config.is_zombie;
     const isFemale = config.gender === "female";
 
-    const rawSkin = isZombie ? "#8fa368" : config.skin_color || "#f1c27d";
+    const speciesSkinDefault = {
+      zombie: "#8fa368",
+      giant: "#78716c",
+      monster: "#365314",
+      robot: "#94a3b8",
+      alien: "#4ade80",
+      ghost: "#e0f2fe",
+      shadow: "#09090b",
+      angel: config.skin_color || "#fde2c4",
+      demon: "#991b1b",
+      knight: "#64748b",
+    };
+    const rawSkin = speciesSkinDefault[species] || config.skin_color || "#f1c27d";
     const skinColorLinear = new THREE.Color(rawSkin).convertSRGBToLinear();
-    const skinMat = new THREE.MeshStandardMaterial({ color: skinColorLinear, roughness: 0.62 });
+    const isMetallic = species === "robot" || species === "knight";
+    const isGhost = species === "ghost";
+    const skinMat = new THREE.MeshStandardMaterial({
+      color: skinColorLinear,
+      roughness: isMetallic ? 0.26 : 0.62,
+      metalness: isMetallic ? 0.68 : 0.0,
+      transparent: isGhost,
+      opacity: isGhost ? 0.72 : 1.0,
+      emissive: isGhost ? new THREE.Color("#38bdf8") : new THREE.Color(0x000000),
+      emissiveIntensity: isGhost ? 0.35 : 0.0,
+    });
 
-    const shirtColorLinear = new THREE.Color(config.shirt_color || "#5f7139").convertSRGBToLinear();
-    const shirtMat = new THREE.MeshStandardMaterial({ color: shirtColorLinear, roughness: 0.58 });
-    const torsoTex = makeTorsoTexture(config);
-    const torsoFrontMat = new THREE.MeshStandardMaterial({ map: torsoTex, roughness: 0.56 });
+    const shirtHex =
+      species === "robot"
+        ? config.shirt_color || "#64748b"
+        : species === "shadow"
+        ? "#09090b"
+        : species === "ghost"
+        ? "#bae6fd"
+        : species === "angel"
+        ? "#f8fafc"
+        : species === "knight"
+        ? "#94a3b8"
+        : config.shirt_color || "#5f7139";
+    const shirtColorLinear = new THREE.Color(shirtHex).convertSRGBToLinear();
+    const shirtMat = new THREE.MeshStandardMaterial({
+      color: shirtColorLinear,
+      roughness: isMetallic ? 0.28 : 0.58,
+      metalness: isMetallic ? 0.65 : 0.0,
+      transparent: isGhost,
+      opacity: isGhost ? 0.72 : 1.0,
+      emissive: isGhost ? new THREE.Color("#38bdf8") : new THREE.Color(0x000000),
+      emissiveIntensity: isGhost ? 0.32 : 0.0,
+    });
+    const torsoTex = makeTorsoTexture({ ...config, shirt_color: shirtHex });
+    const torsoFrontMat = new THREE.MeshStandardMaterial({
+      map: torsoTex,
+      roughness: isMetallic ? 0.28 : 0.56,
+      metalness: isMetallic ? 0.62 : 0.0,
+      transparent: isGhost,
+      opacity: isGhost ? 0.74 : 1.0,
+    });
 
-    const pantsColorLinear = new THREE.Color(config.pants_color || "#2d3748").convertSRGBToLinear();
-    const pantsMat = new THREE.MeshStandardMaterial({ color: pantsColorLinear, roughness: 0.7 });
-    const shoeMat = new THREE.MeshStandardMaterial({ color: "#1c1917", roughness: 0.72 });
+    const pantsColorLinear = new THREE.Color(species === "shadow" ? "#09090b" : species === "knight" ? "#475569" : config.pants_color || "#2d3748").convertSRGBToLinear();
+    const pantsMat = new THREE.MeshStandardMaterial({
+      color: pantsColorLinear,
+      roughness: isMetallic ? 0.32 : 0.7,
+      metalness: isMetallic ? 0.6 : 0.0,
+      transparent: isGhost,
+      opacity: isGhost ? 0.0 : 1.0,
+    });
+    const shoeMat = new THREE.MeshStandardMaterial({ color: "#1c1917", roughness: 0.72, transparent: isGhost, opacity: isGhost ? 0.0 : 1.0 });
     const hairColorLinear = new THREE.Color(config.hair_color || "#3d2314").convertSRGBToLinear();
     const hairMat = new THREE.MeshStandardMaterial({ color: hairColorLinear, roughness: 0.52 });
 
@@ -718,9 +933,10 @@
       headPivot.add(bridge);
     }
 
-    // Sculpted Roblox-Blender Hairstyles (including Jake's iconic messy tousled spikes!)
+    // Sculpted Roblox-Blender Hairstyles (human / angel / zombie) OR Custom Species 3D Anatomy (Giant, Monster, Robot, Alien, Ghost, Shadow, Demon, Knight)!
     const style = config.hair_style || "spiky";
-    if (style !== "none" && !isZombie) {
+    const skipHumanHair = species === "robot" || species === "monster" || species === "alien" || species === "ghost" || species === "shadow" || species === "demon" || species === "knight" || species === "giant";
+    if (style !== "none" && !isZombie && !skipHumanHair) {
       const topCap = new THREE.Mesh(makeChamferBox(1.0, 0.24, 0.96, 0.06, 3), hairMat);
       topCap.position.set(0, 0.91, -0.01);
       topCap.castShadow = true;
@@ -833,6 +1049,214 @@
       const beard = new THREE.Mesh(makeChamferBox(0.46, 0.2, 0.1, 0.03, 2), hairMat);
       beard.position.set(0, 0.12, 0.42);
       headPivot.add(beard);
+    }
+
+    // --- SPECIALIZED 3D ANATOMY FOR NON-HUMAN SPECIES (GIANTS, MONSTERS, ROBOTS, ALIENS, GHOSTS, SHADOWS, ANGELS, DEMONS, KNIGHTS!) ---
+    let wingLeftPivot = null;
+    let wingRightPivot = null;
+    let haloRing = null;
+
+    if (species === "robot") {
+      // Glowing Chest Arc-Reactor Core + Dual Head Antennae + Shoulder Armor + Jet Thrusters
+      const coreColor = accentHex && accentHex !== "#ffffff" ? accentHex : "#38bdf8";
+      const coreOuter = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.24, 0.24, 0.08, 16),
+        new THREE.MeshStandardMaterial({ color: "#1e293b", metalness: 0.8, roughness: 0.25 })
+      );
+      coreOuter.rotation.x = Math.PI / 2;
+      coreOuter.position.set(0, 0.58, 0.27);
+      const coreGlow = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.16, 0.16, 0.1, 16),
+        new THREE.MeshBasicMaterial({ color: coreColor })
+      );
+      coreGlow.rotation.x = Math.PI / 2;
+      coreGlow.position.set(0, 0.58, 0.28);
+      waistPivot.add(coreOuter, coreGlow);
+
+      const antMat = new THREE.MeshStandardMaterial({ color: "#334155", metalness: 0.75, roughness: 0.25 });
+      const tipMat = new THREE.MeshBasicMaterial({ color: coreColor });
+      for (const ax of [-0.32, 0.32]) {
+        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.045, 0.44, 8), antMat);
+        rod.position.set(ax, 1.08, 0);
+        rod.rotation.z = ax < 0 ? 0.18 : -0.18;
+        const tip = new THREE.Mesh(new THREE.SphereGeometry(0.068, 10, 10), tipMat);
+        tip.position.set(ax * 1.12, 1.3, 0);
+        headPivot.add(rod, tip);
+      }
+      // Metallic Shoulder Pauldrons & Back Jet Thrusters
+      for (const sx of [-0.74, 0.74]) {
+        const pad = new THREE.Mesh(makeChamferBox(0.54, 0.26, 0.58, 0.05, 2), shirtMat);
+        pad.position.set(sx, 1.02, 0);
+        waistPivot.add(pad);
+      }
+      for (const tx of [-0.24, 0.24]) {
+        const jet = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 0.58, 10), antMat);
+        jet.position.set(tx, 0.56, -0.36);
+        const flame = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.28, 8), tipMat);
+        flame.rotation.x = Math.PI;
+        flame.position.set(tx, 0.16, -0.36);
+        waistPivot.add(jet, flame);
+      }
+    } else if (species === "monster" || species === "demon") {
+      // Sculpted Curved Horns + Jagged Dorsal Spine Plates + Sharp Claws + (Demon) Bat Wings & Tail!
+      const hornMat = new THREE.MeshStandardMaterial({ color: species === "demon" ? "#18181b" : "#fef3c7", roughness: 0.4 });
+      for (const side of [-1, 1]) {
+        const hBase = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.58, 8), hornMat);
+        hBase.position.set(side * 0.42, 1.05, 0.06);
+        hBase.rotation.z = -side * 0.52;
+        hBase.rotation.x = 0.18;
+        headPivot.add(hBase);
+      }
+      const spikeMat = new THREE.MeshStandardMaterial({
+        color: species === "demon" ? "#ef4444" : "#facc15",
+        emissive: species === "demon" ? "#991b1b" : "#ca8a04",
+        emissiveIntensity: 0.35,
+        roughness: 0.45,
+      });
+      for (let i = 0; i < 4; i++) {
+        const spk = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.36, 6), spikeMat);
+        spk.position.set(0, 0.92 - i * 0.24, -0.36);
+        spk.rotation.x = -Math.PI / 2.2;
+        waistPivot.add(spk);
+      }
+      // Sharp 3-claw hands on both elbows
+      for (const arm of [leftArm, rightArm]) {
+        for (const cx of [-0.11, 0, 0.11]) {
+          const claw = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.22, 6), hornMat);
+          claw.rotation.x = Math.PI;
+          claw.position.set(cx, -0.58, 0.06);
+          arm.elbow.add(claw);
+        }
+      }
+      if (species === "demon") {
+        const wingMat = new THREE.MeshStandardMaterial({ color: "#450a0a", roughness: 0.55, side: THREE.DoubleSide });
+        wingLeftPivot = new THREE.Group();
+        wingRightPivot = new THREE.Group();
+        wingLeftPivot.position.set(-0.22, 0.78, -0.28);
+        wingRightPivot.position.set(0.22, 0.78, -0.28);
+        for (const [piv, dir] of [[wingLeftPivot, -1], [wingRightPivot, 1]]) {
+          const w1 = new THREE.Mesh(makeChamferBox(0.95, 0.62, 0.07, 0.02, 2), wingMat);
+          w1.position.set(dir * 0.55, 0.22, -0.08);
+          w1.rotation.z = dir * 0.35;
+          const w2 = new THREE.Mesh(makeChamferBox(0.7, 0.42, 0.06, 0.02, 2), wingMat);
+          w2.position.set(dir * 1.15, 0.02, -0.14);
+          w2.rotation.z = -dir * 0.25;
+          piv.add(w1, w2);
+        }
+        waistPivot.add(wingLeftPivot, wingRightPivot);
+      }
+    } else if (species === "giant") {
+      // Towering Titan Boulder Shoulder Armor + Heavy Forearm Bracers + Rugged Iron Crown Brow
+      const rockMat = new THREE.MeshStandardMaterial({ color: "#57534e", roughness: 0.85 });
+      const mossMat = new THREE.MeshStandardMaterial({ color: "#4d7c0f", roughness: 0.9 });
+      for (const sx of [-0.78, 0.78]) {
+        const boulder = new THREE.Mesh(makeChamferBox(0.66, 0.44, 0.66, 0.1, 3), rockMat);
+        boulder.position.set(sx, 1.04, 0);
+        boulder.castShadow = true;
+        const moss = new THREE.Mesh(makeChamferBox(0.56, 0.12, 0.56, 0.04, 2), mossMat);
+        moss.position.set(sx, 1.26, 0);
+        waistPivot.add(boulder, moss);
+      }
+      const belt = new THREE.Mesh(makeChamferBox(1.08, 0.22, 0.6, 0.04, 2), rockMat);
+      belt.position.set(0, 0.14, 0);
+      waistPivot.add(belt);
+    } else if (species === "alien") {
+      // Dual Glowing Alien Antennae + Floating Neon Energy Collar
+      const antM = new THREE.MeshStandardMaterial({ color: rawSkin, roughness: 0.35 });
+      const bulbM = new THREE.MeshBasicMaterial({ color: "#22d3ee" });
+      for (const side of [-1, 1]) {
+        const stalk = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.045, 0.46, 8), antM);
+        stalk.position.set(side * 0.26, 1.08, 0.05);
+        stalk.rotation.z = -side * 0.34;
+        const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10), bulbM);
+        bulb.position.set(side * 0.36, 1.32, 0.05);
+        headPivot.add(stalk, bulb);
+      }
+      const collar = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.05, 8, 20), bulbM);
+      collar.rotation.x = Math.PI / 2;
+      collar.position.set(0, 1.04, 0);
+      waistPivot.add(collar);
+    } else if (species === "ghost") {
+      // Translucent Swirling Spectral Ghost Tail replacing legs
+      const tailCone = new THREE.Mesh(
+        new THREE.ConeGeometry(0.58, 1.15, 12),
+        new THREE.MeshStandardMaterial({
+          color: "#bae6fd",
+          emissive: "#38bdf8",
+          emissiveIntensity: 0.45,
+          transparent: true,
+          opacity: 0.65,
+          roughness: 0.2,
+        })
+      );
+      tailCone.rotation.x = Math.PI;
+      tailCone.position.set(0, -0.45, 0);
+      waistPivot.add(tailCone);
+      shadow.material.opacity = 0.1;
+    } else if (species === "shadow") {
+      // Creepy Dark Obsidian Spikes & Elongated Void Claws
+      const voidM = new THREE.MeshStandardMaterial({ color: "#09090b", roughness: 0.92 });
+      const auraM = new THREE.MeshBasicMaterial({ color: "#9333ea", transparent: true, opacity: 0.55 });
+      for (const side of [-1, 1]) {
+        const sh = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.65, 6), voidM);
+        sh.position.set(side * 0.72, 1.12, 0);
+        sh.rotation.z = -side * 0.4;
+        waistPivot.add(sh);
+      }
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.64, 0.035, 8, 20), auraM);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.set(0, 0.08, 0);
+      bodyGroup.add(ring);
+    } else if (species === "angel") {
+      // Radiant Floating Golden Halo + Articulated Multi-Feather 3D Angel Wings!
+      haloRing = new THREE.Mesh(
+        new THREE.TorusGeometry(0.42, 0.055, 10, 24),
+        new THREE.MeshBasicMaterial({ color: "#facc15" })
+      );
+      haloRing.rotation.x = Math.PI / 2;
+      haloRing.position.set(0, 1.32, 0);
+      headPivot.add(haloRing);
+
+      const featherM = new THREE.MeshStandardMaterial({ color: "#fffbeb", emissive: "#fef08a", emissiveIntensity: 0.25, roughness: 0.4 });
+      wingLeftPivot = new THREE.Group();
+      wingRightPivot = new THREE.Group();
+      wingLeftPivot.position.set(-0.22, 0.82, -0.28);
+      wingRightPivot.position.set(0.22, 0.82, -0.28);
+      for (const [piv, dir] of [[wingLeftPivot, -1], [wingRightPivot, 1]]) {
+        const f1 = new THREE.Mesh(makeChamferBox(1.05, 0.36, 0.08, 0.03, 2), featherM);
+        f1.position.set(dir * 0.62, 0.28, -0.06);
+        f1.rotation.z = dir * 0.34;
+        const f2 = new THREE.Mesh(makeChamferBox(0.88, 0.3, 0.08, 0.03, 2), featherM);
+        f2.position.set(dir * 0.56, -0.02, -0.08);
+        f2.rotation.z = dir * 0.14;
+        const f3 = new THREE.Mesh(makeChamferBox(0.68, 0.24, 0.07, 0.03, 2), featherM);
+        f3.position.set(dir * 0.44, -0.28, -0.1);
+        f3.rotation.z = -dir * 0.08;
+        piv.add(f1, f2, f3);
+      }
+      waistPivot.add(wingLeftPivot, wingRightPivot);
+    } else if (species === "knight") {
+      // Gleaming Helmet Crest Plume + Pauldrons + Royal Cape + Glowing 3D Energy Sword!
+      const plumeMat = new THREE.MeshStandardMaterial({ color: accentHex === "#ffffff" ? "#dc2626" : accentHex, roughness: 0.5 });
+      const plume = new THREE.Mesh(makeChamferBox(0.18, 0.34, 0.86, 0.05, 2), plumeMat);
+      plume.position.set(0, 1.06, -0.05);
+      headPivot.add(plume);
+      for (const sx of [-0.74, 0.74]) {
+        const paul = new THREE.Mesh(makeChamferBox(0.54, 0.28, 0.58, 0.06, 2), shirtMat);
+        paul.position.set(sx, 1.02, 0);
+        waistPivot.add(paul);
+      }
+      const cape = new THREE.Mesh(makeChamferBox(0.96, 1.35, 0.08, 0.02, 2), plumeMat);
+      cape.position.set(0, 0.32, -0.34);
+      cape.rotation.x = 0.14;
+      waistPivot.add(cape);
+      // Glowing 3D Sword attached to right hand
+      const hilt = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.08, 0.08), new THREE.MeshStandardMaterial({ color: "#facc15", metalness: 0.7, roughness: 0.25 }));
+      hilt.position.set(0, -0.48, 0.22);
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.15, 0.045), new THREE.MeshBasicMaterial({ color: "#38bdf8" }));
+      blade.position.set(0, -0.48, 0.84);
+      blade.rotation.x = Math.PI / 2;
+      rightArm.elbow.add(hilt, blade);
     }
 
     function computeBlink(t) {
@@ -1192,6 +1616,20 @@
       let pupilY = clamp(gazePitch * 1.1, -1, 1);
       if (effectiveAct === "look_up" || effectiveAct === "point_up") pupilY = -0.8;
 
+      // Animate Species-Specific Live Motion (Ghost floating hover, Angel/Demon flapping wings, Halo float!)
+      if (species === "ghost") {
+        bodyGroup.position.y += 0.38 + Math.sin(t * 3.1 + idSeed * 5) * 0.18;
+        waistPivot.rotation.z += Math.sin(t * 2.2 + idSeed * 4) * 0.08;
+      }
+      if (wingLeftPivot && wingRightPivot) {
+        const flap = Math.sin(t * (species === "demon" ? 5.2 : 3.6) + idSeed * 4) * 0.38;
+        wingLeftPivot.rotation.y = 0.28 + flap;
+        wingRightPivot.rotation.y = -0.28 - flap;
+      }
+      if (haloRing) {
+        haloRing.position.y = 1.32 + Math.sin(t * 3.0) * 0.06;
+      }
+
       drawLiveFace(faceCtx, rawSkin, {
         expr: activeExpr,
         t,
@@ -1201,6 +1639,8 @@
         talkOpen,
         isZombie,
         isFemale,
+        species,
+        accentHex,
       });
       faceTex.needsUpdate = true;
     }

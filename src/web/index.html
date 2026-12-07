@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Sa Bayang Ito — 3D Tagalog TikTok Story Studio</title>
-  <link rel="stylesheet" href="/static/styles.css?v=10" />
+  <link rel="stylesheet" href="/static/styles.css?v=11" />
 </head>
 <body>
   <header class="topbar">
@@ -67,12 +67,14 @@
           </div>
 
           <div class="chips-wrap">
-            <span class="chips-label">Viral Premise Ideas:</span>
-            <button class="chip" data-rule="lahat ng tao ay may sariling bunker sa ilalim ng lupa dahil sa zombie apocalypse maliban sa akin" data-en="everyone has an underground bunker during the zombie apocalypse except me">☢️ Bunker & Subject Zero</button>
-            <button class="chip" data-rule="ang anino ng bawat tao ay may sariling buhay pagsapit ng hatinggabi" data-en="everyone's shadow comes alive at midnight and tries to swap places with them">👤 Buhay na Anino</button>
-            <button class="chip" data-rule="bawal na bawal ngumiti kapag umuulan ng asul na ulan" data-en="smiling is strictly forbidden whenever the blue rain falls">🌧️ Asul na Ulan</button>
-            <button class="chip" data-rule="lahat ng tao ay may lumulutang na numero sa ulo na nagsasabi kung ilang kasinungalingan na ang nasabi nila" data-en="everyone has a glowing countdown number floating above their head">🔢 Numero sa Ulo</button>
-            <button class="chip" data-rule="tuwing hatinggabi ay nagpapalit ng mukha ang mga tao at ang mga manika sa tindahan" data-en="every midnight the porcelain dolls in the shop swap faces with anyone who smiles">🪆 Tindahan ng Manika</button>
+            <span class="chips-label">Viral "Sa Bayang Ito" / "In This Town" Ideas (Multi-Species 3D Cast!):</span>
+            <button class="chip" data-rule="Sa bayang ito, may mga higanteng mas matangkad pa sa gusali na humahabol sa sinumang gumawa ng ingay" data-en="In this town, giants taller than buildings hunt anyone who makes a sound">🗿 Giants</button>
+            <button class="chip" data-rule="Sa bayang ito, lahat ay binabantayan ng isang higanteng robot maliban sa akin" data-en="In this town, everyone lives under the watch of a giant robot except me">🤖 Giant Robot</button>
+            <button class="chip" data-rule="Sa bayang ito, lumalabas ang mga halimaw pagsapit ng hatinggabi upang hulihin ang may bukas na ilaw" data-en="In this town, monsters hunt anyone whose lights stay on after midnight">👹 Monsters</button>
+            <button class="chip" data-rule="Sa bayang ito, bawat tao ay may kasamang anghel o demonyo maliban sa akin" data-en="In this town, every resident has an angel or demon beside them except me">👼 Angels & Demons</button>
+            <button class="chip" data-rule="Sa bayang ito, lahat ng kapitbahay ay palihim na alien at robot maliban sa akin" data-en="In this town, every neighbor is secretly an alien or robot except me">👽 Aliens</button>
+            <button class="chip" data-rule="Sa bayang ito, lahat ng tao ay may sariling bunker sa ilalim ng lupa dahil sa zombie apocalypse maliban sa akin" data-en="In this town, everyone has an underground bunker during the zombie apocalypse except me">☢️ Bunker & Zombies</button>
+            <button class="chip" data-rule="Sa bayang ito, ang anino ng bawat tao ay may sariling buhay pagsapit ng hatinggabi" data-en="In this town, everyone's shadow comes alive at midnight">👤 Shadows</button>
           </div>
 
           <!-- AUTO ONLINE RESEARCH & SELF-LEARNING CONTROL -->
@@ -187,7 +189,21 @@
             <div class="teach-form">
               <span class="teach-label">🎓 Teach the Brain a permanent visual rule (auto-applied to all future stories!):</span>
               <div class="teach-grid">
-                <input type="text" id="teachKeywordInput" placeholder="Topic / keyword (e.g. 'jeepney driver', 'Siargao', 'firefighter')" />
+                <input type="text" id="teachKeywordInput" placeholder="Topic / keyword (e.g. 'higante', 'mecha', 'kapre', 'Siargao')" />
+                <select id="teachSpeciesSelect" title="Character 3D Species">
+                  <option value="">Species (auto)</option>
+                  <option value="human">🧑 Human</option>
+                  <option value="giant">🗿 Giant / Titan</option>
+                  <option value="monster">👹 Monster / Beast</option>
+                  <option value="robot">🤖 Robot / Mecha</option>
+                  <option value="alien">👽 Alien</option>
+                  <option value="ghost">👻 Ghost / Spirit</option>
+                  <option value="shadow">👤 Shadow Entity</option>
+                  <option value="angel">👼 Angel (Wings+Halo)</option>
+                  <option value="demon">😈 Demon (Horns+Wings)</option>
+                  <option value="knight">⚔️ Armored Knight</option>
+                  <option value="zombie">🧟 Zombie</option>
+                </select>
                 <select id="teachOutfitSelect">
                   <option value="">Outfit (auto)</option>
                   <option value="casual">Casual</option>
@@ -354,6 +370,6 @@
   </main>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="/static/dashboard.js?v=10"></script>
+  <script src="/static/dashboard.js?v=11"></script>
 </body>
 </html>
