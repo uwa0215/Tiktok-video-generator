@@ -22,6 +22,19 @@ SpeciesType = Literal[
     "knight",
     "zombie",
 ]
+SuperpowerType = Literal[
+    "none",
+    "lightning",
+    "fire",
+    "telekinesis",
+    "energy_beam",
+    "flight",
+    "ice",
+    "shadow_aura",
+    "golden_aura",
+    "time_freeze",
+    "shield_dome",
+]
 VisualStyleType = Literal[
     "retro_horror_3d",
     "cinematic_blocks",
@@ -110,6 +123,14 @@ ActionType = Literal[
     "shiver",
     "freeze",
     "head_turn",
+    "power_charge",
+    "cast_beam",
+    "levitate_cast",
+    "hero_fly",
+    "ground_slam",
+    "sword_slash",
+    "teleport_blink",
+    "summon_shield",
 ]
 EmoteType = Literal[
     "none", "shock", "question", "sweat", "chat", "silence", "angry", "heart"
@@ -223,6 +244,8 @@ class CharacterConfig(BaseModel):
         "spiky",
         "long",
         "cap",
+        "beanie",
+        "crown",
         "bun",
         "ponytail",
         "curly",
@@ -235,9 +258,12 @@ class CharacterConfig(BaseModel):
         "none",
     ] = "short"
     outfit: Literal[
-        "casual", "jacket", "uniform", "hoodie", "dress", "apron", "vest", "suit", "labcoat", "tattered"
+        "casual", "jacket", "uniform", "hoodie", "dress", "apron", "vest", "suit", "labcoat", "tattered", "superhero", "mage"
     ] = "casual"
-    accessory: Literal["none", "backpack", "scarf", "badge", "backpack_scarf"] = "none"
+    accessory: Literal["none", "backpack", "scarf", "badge", "backpack_scarf", "satchel"] = "none"
+    superpower: SuperpowerType = "none"
+    power_color: Optional[str] = None
+    cape: bool = False
     facial_hair: Literal["none", "mustache", "beard"] = "none"
     glasses: bool = False
     is_zombie: bool = False
@@ -257,6 +283,8 @@ class SceneCharacterState(BaseModel):
     emote: EmoteType = "none"
     speaking: bool = False
     speech_window: Optional[tuple[float, float]] = None  # (start_ratio, end_ratio) for exact lip-sync
+    power_active: bool = False
+    power_override: Optional[SuperpowerType] = None
 
 
 class SceneProp(BaseModel):

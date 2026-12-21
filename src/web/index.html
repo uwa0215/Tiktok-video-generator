@@ -336,6 +336,21 @@
                   <select id="inspStyle"></select>
                 </div>
               </div>
+              <div class="field-2col">
+                <div class="field-block">
+                  <label>Superpower</label>
+                  <select id="inspSuperpower"></select>
+                </div>
+                <div class="field-block">
+                  <label>Lead Action</label>
+                  <select id="inspAction"></select>
+                </div>
+              </div>
+              <label class="toggle-row" style="font-size:12.5px;">
+                <input type="checkbox" id="inspCapeChk" />
+                <span class="toggle-track"></span>
+                <span>Hero cape &amp; aura active</span>
+              </label>
               <div class="field-block">
                 <label>Voiceover</label>
                 <div class="inline-row">
@@ -357,7 +372,7 @@
 
             <!-- QUICK CHANGE BOX -->
             <div class="ed-apply-box">
-              <textarea id="applyChangeInput" rows="2" placeholder="Describe a change (e.g. 'make it night storm on rooftop' or 'switch to Retro Horror')..."></textarea>
+              <textarea id="applyChangeInput" rows="2" placeholder="Describe a change (e.g. 'give lightning superpower and shoot beam' or 'night storm on rooftop')..."></textarea>
               <div class="ed-apply-footer">
                 <div class="scope-pills">
                   <button type="button" class="scope-pill active" data-scope="shot" id="scopeShotBtn">Shot 1</button>
@@ -884,9 +899,27 @@
           <select id="charStyleSelect" class="dark-select"></select>
         </div>
       </div>
-      <div class="field-block">
-        <label>Notes <span class="muted">optional</span></label>
-        <input type="text" id="charNotesInput" class="dark-input" placeholder="Keep the red scarf and glasses · hoodie or dress" />
+      <div class="field-2col">
+        <div class="field-block">
+          <label>Superpower <span class="muted">optional</span></label>
+          <select id="charPowerSelect" class="dark-select">
+            <option value="none">None</option>
+            <option value="lightning">⚡ Lightning</option>
+            <option value="fire">🔥 Fire</option>
+            <option value="telekinesis">🔮 Telekinesis</option>
+            <option value="energy_beam">💥 Energy Beam</option>
+            <option value="flight">🪽 Flight</option>
+            <option value="ice">❄️ Ice</option>
+            <option value="shadow_aura">🌑 Shadow Aura</option>
+            <option value="golden_aura">✨ Golden Aura</option>
+            <option value="time_freeze">⏱ Time Freeze</option>
+            <option value="shield_dome">🛡 Shield Dome</option>
+          </select>
+        </div>
+        <div class="field-block">
+          <label>Notes <span class="muted">optional</span></label>
+          <input type="text" id="charNotesInput" class="dark-input" placeholder="Cape, red scarf, glasses, hoodie..." />
+        </div>
       </div>
 
       <div class="modal-foot" style="justify-content:flex-end;">
@@ -912,6 +945,6 @@
   </div>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="/static/dashboard.js?v=23"></script>
+  <script src="/static/dashboard.js?v=24"></script>
 </body>
 </html>

@@ -321,6 +321,8 @@ def create_character_from_image(
     notes: str,
     image_bytes: bytes,
     filename: str,
+    superpower: str = "none",
+    cape: bool = False,
 ) -> dict[str, Any]:
     """Build a custom Creatory lead character from a dropped picture by sampling hair/shirt/pants colors."""
     CHARS_DIR.mkdir(parents=True, exist_ok=True)
@@ -351,10 +353,11 @@ def create_character_from_image(
 
     notes_l = (notes or "").lower()
     gender = "female" if any(k in notes_l or k in name.lower() for k in ("tita", "lola", "ate", "mama", "she", "her", "dress", "girl", "woman")) else "male"
-    outfit = "dress" if "dress" in notes_l else ("hoodie" if "hoodie" in notes_l else ("suit" if "suit" in notes_l else ("apron" if "apron" in notes_l else ("jacket" if "jacket" in notes_l else "casual"))))
-    hair_style = "bun" if ("bun" in notes_l or "lola" in name.lower()) else ("long" if ("long" in notes_l or gender == "female") else ("cap" if "cap" in notes_l or "hat" in notes_l else "short"))
-    accessory = "scarf" if "scarf" in notes_l else ("backpack" if "backpack" in notes_l or "bag" in notes_l else "none")
+    outfit = "superhero" if ("superhero" in notes_l or "hero" in notes_l or superpower not in ("none", "")) else ("mage" if ("mage" in notes_l or "wizard" in notes_l) else ("dress" if "dress" in notes_l else ("hoodie" if "hoodie" in notes_l else ("suit" if "suit" in notes_l else ("apron" if "apron" in notes_l else ("jacket" if "jacket" in notes_l else "casual"))))))
+    hair_style = "crown" if "crown" in notes_l else ("beanie" if "beanie" in notes_l else ("bun" if ("bun" in notes_l or "lola" in name.lower()) else ("long" if ("long" in notes_l or gender == "female") else ("cap" if "cap" in notes_l or "hat" in notes_l else "short"))))
+    accessory = "satchel" if "satchel" in notes_l else ("scarf" if "scarf" in notes_l else ("backpack" if "backpack" in notes_l or "bag" in notes_l else "none"))
     glasses = "glass" in notes_l or "salamin" in notes_l
+    has_cape = cape or ("cape" in notes_l) or (superpower not in ("none", ""))
 
     record = {
         "id": cid,
@@ -376,6 +379,8 @@ def create_character_from_image(
             "hair_style": hair_style,
             "outfit": outfit,
             "accessory": accessory,
+            "superpower": superpower if superpower else "none",
+            "cape": has_cape,
             "facial_hair": "none",
             "glasses": glasses,
             "is_zombie": False,

@@ -419,30 +419,81 @@ def _clean_topic_subject(raw_text: str) -> tuple[str, bool]:
     return cleaned, is_parody
 
 
+def _detect_story_superpower(text_lower: str) -> tuple[str, str]:
+    """Detect hero & rival superpowers from Tagalog/English story keywords."""
+    rules = [
+        (["lightning", "kidlat", "thunder", "kulog", "electric", "kuryente", "volt", "thor", "storm"], ("lightning", "shadow_aura")),
+        (["fire", "apoy", "flame", "magma", "pyro", "burn", "sunog", "inferno", "lava"], ("fire", "ice")),
+        (["ice", "yelo", "frost", "snow", "niyebe", "freeze", "frozen", "glacier"], ("ice", "fire")),
+        (["telekinesis", "psychic", "mind", "isip", "levitate", "lutang", "gravity", "gravidad"], ("telekinesis", "lightning")),
+        (["laser", "beam", "blast", "kamehameha", "energy", "enerhiya", "plasma", "cannon"], ("energy_beam", "shield_dome")),
+        (["fly", "flight", "lumipad", "lipad", "superman", "wings", "pakpak", "sky"], ("flight", "lightning")),
+        (["time", "oras", "clock", "relo", "chrono", "rewind", "pause"], ("time_freeze", "shadow_aura")),
+        (["shield", "barrier", "kalasag", "forcefield", "protect"], ("shield_dome", "energy_beam")),
+        (["shadow", "anino", "void", "darkness", "dilim", "curse", "sumpa", "demon", "demonyo"], ("shadow_aura", "golden_aura")),
+        (["superpower", "super power", "superhero", "super hero", "kapangyarihan", "mahika", "magic", "wizard", "mage", "anime", "saiyan", "chosen", "god", "diyos", "hero", "bayani", "espada", "sword", "portal", "mutant", "power"], ("golden_aura", "lightning")),
+    ]
+    for kws, pair in rules:
+        if any(k in text_lower for k in kws):
+            return pair
+    return ("none", "none")
+
+
 def _enforce_sa_bayang_ito_and_quality(story: StoryConfig) -> StoryConfig:
-    """Guarantee Scene 1 ALWAYS starts with 'Sa bayang ito...' and upgrade static idle acting via Brain lessons."""
+    """Ensure clean opening, rich superpower staging, and dynamic cinema acting."""
     if story.scenes:
         s0 = story.scenes[0]
         narr = s0.narration.strip()
-        # Replace "In this town," or prepend "Sa bayang ito," so EVERY story honors the user's signature opener!
-        if re.match(r"^in\s+this\s+town[,:\s]+", narr, flags=re.IGNORECASE):
-            narr = "Sa bayang ito, " + re.sub(r"^in\s+this\s+town[,:\s]+", "", narr, flags=re.IGNORECASE).strip()
-        elif not re.match(r"^sa\s+bayang\s+ito\b", narr, flags=re.IGNORECASE):
-            # Lowercase first letter only if not a proper noun quote/name
-            first_word = narr.split()[0] if narr.split() else ""
-            if first_word.lower() in ("kilalanin", "meet", "dalawampu't", "ngayong", "gumising", "bago", "habang", "isang", "noong", "everyone", "today"):
-                narr = f"Sa bayang ito, {narr[0].lower()}{narr[1:]}"
-            else:
-                narr = f"Sa bayang ito, {narr}"
-        s0.narration = narr
+        if story.language != "en":
+            if re.match(r"^in\s+this\s+town[,:\s]+", narr, flags=re.IGNORECASE):
+                narr = "Sa bayang ito, " + re.sub(r"^in\s+this\s+town[,:\s]+", "", narr, flags=re.IGNORECASE).strip()
+            elif not re.match(r"^sa\s+bayang\s+ito\b", narr, flags=re.IGNORECASE):
+                first_word = narr.split()[0] if narr.split() else ""
+                if first_word.lower() in ("kilalanin", "meet", "dalawampu't", "ngayong", "gumising", "bago", "habang", "isang", "noong", "everyone", "today"):
+                    narr = f"Sa bayang ito, {narr[0].lower()}{narr[1:]}"
+                else:
+                    narr = f"Sa bayang ito, {narr}"
+            s0.narration = narr
 
-    # Continuous Animation Quality Improvement: reduce stiff 'idle' poses using learned expressive actions!
-    try:
-        guidance = get_animation_quality_guidance()
-        learned_acts = [a for a in (guidance.get("best_actions") or []) if a in ("talk", "point_cheer", "facepalm", "wave", "inspect", "head_turn", "walk", "film_phone", "celebrate")]
-    except Exception:
-        learned_acts = []
-    fallback_acts = learned_acts or ["talk", "head_turn", "inspect", "wave"]
+    # Auto-detect & equip epic 3D Superpowers, capes & action choreography!
+    all_text = f"{story.title} {story.rule} " + " ".join(sc.narration for sc in story.scenes[:6])
+    hero_pow, rival_pow = _detect_story_superpower(all_text.lower())
+    has_sword = any(k in all_text.lower() for k in ("sword", "espada", "blade", "knight", "katana"))
+    if hero_pow != "none" and story.cast:
+        lead = next((c for c in story.cast if c.id == "lead"), story.cast[0])
+        if lead.superpower == "none":
+            lead.superpower = hero_pow  # type: ignore[assignment]
+        lead.cape = True
+        if hero_pow in ("golden_aura", "flight", "lightning", "energy_beam"):
+            lead.outfit = "superhero"
+        elif hero_pow in ("telekinesis", "time_freeze", "shadow_aura"):
+            lead.outfit = "mage"
+        if len(story.cast) > 1:
+            rival = next((c for c in story.cast if c.id != lead.id), None)
+            if rival and rival.superpower == "none" and rival_pow != "none":
+                rival.superpower = rival_pow  # type: ignore[assignment]
+                rival.cape = rival_pow in ("shadow_aura", "fire", "lightning", "ice")
+
+        pow_actions_by_beat = {
+            "hook": "power_charge" if hero_pow != "flight" else "hero_fly",
+            "temptation": "levitate_cast" if hero_pow in ("telekinesis", "time_freeze", "shadow_aura") else "power_charge",
+            "escalation": "sword_slash" if has_sword else ("summon_shield" if hero_pow == "shield_dome" else "ground_slam"),
+            "chase": "hero_fly" if hero_pow in ("flight", "golden_aura", "fire") else "teleport_blink",
+            "climax": "cast_beam" if hero_pow in ("energy_beam", "lightning", "fire", "golden_aura") else "levitate_cast",
+        }
+        for idx, sc in enumerate(story.scenes):
+            for ch in sc.characters:
+                if ch.id == lead.id and sc.beat in pow_actions_by_beat:
+                    ch.action = pow_actions_by_beat[sc.beat]  # type: ignore[assignment]
+                    ch.power_active = True
+                    if sc.beat in ("climax", "escalation") and "vine_boom" not in sc.sfx:
+                        sc.sfx.append("vine_boom")
+                    if hero_pow == "lightning" and "thunder" not in sc.sfx and sc.beat in ("hook", "climax"):
+                        sc.sfx.append("thunder")
+                elif ch.id != lead.id and sc.beat in ("escalation", "climax") and rival_pow != "none":
+                    ch.power_active = True
+
+    fallback_acts = ["talk", "head_turn", "inspect", "wave"]
     for idx, sc in enumerate(story.scenes):
         for c_idx, ch in enumerate(sc.characters):
             if ch.action == "idle" and sc.beat != "outro":
@@ -452,7 +503,6 @@ def _enforce_sa_bayang_ito_and_quality(story: StoryConfig) -> StoryConfig:
                     ch.action = "head_turn" if c_idx == 0 else "point_cheer"
                 elif idx % 2 == 1:
                     ch.action = fallback_acts[(idx + c_idx) % len(fallback_acts)]
-        # Ensure towering Giants / Giant Robots / Giant Monsters have generous stage spacing & never overlap humans!
         cast_scales = {c.id: c.scale for c in story.cast}
         for ch in sc.characters:
             if cast_scales.get(ch.id, 1.0) >= 2.0:

@@ -190,6 +190,55 @@
       ctx.fillStyle = "#854d0e";
       ctx.fillRect(140, 320, 44, 62);
       ctx.fillRect(290, 95, 52, 34);
+    } else if (outfit === "superhero") {
+      // Armored heroic V-chest plate + glowing energy emblem core + gold utility belt!
+      ctx.fillStyle = "rgba(15,23,42,0.34)";
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(512, 0);
+      ctx.lineTo(445, 225);
+      ctx.lineTo(256, 295);
+      ctx.lineTo(67, 225);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 14;
+      ctx.beginPath();
+      ctx.moveTo(48, 42);
+      ctx.lineTo(256, 286);
+      ctx.lineTo(464, 42);
+      ctx.stroke();
+      ctx.fillStyle = accent;
+      ctx.beginPath();
+      ctx.moveTo(256, 86);
+      ctx.lineTo(318, 152);
+      ctx.lineTo(256, 228);
+      ctx.lineTo(194, 152);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.beginPath();
+      ctx.moveTo(256, 114);
+      ctx.lineTo(290, 152);
+      ctx.lineTo(256, 198);
+      ctx.lineTo(222, 152);
+      ctx.closePath();
+      ctx.fill();
+    } else if (outfit === "mage") {
+      ctx.fillStyle = "rgba(9,9,11,0.38)";
+      ctx.fillRect(190, 0, 132, 512);
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 10;
+      ctx.strokeRect(194, 4, 124, 504);
+      ctx.beginPath();
+      ctx.arc(256, 175, 42, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(256, 128);
+      ctx.lineTo(294, 200);
+      ctx.lineTo(218, 200);
+      ctx.closePath();
+      ctx.stroke();
     } else if (outfit === "apron") {
       ctx.fillStyle = accent;
       ctx.fillRect(92, 85, 328, 427);
@@ -281,7 +330,7 @@
   function drawLiveFace(ctx, skinColor, params) {
     const W = 512;
     const H = 512;
-    const { expr, t, blink, pupilX, pupilY, talkOpen, isZombie, isFemale, species, accentHex, visualStyle } = params;
+    const { expr, t, blink, pupilX, pupilY, talkOpen, isZombie, isFemale, species, accentHex, visualStyle, powerGlowHex } = params;
     const sp = species || (isZombie ? "zombie" : "human");
     const isStickman = visualStyle === "stickman_v3" || visualStyle === "stickman_v2";
     const isStickV2 = visualStyle === "stickman_v2";
@@ -550,6 +599,26 @@
         ctx.arc(ex - 6 + px * 0.5, eyeY + 10, 4.5, 0, Math.PI * 2);
         ctx.fill();
       }
+    } else if (powerGlowHex && !isZombie) {
+      // Blazing Supernatural Glowing Power Eyes (Creatory / Anime Hero Surge!)
+      for (const ex of [leftX, rightX]) {
+        const gGlow = ctx.createRadialGradient(ex, eyeY, 6, ex, eyeY, 64);
+        gGlow.addColorStop(0, "#ffffff");
+        gGlow.addColorStop(0.38, powerGlowHex);
+        gGlow.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = gGlow;
+        ctx.beginPath();
+        ctx.arc(ex, eyeY, 64, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.ellipse(ex + px * 0.4, eyeY + py * 0.3, 24, 16, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = powerGlowHex;
+        ctx.lineWidth = 6;
+        ctx.stroke();
+      }
     } else if (expr === "happy" || expr === "laugh") {
       ctx.strokeStyle = "#1e1b18";
       ctx.lineWidth = 11;
@@ -688,6 +757,26 @@
       ctx.beginPath();
       ctx.arc(256, mouthY + 26, 28, Math.PI * 1.18, Math.PI * 1.82);
       ctx.stroke();
+    } else if (powerGlowHex && !isZombie) {
+      // Blazing Supernatural Glowing Power Eyes (Creatory / Anime Hero Surge!)
+      for (const ex of [leftX, rightX]) {
+        const gGlow = ctx.createRadialGradient(ex, eyeY, 6, ex, eyeY, 64);
+        gGlow.addColorStop(0, "#ffffff");
+        gGlow.addColorStop(0.38, powerGlowHex);
+        gGlow.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = gGlow;
+        ctx.beginPath();
+        ctx.arc(ex, eyeY, 64, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.ellipse(ex + px * 0.4, eyeY + py * 0.3, 24, 16, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = powerGlowHex;
+        ctx.lineWidth = 6;
+        ctx.stroke();
+      }
     } else if (expr === "happy" || expr === "laugh") {
       ctx.beginPath();
       ctx.arc(256, mouthY - 10, 32, 0.15 * Math.PI, 0.85 * Math.PI);
@@ -711,7 +800,9 @@
     const isCraft = visualStyle === "cinematic_craft" || visualStyle === "retro_horror_3d";
     const isRetro = visualStyle === "retro_horror_3d";
     const isNoir = visualStyle === "amber_noir_2d";
-    const isInked = isStickman || isNoir;
+    const isBlocks = visualStyle === "cinematic_blocks";
+    const isInked = isStickman || isNoir || isBlocks;
+    const outlineThick = isStickman ? 1.08 : isNoir ? 1.06 : 1.036;
 
     const root = new THREE.Group();
     const scale = config.scale || 1.0;
@@ -883,17 +974,17 @@
         const thigh = new THREE.Mesh(makeStyledBox(0.44, 0.49, 0.46, 0.05, 3), pantsMat);
         thigh.position.y = -0.24;
         thigh.castShadow = true;
-        if (isNoir && !isGhost) addInkOutline(thigh, 1.07);
+        if ((isNoir || isBlocks) && !isGhost) addInkOutline(thigh, isNoir ? 1.07 : 1.045);
         hip.add(thigh);
 
         const shin = new THREE.Mesh(makeStyledBox(0.43, 0.42, 0.45, 0.05, 3), pantsMat);
         shin.position.y = -0.2;
         shin.castShadow = true;
-        if (isNoir && !isGhost) addInkOutline(shin, 1.07);
+        if ((isNoir || isBlocks) && !isGhost) addInkOutline(shin, isNoir ? 1.07 : 1.045);
         const shoe = new THREE.Mesh(makeStyledBox(0.45, 0.16, 0.5, 0.04, 3), shoeMat);
         shoe.position.set(0, -0.43, 0.02);
         shoe.castShadow = true;
-        if (isNoir && !isGhost) addInkOutline(shoe, 1.08);
+        if ((isNoir || isBlocks) && !isGhost) addInkOutline(shoe, isNoir ? 1.08 : 1.05);
         knee.add(shin, shoe);
       }
       return { hip, knee };
@@ -910,13 +1001,13 @@
     // Style-Aware Torso (Stickman slim inked tunic/jacket | Craft Voxel | Cinematic Blocks | Amber Noir!)
     const torsoMats = [shirtMat, shirtMat, shirtMat, shirtMat, torsoFrontMat, shirtMat];
     const torsoGeo = isStickman
-      ? makeChamferBox(0.74, 0.98, 0.38, 0.12, 3)
+      ? makeChamferBox(0.76, 1.0, 0.4, 0.16, 4)
       : makeStyledBox(0.98, 1.04, 0.52, 0.06, 3);
     const torso = new THREE.Mesh(torsoGeo, torsoMats);
     torso.position.y = 0.52;
     torso.castShadow = true;
     torso.receiveShadow = true;
-    if (isInked && !isGhost) addInkOutline(torso, isStickman ? 1.075 : 1.055);
+    if (isInked && !isGhost) addInkOutline(torso, outlineThick);
     waistPivot.add(torso);
 
     const accentHex = config.accent_color || "#e11d48";
@@ -991,8 +1082,56 @@
       waistPivot.add(badge);
     }
 
+    if (acc === "satchel") {
+      const leatherMat = makeCharMaterial({ color: new THREE.Color("#7c3f1d").convertSRGBToLinear(), roughness: 0.65 });
+      const strap = new THREE.Mesh(makeChamferBox(0.11, 1.24, 0.56, 0.02, 2), leatherMat);
+      strap.position.set(0, 0.52, 0.01);
+      strap.rotation.z = 0.68;
+      const pouch = new THREE.Mesh(makeChamferBox(0.42, 0.34, 0.18, 0.04, 2), leatherMat);
+      pouch.position.set(-0.46, 0.08, 0.14);
+      if (isInked && !isGhost) addInkOutline(pouch, 1.08);
+      waistPivot.add(strap, pouch);
+    }
+
+    // Articulated 3-Segment Flowing Superhero / Mage Cape!
+    let capePivots = null;
+    const hasCape = !!config.cape || outfit === "superhero" || outfit === "mage";
+    if (hasCape) {
+      const capeHex = config.power_color || (accentHex === "#ffffff" || accentHex === "#f8fafc" ? "#dc2626" : accentHex);
+      const capeMat = makeCharMaterial({
+        color: new THREE.Color(capeHex).convertSRGBToLinear(),
+        roughness: 0.62,
+        side: THREE.DoubleSide,
+      });
+      const capeTop = new THREE.Group();
+      capeTop.position.set(0, 0.98, isStickman ? -0.22 : -0.28);
+      const seg1 = new THREE.Mesh(makeChamferBox(0.92, 0.54, 0.055, 0.02, 2), capeMat);
+      seg1.position.set(0, -0.27, -0.02);
+      if (isInked && !isGhost) addInkOutline(seg1, 1.05);
+      capeTop.add(seg1);
+
+      const capeMid = new THREE.Group();
+      capeMid.position.set(0, -0.52, -0.02);
+      const seg2 = new THREE.Mesh(makeChamferBox(1.04, 0.54, 0.05, 0.02, 2), capeMat);
+      seg2.position.set(0, -0.27, 0);
+      if (isInked && !isGhost) addInkOutline(seg2, 1.05);
+      capeMid.add(seg2);
+      capeTop.add(capeMid);
+
+      const capeBot = new THREE.Group();
+      capeBot.position.set(0, -0.52, 0);
+      const seg3 = new THREE.Mesh(makeChamferBox(1.18, 0.48, 0.045, 0.02, 2), capeMat);
+      seg3.position.set(0, -0.24, 0);
+      if (isInked && !isGhost) addInkOutline(seg3, 1.05);
+      capeBot.add(seg3);
+      capeMid.add(capeBot);
+
+      waistPivot.add(capeTop);
+      capePivots = { top: capeTop, mid: capeMid, bot: capeBot };
+    }
+
     // Style-Aware Articulated Arms (Stickman v3 Ink Arms + Round Comic Hands | Craft Voxel | Blocks | Noir Toon!)
-    const longSleeve = outfit === "jacket" || outfit === "hoodie" || outfit === "suit" || outfit === "labcoat";
+    const longSleeve = outfit === "jacket" || outfit === "hoodie" || outfit === "suit" || outfit === "labcoat" || outfit === "superhero" || outfit === "mage";
     function makeArticulatedArm(xOffset) {
       const shoulder = new THREE.Group();
       shoulder.position.set(xOffset, 0.92, 0);
@@ -1022,7 +1161,7 @@
         const upper = new THREE.Mesh(makeStyledBox(0.4, 0.49, 0.42, 0.05, 3), shirtMat);
         upper.position.y = -0.22;
         upper.castShadow = true;
-        if (isNoir && !isGhost) addInkOutline(upper, 1.08);
+        if ((isNoir || isBlocks) && !isGhost) addInkOutline(upper, isNoir ? 1.08 : 1.048);
         shoulder.add(upper);
 
         const forearm = new THREE.Mesh(
@@ -1031,11 +1170,11 @@
         );
         forearm.position.y = -0.17;
         forearm.castShadow = true;
-        if (isNoir && !isGhost) addInkOutline(forearm, 1.08);
+        if ((isNoir || isBlocks) && !isGhost) addInkOutline(forearm, isNoir ? 1.08 : 1.048);
         const hand = new THREE.Mesh(makeStyledBox(0.36, 0.18, 0.36, 0.045, 3), skinMat);
         hand.position.y = -0.41;
         hand.castShadow = true;
-        if (isNoir && !isGhost) addInkOutline(hand, 1.09);
+        if ((isNoir || isBlocks) && !isGhost) addInkOutline(hand, isNoir ? 1.09 : 1.055);
         elbow.add(forearm, hand);
       }
       return { shoulder, elbow };
@@ -1135,12 +1274,12 @@
 
     const headMaterials = [skinMat, skinMat, skinMat, skinMat, faceMat, skinMat];
     const headGeo = isStickman
-      ? makeChamferBox(1.04, 0.98, 0.84, 0.28, 4)
+      ? makeChamferBox(1.12, 1.02, 0.88, 0.41, 6)
       : makeStyledBox(0.94, 0.9, 0.9, 0.09, 4);
     const headMesh = new THREE.Mesh(headGeo, headMaterials);
-    headMesh.position.y = isStickman ? 0.49 : 0.45;
+    headMesh.position.y = isStickman ? 0.51 : 0.45;
     headMesh.castShadow = true;
-    if (isInked && !isGhost) addInkOutline(headMesh, isStickman ? 1.07 : 1.055);
+    if (isInked && !isGhost) addInkOutline(headMesh, isStickman ? 1.072 : isNoir ? 1.055 : 1.038);
     headPivot.add(headMesh);
 
     if (config.glasses) {
@@ -1279,6 +1418,27 @@
         const band = new THREE.Mesh(makeStyledBox(1.0, 0.15, 0.96, 0.04, 3), accentMat);
         band.position.set(0, 0.82, 0);
         hairGroup.add(band);
+      } else if (style === "beanie") {
+        const beanieMat = makeCharMaterial({ color: accentColorLinear, roughness: 0.72 });
+        const cuffMat = makeCharMaterial({ color: new THREE.Color("#f97316").convertSRGBToLinear(), roughness: 0.78 });
+        const dome = new THREE.Mesh(makeChamferBox(1.04, 0.38, 1.0, 0.14, 4), beanieMat);
+        dome.position.set(0, 0.96, 0);
+        const cuff = new THREE.Mesh(makeChamferBox(1.08, 0.17, 1.04, 0.06, 3), cuffMat);
+        cuff.position.set(0, 0.82, 0);
+        const pom = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), new THREE.MeshStandardMaterial({ color: "#ffffff", roughness: 0.85 }));
+        pom.position.set(0, 1.21, 0);
+        hairGroup.add(dome, cuff, pom);
+      } else if (style === "crown") {
+        const crownMat = new THREE.MeshStandardMaterial({ color: "#facc15", roughness: 0.2, metalness: 0.85, emissive: "#b45309", emissiveIntensity: 0.35 });
+        const band = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.44, 0.18, 8), crownMat);
+        band.position.set(0, 1.0, 0);
+        hairGroup.add(band);
+        for (let ci = 0; ci < 5; ci++) {
+          const ang = (ci / 5) * Math.PI * 2;
+          const spk = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.26, 4), crownMat);
+          spk.position.set(Math.cos(ang) * 0.42, 1.18, Math.sin(ang) * 0.42);
+          hairGroup.add(spk);
+        }
       } else if (style === "straw_hat") {
         const strawMat = makeCharMaterial({ color: new THREE.Color("#eab308").convertSRGBToLinear(), roughness: 0.85 });
         const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.98, 1.02, 0.08, isCraft ? 8 : 16), strawMat);
@@ -1522,6 +1682,258 @@
       blade.rotation.x = Math.PI / 2;
       rightArm.elbow.add(hilt, blade);
     }
+
+    // =========================================================================
+    // 3D SUPERPOWER & ANIME VFX ENGINE (10 POWERS + ENERGY BLADE + DYNAMIC GLOW)
+    // =========================================================================
+    const POWER_PALETTES = {
+      lightning:   { main: "#38bdf8", core: "#e0f2fe", light: 0x38bdf8 },
+      fire:        { main: "#f97316", core: "#fef08a", light: 0xf97316 },
+      telekinesis: { main: "#d946ef", core: "#f5d0fe", light: 0xd946ef },
+      energy_beam: { main: "#06b6d4", core: "#ffffff", light: 0x22d3ee },
+      flight:      { main: "#60a5fa", core: "#eff6ff", light: 0x60a5fa },
+      ice:         { main: "#7dd3fc", core: "#f0f9ff", light: 0x7dd3fc },
+      shadow_aura: { main: "#9333ea", core: "#ef4444", light: 0x9333ea },
+      golden_aura: { main: "#fbbf24", core: "#fef9c3", light: 0xfbbf24 },
+      time_freeze: { main: "#eab308", core: "#fef08a", light: 0xeab308 },
+      shield_dome: { main: "#22d3ee", core: "#cffafe", light: 0x22d3ee },
+    };
+
+    const powerRoot = new THREE.Group();
+    powerRoot.visible = false;
+    root.add(powerRoot);
+
+    const powerLight = new THREE.PointLight(0x38bdf8, 0, 8, 1.8);
+    powerLight.position.set(0, 1.7, 0.9);
+    powerRoot.add(powerLight);
+
+    // Soft feathered vertical flame-aura alpha texture (ZERO hard cylinder cutoff edge!)
+    const auraTexCanvas = document.createElement("canvas");
+    auraTexCanvas.width = 128;
+    auraTexCanvas.height = 256;
+    {
+      const actx = auraTexCanvas.getContext("2d");
+      actx.clearRect(0, 0, 128, 256);
+      const vg = actx.createLinearGradient(0, 0, 0, 256);
+      vg.addColorStop(0.0, "rgba(255,255,255,0)");
+      vg.addColorStop(0.28, "rgba(255,255,255,0.45)");
+      vg.addColorStop(0.75, "rgba(255,255,255,0.85)");
+      vg.addColorStop(1.0, "rgba(255,255,255,0)");
+      actx.fillStyle = vg;
+      actx.fillRect(0, 0, 128, 256);
+      // Organic wispy energy streaks
+      actx.globalCompositeOperation = "destination-in";
+      for (let sx = 0; sx < 128; sx += 16) {
+        const sg = actx.createRadialGradient(sx + 8, 150, 4, sx + 8, 150, 48);
+        sg.addColorStop(0, "rgba(255,255,255,1)");
+        sg.addColorStop(1, "rgba(255,255,255,0.22)");
+        actx.fillStyle = sg;
+        actx.fillRect(sx, 0, 16, 256);
+      }
+    }
+    const auraAlphaTex = new THREE.CanvasTexture(auraTexCanvas);
+    const auraMat = new THREE.MeshBasicMaterial({
+      color: "#38bdf8", alphaMap: auraAlphaTex, transparent: true, opacity: 0.24, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+    });
+    const auraShell = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.38, 3.2, 20, 1, true), auraMat);
+    auraShell.position.y = 1.6;
+    powerRoot.add(auraShell);
+
+    const shockRings = [];
+    for (let ri = 0; ri < 3; ri++) {
+      const rm = new THREE.MeshBasicMaterial({
+        color: "#ffffff", transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+      });
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.95 + ri * 0.35, 0.055, 8, 28), rm);
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = 0.08 + ri * 0.06;
+      powerRoot.add(ring);
+      shockRings.push(ring);
+    }
+
+    const lightningGroup = new THREE.Group();
+    const boltMat = new THREE.MeshBasicMaterial({ color: "#38bdf8", transparent: true, opacity: 0.92, depthWrite: false });
+    const bolts = [];
+    for (let bi = 0; bi < 8; bi++) {
+      const bg = new THREE.Group();
+      const segA = new THREE.Mesh(new THREE.BoxGeometry(0.042, 0.62, 0.042), boltMat);
+      segA.position.set(0, 0.25, 0);
+      segA.rotation.z = 0.42;
+      const segB = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.56, 0.036), boltMat);
+      segB.position.set(0.14, 0.68, 0.04);
+      segB.rotation.z = -0.48;
+      const segC = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.48, 0.03), boltMat);
+      segC.position.set(-0.04, 1.08, -0.04);
+      segC.rotation.z = 0.36;
+      bg.add(segA, segB, segC);
+      lightningGroup.add(bg);
+      bolts.push(bg);
+    }
+    powerRoot.add(lightningGroup);
+
+    const fireGroup = new THREE.Group();
+    const flames = [];
+    for (let fi = 0; fi < 14; fi++) {
+      const fMat = new THREE.MeshBasicMaterial({
+        color: fi % 2 === 0 ? "#ea580c" : "#facc15",
+        transparent: true, opacity: 0.82, depthWrite: false,
+      });
+      const flame = new THREE.Mesh(new THREE.ConeGeometry(0.14 + (fi % 3) * 0.045, 0.68 + (fi % 4) * 0.16, 6), fMat);
+      fireGroup.add(flame);
+      flames.push(flame);
+    }
+    powerRoot.add(fireGroup);
+
+    const tkGroup = new THREE.Group();
+    const tkRocks = [];
+    const tkRockMat = new THREE.MeshStandardMaterial({ color: "#475569", roughness: 0.85, emissive: "#d946ef", emissiveIntensity: 0.35 });
+    for (let ti = 0; ti < 7; ti++) {
+      const rMesh = new THREE.Mesh(new THREE.DodecahedronGeometry(0.2 + (ti % 3) * 0.07, 0), tkRockMat);
+      tkGroup.add(rMesh);
+      tkRocks.push(rMesh);
+    }
+    const tkRingA = new THREE.Mesh(
+      new THREE.TorusGeometry(1.55, 0.045, 8, 36),
+      new THREE.MeshBasicMaterial({ color: "#e879f9", transparent: true, opacity: 0.75, blending: THREE.AdditiveBlending, depthWrite: false })
+    );
+    tkRingA.position.y = 1.6;
+    tkRingA.rotation.x = 1.15;
+    const tkRingB = tkRingA.clone();
+    tkRingB.rotation.x = -1.15;
+    tkGroup.add(tkRingA, tkRingB);
+    powerRoot.add(tkGroup);
+
+    const beamGroup = new THREE.Group();
+    beamGroup.position.set(0, 0.82, 0.95);
+    beamGroup.visible = false;
+    const chargeOrb = new THREE.Mesh(
+      new THREE.SphereGeometry(0.42, 16, 12),
+      new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false })
+    );
+    const beamCore = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.24, 0.34, 14.0, 14, 1, true),
+      new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
+    );
+    beamCore.rotation.x = Math.PI / 2;
+    beamCore.position.z = 7.0;
+    const beamOuterMat = new THREE.MeshBasicMaterial({
+      color: "#22d3ee", transparent: true, opacity: 0.52, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+    });
+    const beamOuter = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.78, 14.0, 16, 1, true), beamOuterMat);
+    beamOuter.rotation.x = Math.PI / 2;
+    beamOuter.position.z = 7.0;
+    const beamRings = [];
+    for (let bri = 0; bri < 4; bri++) {
+      const br = new THREE.Mesh(
+        new THREE.TorusGeometry(0.75 + bri * 0.14, 0.05, 8, 22),
+        new THREE.MeshBasicMaterial({ color: "#e0f2fe", transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false })
+      );
+      br.position.z = 0.7 + bri * 2.2;
+      beamGroup.add(br);
+      beamRings.push(br);
+    }
+    beamGroup.add(chargeOrb, beamCore, beamOuter);
+    waistPivot.add(beamGroup);
+
+    const iceGroup = new THREE.Group();
+    const iceShards = [];
+    const iceMat = new THREE.MeshStandardMaterial({
+      color: "#bae6fd", emissive: "#38bdf8", emissiveIntensity: 0.65, roughness: 0.1, metalness: 0.25, transparent: true, opacity: 0.84,
+    });
+    for (let ii = 0; ii < 10; ii++) {
+      const shard = new THREE.Mesh(new THREE.OctahedronGeometry(0.22 + (ii % 3) * 0.06, 0), iceMat);
+      shard.scale.set(0.65, 1.9, 0.65);
+      iceGroup.add(shard);
+      iceShards.push(shard);
+    }
+    powerRoot.add(iceGroup);
+
+    const shadowGroup = new THREE.Group();
+    const shadowPortal = new THREE.Mesh(
+      new THREE.CircleGeometry(1.75, 24),
+      new THREE.MeshBasicMaterial({ color: "#1e0536", transparent: true, opacity: 0.78, depthWrite: false })
+    );
+    shadowPortal.rotation.x = -Math.PI / 2;
+    shadowPortal.position.y = 0.05;
+    shadowGroup.add(shadowPortal);
+    const shadowWisps = [];
+    const wispMat = new THREE.MeshBasicMaterial({ color: "#9333ea", transparent: true, opacity: 0.62, blending: THREE.AdditiveBlending, depthWrite: false });
+    for (let si = 0; si < 10; si++) {
+      const wisp = new THREE.Mesh(new THREE.ConeGeometry(0.14, 1.65, 5), wispMat);
+      shadowGroup.add(wisp);
+      shadowWisps.push(wisp);
+    }
+    powerRoot.add(shadowGroup);
+
+    const timeGroup = new THREE.Group();
+    const chronoMat = new THREE.MeshBasicMaterial({ color: "#fde047", transparent: true, opacity: 0.82, blending: THREE.AdditiveBlending, depthWrite: false });
+    const chronoRing1 = new THREE.Mesh(new THREE.TorusGeometry(1.9, 0.045, 8, 40), chronoMat);
+    chronoRing1.position.y = 1.65;
+    const chronoRing2 = new THREE.Mesh(new THREE.TorusGeometry(1.35, 0.04, 8, 32), chronoMat);
+    chronoRing2.position.y = 1.65;
+    const chronoHand = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.3, 0.04), chronoMat);
+    chronoHand.position.set(0, 1.65, 0);
+    timeGroup.add(chronoRing1, chronoRing2, chronoHand);
+    powerRoot.add(timeGroup);
+
+    const shieldGroup = new THREE.Group();
+    const shieldShell = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(1.95, 1),
+      new THREE.MeshBasicMaterial({ color: "#22d3ee", transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
+    );
+    const shieldWire = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(1.98, 1),
+      new THREE.MeshBasicMaterial({ color: "#cffafe", wireframe: true, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false })
+    );
+    shieldShell.position.y = 1.5;
+    shieldWire.position.y = 1.5;
+    shieldGroup.add(shieldShell, shieldWire);
+    powerRoot.add(shieldGroup);
+
+    const flightGroup = new THREE.Group();
+    const streakMat = new THREE.MeshBasicMaterial({ color: "#93c5fd", transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false });
+    const flightStreaks = [];
+    for (let fli = 0; fli < 6; fli++) {
+      const stk = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.14, 2.2, 8), streakMat);
+      stk.rotation.x = Math.PI / 2;
+      flightGroup.add(stk);
+      flightStreaks.push(stk);
+    }
+    powerRoot.add(flightGroup);
+
+    const handOrbMat = new THREE.MeshBasicMaterial({ color: "#38bdf8", transparent: true, opacity: 0.72, depthWrite: false });
+    const leftHandOrb = new THREE.Mesh(new THREE.SphereGeometry(0.19, 12, 10), handOrbMat);
+    leftHandOrb.position.set(0, -0.45, 0.06);
+    leftHandOrb.visible = false;
+    leftArm.elbow.add(leftHandOrb);
+    const rightHandOrb = new THREE.Mesh(new THREE.SphereGeometry(0.19, 12, 10), handOrbMat);
+    rightHandOrb.position.set(0, -0.45, 0.06);
+    rightHandOrb.visible = false;
+    rightArm.elbow.add(rightHandOrb);
+
+    const energySwordGroup = new THREE.Group();
+    energySwordGroup.visible = false;
+    {
+      const eHilt = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.42, 8), new THREE.MeshStandardMaterial({ color: "#18181b", metalness: 0.8, roughness: 0.25 }));
+      eHilt.position.set(0, -0.46, 0.14);
+      eHilt.rotation.x = Math.PI / 2;
+      const eBlade = new THREE.Mesh(
+        new THREE.BoxGeometry(0.11, 1.85, 0.045),
+        new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.96, blending: THREE.AdditiveBlending, depthWrite: false })
+      );
+      eBlade.position.set(0, -0.46, 1.18);
+      eBlade.rotation.x = Math.PI / 2;
+      const eGlow = new THREE.Mesh(
+        new THREE.BoxGeometry(0.26, 1.95, 0.14),
+        new THREE.MeshBasicMaterial({ color: "#38bdf8", transparent: true, opacity: 0.45, blending: THREE.AdditiveBlending, depthWrite: false })
+      );
+      eGlow.position.set(0, -0.46, 1.18);
+      eGlow.rotation.x = Math.PI / 2;
+      energySwordGroup.add(eHilt, eBlade, eGlow);
+      rightArm.elbow.add(energySwordGroup);
+    }
+
+    let lastPowerMeta = { active: false, intensity: 0, color: "#38bdf8", burst: false };
 
     function computeBlink(t) {
       const period = 3.1 + idSeed * 1.3;
@@ -1894,6 +2306,150 @@
         }
         headPivot.rotation.y = gazeYaw * 0.72;
         headPivot.rotation.z = Math.sin(t * 4.2) * 0.055;
+      } else if (effectiveAct === "power_charge") {
+        const surge = smoothstep(0.08, 0.36, progress);
+        const vib = Math.sin(t * 28.0) * 0.024 * surge;
+        bodyGroup.position.y = -0.14 * surge + Math.abs(Math.sin(t * 14.0)) * 0.03 * surge;
+        bodyGroup.position.x = vib;
+        leftLeg.hip.rotation.z = -0.22 * surge;
+        rightLeg.hip.rotation.z = 0.22 * surge;
+        leftLeg.hip.rotation.x = -0.28 * surge;
+        leftLeg.knee.rotation.x = 0.45 * surge;
+        rightLeg.hip.rotation.x = -0.28 * surge;
+        rightLeg.knee.rotation.x = 0.45 * surge;
+        waistPivot.rotation.x = -0.18 * surge;
+        leftArm.shoulder.rotation.x = -0.62 * surge;
+        leftArm.shoulder.rotation.z = -0.48 * surge;
+        leftArm.elbow.rotation.x = -1.15 * surge;
+        rightArm.shoulder.rotation.x = -0.62 * surge;
+        rightArm.shoulder.rotation.z = 0.48 * surge;
+        rightArm.elbow.rotation.x = -1.15 * surge;
+        headPivot.rotation.x = -0.22 * surge;
+        headPivot.rotation.y = gazeYaw * 0.5;
+        stretchY = 1.0 + surge * 0.06 + Math.sin(t * 20.0) * 0.02;
+      } else if (effectiveAct === "cast_beam") {
+        const fire = smoothstep(0.28, 0.42, progress);
+        const recoil = fire * Math.sin(t * 26.0) * 0.03;
+        bodyGroup.position.y = -0.12 + recoil * 0.4;
+        bodyGroup.position.z = -fire * 0.16;
+        leftLeg.hip.rotation.x = -0.35;
+        leftLeg.knee.rotation.x = 0.48;
+        rightLeg.hip.rotation.x = 0.26;
+        rightLeg.knee.rotation.x = 0.22;
+        waistPivot.rotation.x = 0.16 * fire - 0.12 * (1 - fire);
+        leftArm.shoulder.rotation.x = -1.55 * fire - 0.45 * (1 - fire);
+        leftArm.shoulder.rotation.z = -0.26 * fire + 0.4 * (1 - fire);
+        leftArm.elbow.rotation.x = -0.12 * fire - 1.35 * (1 - fire);
+        rightArm.shoulder.rotation.x = -1.55 * fire - 0.45 * (1 - fire);
+        rightArm.shoulder.rotation.z = 0.26 * fire - 0.4 * (1 - fire);
+        rightArm.elbow.rotation.x = -0.12 * fire - 1.35 * (1 - fire);
+        headPivot.rotation.y = gazeYaw * 0.35;
+        headPivot.rotation.x = -0.08;
+        stretchY = 1.0 + fire * 0.04;
+      } else if (effectiveAct === "levitate_cast") {
+        const rise = smoothstep(0.05, 0.35, progress);
+        const hover = Math.sin(t * 3.2 + idSeed * 4) * 0.14;
+        bodyGroup.position.y = rise * 1.32 + hover * rise;
+        waistPivot.rotation.x = -0.1 * rise;
+        waistPivot.rotation.z = Math.sin(t * 2.1) * 0.06 * rise;
+        leftLeg.hip.rotation.x = 0.22 * rise;
+        leftLeg.knee.rotation.x = 0.35 * rise;
+        rightLeg.hip.rotation.x = 0.12 * rise;
+        rightLeg.knee.rotation.x = 0.22 * rise;
+        leftArm.shoulder.rotation.x = -0.82 * rise;
+        leftArm.shoulder.rotation.z = (-0.95 - Math.sin(t * 4.0) * 0.12) * rise;
+        leftArm.elbow.rotation.x = -0.25 * rise;
+        rightArm.shoulder.rotation.x = -0.82 * rise;
+        rightArm.shoulder.rotation.z = (0.95 + Math.sin(t * 4.0) * 0.12) * rise;
+        rightArm.elbow.rotation.x = -0.25 * rise;
+        headPivot.rotation.x = -0.16 * rise;
+        headPivot.rotation.y = gazeYaw * 0.6;
+        stretchY = 1.0 + rise * 0.05;
+      } else if (effectiveAct === "hero_fly") {
+        const lift = smoothstep(0.02, 0.25, progress);
+        const bob = Math.sin(t * 3.8 + idSeed * 3) * 0.18;
+        bodyGroup.position.y = lift * 1.55 + bob;
+        bodyGroup.rotation.x = 0.52 * lift;
+        bodyGroup.rotation.z = Math.sin(t * 2.2) * 0.12 * lift;
+        rightArm.shoulder.rotation.x = -2.65 * lift;
+        rightArm.shoulder.rotation.z = -0.14 * lift;
+        rightArm.elbow.rotation.x = -0.12 * lift;
+        leftArm.shoulder.rotation.x = 0.38 * lift;
+        leftArm.shoulder.rotation.z = 0.24 * lift;
+        leftArm.elbow.rotation.x = -0.45 * lift;
+        leftLeg.hip.rotation.x = 0.22 * lift;
+        leftLeg.knee.rotation.x = 0.36 * lift;
+        rightLeg.hip.rotation.x = 0.12 * lift;
+        headPivot.rotation.x = -0.44 * lift;
+        headPivot.rotation.y = gazeYaw * 0.45;
+        stretchY = 1.0 + lift * 0.07;
+      } else if (effectiveAct === "ground_slam") {
+        const leap = Math.sin(clamp((progress / 0.48) * Math.PI, 0, Math.PI));
+        const slam = smoothstep(0.42, 0.56, progress);
+        if (progress < 0.48) {
+          bodyGroup.position.y = leap * 1.85;
+          rightArm.shoulder.rotation.x = -2.7 * leap;
+          leftArm.shoulder.rotation.x = -1.6 * leap;
+          leftLeg.knee.rotation.x = 0.8 * leap;
+          rightLeg.knee.rotation.x = 0.5 * leap;
+          stretchY = 1.0 + leap * 0.12;
+        } else {
+          const bounce = Math.sin(clamp(((progress - 0.48) / 0.14) * Math.PI, 0, Math.PI));
+          bodyGroup.position.y = -0.48 * slam - bounce * 0.08;
+          waistPivot.rotation.x = 0.58 * slam;
+          rightArm.shoulder.rotation.x = -1.25 * slam;
+          rightArm.elbow.rotation.x = -0.12 * slam;
+          leftArm.shoulder.rotation.x = 0.45 * slam;
+          leftArm.shoulder.rotation.z = 0.42 * slam;
+          leftLeg.hip.rotation.x = -1.15 * slam;
+          leftLeg.knee.rotation.x = 1.65 * slam;
+          rightLeg.hip.rotation.x = -0.55 * slam;
+          rightLeg.knee.rotation.x = 1.25 * slam;
+          headPivot.rotation.x = -0.25 * slam;
+          stretchY = 1.0 - bounce * 0.11;
+        }
+      } else if (effectiveAct === "sword_slash") {
+        const slash = smoothstep(0.28, 0.52, progress);
+        waistPivot.rotation.y = -0.68 + slash * 1.48;
+        waistPivot.rotation.x = 0.16;
+        rightArm.shoulder.rotation.x = -2.35 + slash * 1.65;
+        rightArm.shoulder.rotation.z = -0.75 + slash * 1.15;
+        rightArm.elbow.rotation.x = -0.22;
+        leftArm.shoulder.rotation.x = -0.65;
+        leftArm.shoulder.rotation.z = 0.45;
+        leftLeg.hip.rotation.x = -0.35;
+        leftLeg.knee.rotation.x = 0.42;
+        rightLeg.hip.rotation.x = 0.25;
+        bodyGroup.position.y = -0.1 + Math.sin(slash * Math.PI) * 0.22;
+        headPivot.rotation.y = gazeYaw * 0.4 - waistPivot.rotation.y * 0.55;
+        stretchY = 1.0 + Math.sin(slash * Math.PI) * 0.08;
+      } else if (effectiveAct === "teleport_blink") {
+        const blinkOut = progress > 0.24 && progress < 0.36;
+        const landed = smoothstep(0.36, 0.54, progress);
+        const rise = smoothstep(0.62, 0.9, progress);
+        bodyGroup.scale.setScalar(blinkOut ? 0.05 : 1.0);
+        const crouch = landed * (1 - rise);
+        bodyGroup.position.y = -0.44 * crouch;
+        waistPivot.rotation.x = 0.48 * crouch;
+        rightArm.shoulder.rotation.x = -1.15 * crouch;
+        leftArm.shoulder.rotation.x = 0.35 * crouch;
+        leftLeg.hip.rotation.x = -1.05 * crouch;
+        leftLeg.knee.rotation.x = 1.55 * crouch;
+        rightLeg.hip.rotation.x = -0.4 * crouch;
+        rightLeg.knee.rotation.x = 1.2 * crouch;
+        headPivot.rotation.y = gazeYaw * 0.7;
+        stretchY = blinkOut ? 1.14 : (1.0 - crouch * 0.08);
+      } else if (effectiveAct === "summon_shield") {
+        const cast = smoothstep(0.08, 0.32, progress);
+        waistPivot.rotation.y = -0.28 * cast;
+        rightArm.shoulder.rotation.x = -1.58 * cast;
+        rightArm.elbow.rotation.x = -0.1 * cast;
+        leftArm.shoulder.rotation.x = -0.95 * cast;
+        leftArm.shoulder.rotation.z = 0.35 * cast;
+        leftLeg.hip.rotation.x = -0.24 * cast;
+        leftLeg.knee.rotation.x = 0.32 * cast;
+        headPivot.rotation.y = gazeYaw * 0.7;
+        bodyGroup.position.y = -0.06 * cast + breath;
       } else if (effectiveAct === "head_turn") {
         const turnS = smoothstep(0.18, 0.58, progress) * 0.85;
         headPivot.rotation.y = gazeYaw * 0.5 + turnS;
@@ -1954,6 +2510,175 @@
         haloRing.position.y = 1.32 + Math.sin(t * 3.0) * 0.06;
       }
 
+      const isPowerAct = (
+        effectiveAct === "power_charge" || effectiveAct === "cast_beam" || effectiveAct === "levitate_cast" ||
+        effectiveAct === "hero_fly" || effectiveAct === "ground_slam" || effectiveAct === "sword_slash" ||
+        effectiveAct === "teleport_blink" || effectiveAct === "summon_shield"
+      );
+      if (capePivots) {
+        const windAmp = effectiveAct === "hero_fly" ? 0.92 : (isPowerAct || effectiveAct === "run") ? 0.62 : 0.22;
+        const windFreq = effectiveAct === "hero_fly" || isPowerAct ? 10.5 : 3.6;
+        capePivots.top.rotation.x = 0.16 + windAmp * 0.58 + Math.sin(t * windFreq + idSeed * 4) * 0.14;
+        capePivots.mid.rotation.x = windAmp * 0.26 + Math.sin(t * windFreq - 0.8 + idSeed * 4) * 0.18;
+        capePivots.bot.rotation.x = windAmp * 0.22 + Math.sin(t * windFreq - 1.6 + idSeed * 4) * 0.22;
+      }
+
+      const resolvedPower =
+        state.power_override ||
+        (effectiveAct === "summon_shield" && (!config.superpower || config.superpower === "none") ? "shield_dome" :
+         effectiveAct === "cast_beam" && (!config.superpower || config.superpower === "none") ? "energy_beam" :
+         effectiveAct === "hero_fly" && (!config.superpower || config.superpower === "none") ? "flight" :
+         effectiveAct === "levitate_cast" && (!config.superpower || config.superpower === "none") ? "telekinesis" :
+         effectiveAct === "power_charge" && (!config.superpower || config.superpower === "none") ? "golden_aura" :
+         config.superpower || "none");
+      const powerOn = resolvedPower !== "none" && (!!state.power_active || isPowerAct || config.superpower !== "none");
+      const pal = POWER_PALETTES[resolvedPower] || POWER_PALETTES.lightning;
+      const customMain = config.power_color || pal.main;
+
+      powerRoot.visible = powerOn;
+      energySwordGroup.visible = effectiveAct === "sword_slash";
+      beamGroup.visible = false;
+      leftHandOrb.visible = false;
+      rightHandOrb.visible = false;
+
+      if (powerOn) {
+        const surgeIntensity = isPowerAct ? 1.0 : 0.65;
+        powerLight.color.set(customMain);
+        powerLight.intensity = (0.95 + Math.sin(t * 16.0) * 0.22) * surgeIntensity;
+        auraMat.color.set(customMain);
+        auraMat.opacity = (0.14 + Math.abs(Math.sin(t * 10.0)) * 0.1) * surgeIntensity;
+        auraShell.position.y = 1.55 + bodyGroup.position.y;
+        auraShell.rotation.y = t * 2.8;
+        const aPulse = 0.96 + Math.sin(t * 14.0) * 0.08;
+        auraShell.scale.set(aPulse, 1.0 + Math.sin(t * 11.0) * 0.07, aPulse);
+
+        const isSlamImpact = effectiveAct === "ground_slam" && progress >= 0.44;
+        for (let ri = 0; ri < shockRings.length; ri++) {
+          const rPhase = (t * (isSlamImpact ? 2.8 : 1.45) + ri * 0.33) % 1.0;
+          const scR = isSlamImpact ? 0.8 + rPhase * 3.8 : 0.7 + rPhase * 1.65;
+          shockRings[ri].scale.set(scR, scR, 1);
+          shockRings[ri].material.color.set(ri === 0 ? pal.core : customMain);
+          shockRings[ri].material.opacity = (1 - rPhase) * (isSlamImpact ? 0.95 : 0.55) * surgeIntensity;
+          shockRings[ri].position.y = 0.08 + ri * 0.05;
+        }
+
+        lightningGroup.visible = resolvedPower === "lightning" || (resolvedPower === "golden_aura" && isPowerAct);
+        fireGroup.visible = resolvedPower === "fire" || resolvedPower === "golden_aura";
+        tkGroup.visible = resolvedPower === "telekinesis";
+        iceGroup.visible = resolvedPower === "ice";
+        shadowGroup.visible = resolvedPower === "shadow_aura";
+        timeGroup.visible = resolvedPower === "time_freeze";
+        shieldGroup.visible = resolvedPower === "shield_dome" || effectiveAct === "summon_shield";
+        flightGroup.visible = resolvedPower === "flight" || effectiveAct === "hero_fly";
+
+        if (lightningGroup.visible) {
+          boltMat.color.set(resolvedPower === "golden_aura" ? "#facc15" : "#38bdf8");
+          for (let bi = 0; bi < bolts.length; bi++) {
+            const ang = (bi / bolts.length) * Math.PI * 2 + Math.floor(t * 18) * 0.85;
+            const rad = 0.95 + ((bi * 37 + Math.floor(t * 20)) % 5) * 0.14;
+            bolts[bi].position.set(Math.cos(ang) * rad, 0.35 + bodyGroup.position.y + (bi % 3) * 0.35, Math.sin(ang) * rad);
+            bolts[bi].rotation.y = -ang + Math.sin(t * 25 + bi) * 0.6;
+            bolts[bi].scale.setScalar(0.75 + ((bi + Math.floor(t * 24)) % 3) * 0.25);
+          }
+        }
+        if (fireGroup.visible) {
+          for (let fi = 0; fi < flames.length; fi++) {
+            const fPhase = (t * 2.1 + fi * 0.23) % 1.0;
+            const ang = (fi / flames.length) * Math.PI * 2 + t * 2.4;
+            const rad = 0.88 + (1 - fPhase) * 0.42;
+            flames[fi].position.set(Math.cos(ang) * rad, 0.2 + bodyGroup.position.y + fPhase * 2.2, Math.sin(ang) * rad);
+            flames[fi].scale.set(1 - fPhase * 0.55, 0.65 + Math.sin(fPhase * Math.PI) * 0.65, 1 - fPhase * 0.55);
+            flames[fi].material.color.set(resolvedPower === "golden_aura" ? (fi % 2 === 0 ? "#f59e0b" : "#fde047") : (fi % 2 === 0 ? "#ea580c" : "#facc15"));
+            flames[fi].material.opacity = Math.sin(fPhase * Math.PI) * 0.82;
+          }
+        }
+        if (tkGroup.visible) {
+          tkRingA.position.y = 1.55 + bodyGroup.position.y;
+          tkRingB.position.y = 1.55 + bodyGroup.position.y;
+          tkRingA.rotation.z = t * 2.6;
+          tkRingB.rotation.z = -t * 2.2;
+          for (let ti = 0; ti < tkRocks.length; ti++) {
+            const ang = (ti / tkRocks.length) * Math.PI * 2 + t * 1.95;
+            const rad = 1.55 + Math.sin(t * 2.5 + ti) * 0.22;
+            tkRocks[ti].position.set(Math.cos(ang) * rad, 1.3 + bodyGroup.position.y + Math.sin(t * 3.1 + ti * 1.4) * 0.48, Math.sin(ang) * rad);
+            tkRocks[ti].rotation.set(t * 2.4 + ti, t * 1.8, ti);
+          }
+        }
+        if (iceGroup.visible) {
+          for (let ii = 0; ii < iceShards.length; ii++) {
+            const ang = (ii / iceShards.length) * Math.PI * 2 + t * 2.6;
+            const rad = 1.32 + (ii % 2) * 0.35;
+            iceShards[ii].position.set(Math.cos(ang) * rad, 0.85 + bodyGroup.position.y + (ii % 3) * 0.62, Math.sin(ang) * rad);
+            iceShards[ii].rotation.set(0.35, -ang, Math.sin(t * 3 + ii) * 0.3);
+          }
+        }
+        if (shadowGroup.visible) {
+          for (let si = 0; si < shadowWisps.length; si++) {
+            const sP = (t * 1.4 + si * 0.19) % 1.0;
+            const ang = (si / shadowWisps.length) * Math.PI * 2 - t * 2.0;
+            const rad = 0.72 + Math.sin(sP * Math.PI) * 0.55;
+            shadowWisps[si].position.set(Math.cos(ang) * rad, 0.2 + bodyGroup.position.y + sP * 2.4, Math.sin(ang) * rad);
+            shadowWisps[si].rotation.z = Math.sin(t * 5 + si) * 0.35;
+          }
+        }
+        if (timeGroup.visible) {
+          chronoRing1.position.y = 1.55 + bodyGroup.position.y;
+          chronoRing2.position.y = 1.55 + bodyGroup.position.y;
+          chronoHand.position.y = 1.55 + bodyGroup.position.y;
+          chronoRing1.rotation.z = t * 1.4;
+          chronoRing2.rotation.z = -t * 2.4;
+          chronoRing2.rotation.x = Math.sin(t * 0.9) * 0.45;
+          chronoHand.rotation.z = -t * 4.2;
+        }
+        if (shieldGroup.visible) {
+          const shGrow = effectiveAct === "summon_shield" ? smoothstep(0.12, 0.42, progress) : 1.0;
+          shieldShell.position.y = 1.45 + bodyGroup.position.y;
+          shieldWire.position.y = 1.45 + bodyGroup.position.y;
+          shieldShell.scale.setScalar(Math.max(0.05, shGrow * (1.0 + Math.sin(t * 6.0) * 0.03)));
+          shieldWire.scale.setScalar(Math.max(0.05, shGrow * (1.02 + Math.sin(t * 6.0) * 0.03)));
+          shieldWire.rotation.y = t * 0.85;
+        }
+        if (flightGroup.visible) {
+          for (let fli = 0; fli < flightStreaks.length; fli++) {
+            const fz = ((t * 9.0 + fli * 0.7) % 2.8) - 2.6;
+            const fx = (fli % 2 === 0 ? -1 : 1) * (0.45 + (fli % 3) * 0.28);
+            const fy = 0.65 + bodyGroup.position.y + (fli % 3) * 0.42;
+            flightStreaks[fli].position.set(fx, fy, fz);
+          }
+        }
+
+        if (effectiveAct === "cast_beam" || (resolvedPower === "energy_beam" && isPowerAct)) {
+          beamGroup.visible = true;
+          const beamFire = smoothstep(0.28, 0.42, progress);
+          chargeOrb.scale.setScalar(0.55 + (1 - beamFire) * 0.9 + Math.sin(t * 30.0) * 0.14);
+          beamCore.visible = beamFire > 0.05;
+          beamOuter.visible = beamFire > 0.05;
+          beamOuterMat.color.set(customMain);
+          beamCore.scale.set(beamFire, 1, beamFire);
+          beamOuter.scale.set(beamFire * (1 + Math.sin(t * 28.0) * 0.12), 1, beamFire * (1 + Math.sin(t * 28.0) * 0.12));
+          for (let bri = 0; bri < beamRings.length; bri++) {
+            beamRings[bri].visible = beamFire > 0.05;
+            beamRings[bri].position.z = 0.6 + ((t * 14.0 + bri * 2.4) % 9.5);
+          }
+        }
+
+        handOrbMat.color.set(customMain);
+        leftHandOrb.visible = isPowerAct && effectiveAct !== "sword_slash";
+        rightHandOrb.visible = isPowerAct && effectiveAct !== "sword_slash";
+        const hPulse = 0.85 + Math.sin(t * 20.0) * 0.22;
+        leftHandOrb.scale.setScalar(hPulse);
+        rightHandOrb.scale.setScalar(hPulse);
+
+        lastPowerMeta = {
+          active: true,
+          intensity: surgeIntensity,
+          color: customMain,
+          burst: isPowerAct && (effectiveAct === "cast_beam" || effectiveAct === "power_charge" || isSlamImpact || effectiveAct === "sword_slash"),
+        };
+      } else {
+        lastPowerMeta = { active: false, intensity: 0, color: "#38bdf8", burst: false };
+      }
+
       drawLiveFace(faceCtx, rawSkin, {
         expr: activeExpr,
         t,
@@ -1966,6 +2691,7 @@
         species,
         accentHex,
         visualStyle,
+        powerGlowHex: powerOn && isPowerAct ? customMain : null,
       });
       faceTex.needsUpdate = true;
     }
@@ -1993,6 +2719,9 @@
         while (y > Math.PI) y -= Math.PI * 2;
         while (y < -Math.PI) y += Math.PI * 2;
         return y;
+      },
+      getPowerState() {
+        return lastPowerMeta;
       },
     };
   }

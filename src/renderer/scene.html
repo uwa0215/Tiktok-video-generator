@@ -254,11 +254,18 @@
       };
 
       const activePositions = [];
+      let peakPower = { active: false, intensity: 0, color: "#38bdf8", burst: false };
       for (const st of scObj.characters || []) {
         const ch = charactersMap[st.id];
         if (ch) {
           ch.updateAnimation(localT, progress, st, sceneContext);
           activePositions.push(ch.root.position.clone());
+          if (typeof ch.getPowerState === "function") {
+            const ps = ch.getPowerState();
+            if (ps && ps.active && (ps.intensity >= peakPower.intensity || ps.burst)) {
+              peakPower = ps;
+            }
+          }
         }
       }
 
@@ -276,6 +283,11 @@
       town.updateEnvironment(worldT, localT, activePositions);
 
       const camMeta = window.updateCamera(camera, scObj.camera || {}, charactersMap, localT, progress, indoor, scObj, dur);
+      if (peakPower.burst) {
+        // Subtle cinematic power-surge micro-rumble (smooth, never disorienting!)
+        camera.position.x += Math.sin(worldT * 38.0) * 0.055;
+        camera.position.y += Math.cos(worldT * 43.0) * 0.045;
+      }
       renderer.render(scene, camera);
 
       // 1. Base WebGL render + Style Color Grading (including Retro Horror 3D PS1 crunchy pixelation!)
@@ -333,13 +345,64 @@
       outCtx.save();
       outCtx.globalCompositeOperation = "screen";
       outCtx.globalAlpha =
-        activeVisualStyle === "amber_noir_2d"
+        peakPower.active
+          ? 0.28
+          : activeVisualStyle === "amber_noir_2d"
           ? 0.34
           : activeVisualStyle === "cinematic_craft"
           ? 0.3
           : 0.25;
       outCtx.drawImage(bloomCanvas, 0, 0, renderW, renderH);
       outCtx.restore();
+
+      // 3a. Superpower Cinema VFX Overlay: Radial Action Speed-Lines + Rising Energy Sparks + Power Rim Flare!
+      if (peakPower.active) {
+        outCtx.save();
+        outCtx.globalCompositeOperation = "screen";
+        const pCol = peakPower.color || "#38bdf8";
+
+        // Soft ambient energy halo glow around hero center (balanced so faces never wash out!)
+        const pGrad = outCtx.createRadialGradient(
+          renderW * 0.5, renderH * 0.48, renderW * 0.08,
+          renderW * 0.5, renderH * 0.48, renderH * 0.55
+        );
+        pGrad.addColorStop(0, pCol + "1c");
+        pGrad.addColorStop(0.55, pCol + "0b");
+        pGrad.addColorStop(1, "rgba(0,0,0,0)");
+        outCtx.fillStyle = pGrad;
+        outCtx.fillRect(0, 0, renderW, renderH);
+
+        // Rising luminous superpower sparks
+        outCtx.fillStyle = pCol;
+        outCtx.globalAlpha = peakPower.burst ? 0.72 : 0.46;
+        for (let i = 0; i < 28; i++) {
+          const sx = ((i * 149.3 + Math.sin(worldT * 2.4 + i) * 54) % renderW + renderW) % renderW;
+          const sy = renderH - (((i * 193.7 + worldT * (160 + (i % 5) * 45)) % (renderH + 120)) - 60);
+          const sr = 2.5 + (i % 4) * 1.8;
+          outCtx.beginPath();
+          outCtx.arc(sx, sy, sr, 0, Math.PI * 2);
+          outCtx.fill();
+        }
+
+        // Anime / Comic Radial Impact Speed-Lines around frame edges during superpower bursts!
+        if (peakPower.burst) {
+          outCtx.strokeStyle = "#ffffff";
+          outCtx.globalAlpha = 0.28;
+          const cx = renderW * 0.5;
+          const cy = renderH * 0.46;
+          const outerR = Math.hypot(renderW, renderH) * 0.62;
+          for (let li = 0; li < 40; li++) {
+            const ang = (li / 40) * Math.PI * 2 + Math.sin(worldT * 12.0 + li) * 0.02;
+            const innerR = renderW * (0.44 + ((li * 29 + Math.floor(worldT * 18)) % 10) * 0.025);
+            outCtx.lineWidth = (li % 3 === 0 ? 3.5 : 1.8) * (renderW / 1080);
+            outCtx.beginPath();
+            outCtx.moveTo(cx + Math.cos(ang) * innerR, cy + Math.sin(ang) * innerR);
+            outCtx.lineTo(cx + Math.cos(ang) * outerR, cy + Math.sin(ang) * outerR);
+            outCtx.stroke();
+          }
+        }
+        outCtx.restore();
+      }
 
       // 3b. Style-Signature Atmospheric Light Passes (Retro Horror CRT | Craft Sunbeams | Amber Noir Grain!)
       if (activeVisualStyle === "retro_horror_3d") {
@@ -447,14 +510,27 @@
           outCtx.arc(ex, ey, er, 0, Math.PI * 2);
           outCtx.fill();
         }
-      } else if (scObj.mood === "sunset" || scObj.mood === "warm_indoor") {
-        outCtx.fillStyle = "rgba(254, 240, 138, 0.20)";
-        for (let i = 0; i < 16; i++) {
-          const mx = ((i * 181.5 + Math.sin(worldT * 0.6 + i) * 35) % renderW + renderW) % renderW;
-          const my = ((i * 239.1 + Math.cos(worldT * 0.45 + i * 2) * 45 + worldT * 18) % renderH + renderH) % renderH;
-          outCtx.beginPath();
-          outCtx.arc(mx, my, 2.0 + (i % 3) * 1.1, 0, Math.PI * 2);
-          outCtx.fill();
+      } else if (scObj.mood === "sunset" || scObj.mood === "warm_indoor" || (scObj.mood === "day" && !indoor && activeVisualStyle === "cinematic_blocks")) {
+        // Floating autumn leaves & warm golden motes (Creatory street atmosphere!)
+        const leafCols = ["rgba(249, 115, 22, 0.72)", "rgba(250, 204, 21, 0.72)", "rgba(239, 68, 68, 0.65)"];
+        for (let i = 0; i < 18; i++) {
+          const mx = ((i * 181.5 + Math.sin(worldT * 1.1 + i) * 65 + worldT * 28) % renderW + renderW) % renderW;
+          const my = ((i * 239.1 + worldT * (55 + (i % 4) * 18)) % renderH + renderH) % renderH;
+          if (!indoor && activeVisualStyle === "cinematic_blocks") {
+            outCtx.save();
+            outCtx.translate(mx, my);
+            outCtx.rotate(worldT * 2.2 + i);
+            outCtx.fillStyle = leafCols[i % leafCols.length];
+            outCtx.beginPath();
+            outCtx.ellipse(0, 0, 7 * (renderW / 1080), 3.6 * (renderW / 1080), 0, 0, Math.PI * 2);
+            outCtx.fill();
+            outCtx.restore();
+          } else {
+            outCtx.fillStyle = "rgba(254, 240, 138, 0.22)";
+            outCtx.beginPath();
+            outCtx.arc(mx, my, 2.0 + (i % 3) * 1.1, 0, Math.PI * 2);
+            outCtx.fill();
+          }
         }
       }
       outCtx.restore();

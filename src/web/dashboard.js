@@ -12,6 +12,37 @@
     "wide_establishing", "two_shot_interaction", "closeup_reaction", "push_in", "pull_out",
     "orbit", "over_shoulder", "drone_dive", "dolly_track", "low_angle_sky", "high_angle_town",
   ];
+  const SUPERPOWER_OPTIONS = [
+    ["none", "None"],
+    ["lightning", "⚡ Lightning"],
+    ["fire", "🔥 Fire"],
+    ["telekinesis", "🔮 Telekinesis"],
+    ["energy_beam", "💥 Energy Beam"],
+    ["flight", "🪽 Flight"],
+    ["ice", "❄️ Ice"],
+    ["shadow_aura", "🌑 Shadow Aura"],
+    ["golden_aura", "✨ Golden Aura"],
+    ["time_freeze", "⏱ Time Freeze"],
+    ["shield_dome", "🛡 Shield Dome"],
+  ];
+  const ACTION_OPTIONS = [
+    ["talk", "Talk"],
+    ["walk", "Walk"],
+    ["run", "Run"],
+    ["power_charge", "⚡ Power Charge"],
+    ["cast_beam", "💥 Cast Energy Beam"],
+    ["levitate_cast", "🔮 Levitate & Cast"],
+    ["hero_fly", "🪽 Superhero Flight"],
+    ["ground_slam", "☄️ Ground Slam"],
+    ["sword_slash", "⚔️ Energy Sword Slash"],
+    ["teleport_blink", "⚡ Teleport Blink"],
+    ["summon_shield", "🛡 Summon Shield"],
+    ["celebrate", "Celebrate"],
+    ["startle_jump", "Startle Jump"],
+    ["look_up", "Look Up"],
+    ["point_cheer", "Point & Cheer"],
+    ["idle", "Idle"],
+  ];
 
   // Global Studio State
   let STATE = {
@@ -460,6 +491,7 @@
       fd.append("file", f, f.name);
       fd.append("name", name);
       fd.append("style", $("charStyleSelect").value);
+      fd.append("superpower", $("charPowerSelect").value || "none");
       fd.append("notes", $("charNotesInput").value.trim());
       const res = await api("/api/characters", { method: "POST", body: fd });
       STATE.characters = res.characters || [];
@@ -1334,6 +1366,19 @@
     $("inspCamera").value = sc.camera?.shot || "wide_establishing";
     $("inspStyle").innerHTML = STATE.styles.map((s) => `<option value="${s.id}">${esc(s.name)}</option>`).join("");
     $("inspStyle").value = st.visual_style || "cinematic_blocks";
+
+    const leadCharCfg = (st.cast || []).find((c) => c.id === "lead") || (st.cast || [])[0];
+    const leadState = (sc.characters || []).find((c) => c.id === (leadCharCfg && leadCharCfg.id)) || (sc.characters || [])[0];
+    $("inspSuperpower").innerHTML = SUPERPOWER_OPTIONS.map(([val, lbl]) => `<option value="${val}">${lbl}</option>`).join("");
+    $("inspSuperpower").value = (leadState && leadState.power_override) || (leadCharCfg && leadCharCfg.superpower) || "none";
+    $("inspAction").innerHTML = ACTION_OPTIONS.map(([val, lbl]) => `<option value="${val}">${lbl}</option>`).join("");
+    const curAct = (leadState && leadState.action) || "talk";
+    if (![...$("inspAction").options].some((o) => o.value === curAct)) {
+      $("inspAction").insertAdjacentHTML("beforeend", `<option value="${esc(curAct)}">${esc(curAct)}</option>`);
+    }
+    $("inspAction").value = curAct;
+    $("inspCapeChk").checked = !!(leadCharCfg && leadCharCfg.cape);
+
     $("inspVoice").innerHTML = STATE.voices.map((v) => `<option value="${esc(v.id)}">${esc(v.label)}</option>`).join("");
     if ([...$("inspVoice").options].some((o) => o.value === st.voice)) $("inspVoice").value = st.voice;
   }
@@ -1395,6 +1440,51 @@
     if (!STATE.activeProject) return;
     STATE.activeProject.visual_style = $("inspStyle").value;
     $("editorStyleBadge").textContent = styleById(STATE.activeProject.visual_style).name;
+    renderLive3dShot(STATE.activeShotIdx);
+    saveActiveProjectQuiet();
+  });
+  $("inspSuperpower").addEventListener("change", () => {
+    const st = STATE.activeProject;
+    if (!st) return;
+    const pw = $("inspSuperpower").value;
+    const leadCfg = (st.cast || []).find((c) => c.id === "lead") || (st.cast || [])[0];
+    if (leadCfg) {
+      leadCfg.superpower = pw;
+      if (pw !== "none") {
+        leadCfg.cape = true;
+        $("inspCapeChk").checked = true;
+      }
+    }
+    const sc = st.scenes[STATE.activeShotIdx];
+    if (sc && sc.characters && sc.characters[0]) {
+      sc.characters[0].power_active = pw !== "none";
+      sc.characters[0].power_override = pw === "none" ? null : pw;
+    }
+    renderLive3dShot(STATE.activeShotIdx);
+    saveActiveProjectQuiet();
+  });
+  $("inspAction").addEventListener("change", () => {
+    const st = STATE.activeProject;
+    if (!st) return;
+    const sc = st.scenes[STATE.activeShotIdx];
+    const act = $("inspAction").value;
+    if (sc && sc.characters && sc.characters[0]) {
+      sc.characters[0].action = act;
+      if (["power_charge", "cast_beam", "levitate_cast", "hero_fly", "ground_slam", "sword_slash", "teleport_blink", "summon_shield"].includes(act)) {
+        sc.characters[0].power_active = true;
+      }
+    }
+    renderLive3dShot(STATE.activeShotIdx);
+    saveActiveProjectQuiet();
+  });
+  $("inspCapeChk").addEventListener("change", () => {
+    const st = STATE.activeProject;
+    if (!st) return;
+    const on = $("inspCapeChk").checked;
+    const leadCfg = (st.cast || []).find((c) => c.id === "lead") || (st.cast || [])[0];
+    if (leadCfg) leadCfg.cape = on;
+    const sc = st.scenes[STATE.activeShotIdx];
+    if (sc && sc.characters && sc.characters[0]) sc.characters[0].power_active = on;
     renderLive3dShot(STATE.activeShotIdx);
     saveActiveProjectQuiet();
   });

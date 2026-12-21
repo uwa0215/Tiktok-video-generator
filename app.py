@@ -384,6 +384,8 @@ async def build_character(
     name: str = Form(...),
     style: str = Form("cinematic_blocks"),
     notes: str = Form(""),
+    superpower: str = Form("none"),
+    cape: bool = Form(False),
     file: UploadFile = File(...),
 ) -> dict[str, Any]:
     raw = await file.read()
@@ -396,6 +398,8 @@ async def build_character(
         notes=notes,
         image_bytes=raw,
         filename=file.filename or "character.png",
+        superpower=superpower,
+        cape=cape,
     )
     return {"character": rec, "characters": load_characters()}
 
@@ -657,6 +661,59 @@ def apply_editor_instruction(slug: str, req: ApplyEditRequest) -> dict[str, Any]
                     ch.expression = ex  # type: ignore[assignment]
             changes.append(f"expression → {ex}")
             break
+
+    # Superpower & Hero Cape hints
+    power_map = [
+        ("lightning", "lightning"), ("kidlat", "lightning"), ("thunder", "lightning"), ("electric", "lightning"),
+        ("fire", "fire"), ("apoy", "fire"), ("flame", "fire"),
+        ("telekinesis", "telekinesis"), ("psychic", "telekinesis"), ("levitate", "telekinesis"),
+        ("beam", "energy_beam"), ("laser", "energy_beam"), ("kamehameha", "energy_beam"), ("blast", "energy_beam"),
+        ("fly", "flight"), ("flight", "flight"), ("lumipad", "flight"),
+        ("ice", "ice"), ("frost", "ice"), ("yelo", "ice"),
+        ("shadow", "shadow_aura"), ("void", "shadow_aura"), ("dark aura", "shadow_aura"),
+        ("golden", "golden_aura"), ("saiyan", "golden_aura"), ("gold aura", "golden_aura"), ("superpower", "golden_aura"),
+        ("time freeze", "time_freeze"), ("freeze time", "time_freeze"), ("chrono", "time_freeze"),
+        ("shield", "shield_dome"), ("barrier", "shield_dome"), ("force field", "shield_dome"),
+        ("no power", "none"), ("remove power", "none"),
+    ]
+    for kw, pw in power_map:
+        if kw in low:
+            if story.cast:
+                lead = next((c for c in story.cast if c.id == "lead"), story.cast[0])
+                lead.superpower = pw  # type: ignore[assignment]
+                if pw != "none":
+                    lead.cape = True
+            for sc in targets:
+                if sc.characters:
+                    sc.characters[0].power_active = pw != "none"
+                    sc.characters[0].power_override = None if pw == "none" else pw  # type: ignore[assignment]
+            changes.append(f"superpower → {pw}")
+            break
+
+    # Epic Action hints
+    act_map = [
+        ("shoot beam", "cast_beam"), ("fire beam", "cast_beam"), ("laser", "cast_beam"), ("kamehameha", "cast_beam"),
+        ("charge", "power_charge"), ("power up", "power_charge"),
+        ("levitate", "levitate_cast"), ("float", "levitate_cast"),
+        ("fly", "hero_fly"), ("flying", "hero_fly"),
+        ("slam", "ground_slam"), ("smash", "ground_slam"), ("punch ground", "ground_slam"),
+        ("sword", "sword_slash"), ("slash", "sword_slash"), ("katana", "sword_slash"),
+        ("teleport", "teleport_blink"), ("warp", "teleport_blink"),
+        ("shield", "summon_shield"), ("barrier", "summon_shield"),
+    ]
+    for kw, ac in act_map:
+        if kw in low:
+            for sc in targets:
+                if sc.characters:
+                    sc.characters[0].action = ac  # type: ignore[assignment]
+                    sc.characters[0].power_active = True
+            changes.append(f"action → {ac}")
+            break
+
+    if "cape" in low and story.cast:
+        lead = next((c for c in story.cast if c.id == "lead"), story.cast[0])
+        lead.cape = "no cape" not in low and "remove cape" not in low
+        changes.append(f"cape → {'on' if lead.cape else 'off'}")
 
     # Direct narration rewrite if quoted
     qm = re.search(r'"([^"]{6,})"', instr)
