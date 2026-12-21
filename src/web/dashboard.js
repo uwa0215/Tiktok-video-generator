@@ -39,6 +39,8 @@
   let WIZ = {
     step: 1,
     series: "single",
+    seriesParentSlug: "",
+    seriesPartNum: 2,
     style: "cinematic_blocks",
     leadCharId: "",
     startMode: "make_story",
@@ -563,6 +565,15 @@
     $(id).addEventListener(ev, () => { fn(); updateCaptionPreviewLive(); persistSettingsDebounced(); });
   });
   $("capSampleInput").addEventListener("input", updateCaptionPreviewLive);
+  $("capPreviewStyleSelect").addEventListener("change", () => {
+    const st = styleById($("capPreviewStyleSelect").value);
+    const stage = $("capPreviewStage");
+    if (st && st.thumb_main) {
+      stage.style.backgroundImage = `url('${st.thumb_main}')`;
+      stage.style.backgroundSize = "cover";
+      stage.style.backgroundPosition = "center";
+    }
+  });
   $("capResetBtn").addEventListener("click", () => {
     Object.assign(STATE.settings.captions, {
       look: "style_own", font_name: "", font_file: "", size_pct: 100, place_pct: 76,
@@ -741,6 +752,9 @@
   // ===== + NEW SHORT 3-STEP WIZARD =====
   function openNewShortModal(overrideStyle) {
     WIZ.step = 1;
+    WIZ.series = "single";
+    WIZ.seriesParentSlug = "";
+    WIZ.seriesPartNum = 2;
     WIZ.style = overrideStyle || STATE.settings?.default_style || "cinematic_blocks";
     WIZ.format = STATE.settings?.default_format || "9:16";
     WIZ.voice = STATE.settings?.default_voice || "creatory-free-tl-male";
@@ -791,6 +805,28 @@
       $("wizCharThumb").textContent = "✦";
       $("wizCharName").textContent = "Studio designs the lead";
       $("wizCharDesc").textContent = "A new lead made for this story only, dressed for its world.";
+    }
+
+    document.querySelectorAll("#wizKindSeries .seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.series === WIZ.series));
+    const spBox = $("wizSeriesPickerBox");
+    if (spBox) {
+      spBox.classList.toggle("hidden", WIZ.series !== "series");
+      if (WIZ.series === "series") {
+        const sel = $("wizSeriesParentSelect");
+        if (STATE.projects.length) {
+          sel.innerHTML = STATE.projects.map((p) => `<option value="${esc(p.slug)}">${esc(p.title)} (${esc(p.style_name)})</option>`).join("");
+          if (WIZ.seriesParentSlug && [...sel.options].some((o) => o.value === WIZ.seriesParentSlug)) {
+            sel.value = WIZ.seriesParentSlug;
+          } else {
+            WIZ.seriesParentSlug = STATE.projects[0].slug;
+            sel.value = WIZ.seriesParentSlug;
+          }
+        } else {
+          sel.innerHTML = `<option value="">New series (no prior projects yet)</option>`;
+          WIZ.seriesParentSlug = "";
+        }
+        $("wizSeriesPartNum").value = String(WIZ.seriesPartNum || 2);
+      }
     }
 
     document.querySelectorAll("#wizStartModes .start-mode-card").forEach((c) => c.classList.toggle("active", c.dataset.mode === WIZ.startMode));
@@ -853,8 +889,66 @@
     });
   });
 
+  document.querySelectorAll("#wizKindSeries .seg-btn").forEach((b) => {
+    b.addEventListener("click", () => {
+      const target = b.dataset.series;
+      const alreadySingle = WIZ.series === "single" && target === "single";
+      WIZ.series = target;
+      if (target === "series" && STATE.projects.length) {
+        const parent = STATE.projects.find((p) => p.slug === WIZ.seriesParentSlug) || STATE.projects[0];
+        WIZ.seriesParentSlug = parent.slug;
+        WIZ.style = parent.visual_style || WIZ.style;
+        if (!$("wizTitleInput").value.trim()) {
+          $("wizTitleInput").value = `${parent.title} — Part ${WIZ.seriesPartNum}`;
+        }
+      } else if (target === "single") {
+        WIZ.seriesParentSlug = "";
+        if (alreadySingle) {
+          WIZ.step = 2;
+        }
+      }
+      syncWizardUI();
+      if (WIZ.step === 2) {
+        const focusEl = WIZ.startMode === "have_script" ? $("wizScriptTextarea") : $("wizTopicInput");
+        if (focusEl) focusEl.focus();
+      }
+    });
+  });
+
+  $("wizSeriesParentSelect").addEventListener("change", () => {
+    WIZ.seriesParentSlug = $("wizSeriesParentSelect").value;
+    const parent = STATE.projects.find((p) => p.slug === WIZ.seriesParentSlug);
+    if (parent) {
+      WIZ.style = parent.visual_style || WIZ.style;
+      $("wizTitleInput").value = `${parent.title} — Part ${WIZ.seriesPartNum}`;
+      syncWizardUI();
+    }
+  });
+  $("wizSeriesPartNum").addEventListener("input", () => {
+    WIZ.seriesPartNum = Math.max(2, Number($("wizSeriesPartNum").value) || 2);
+    const parent = STATE.projects.find((p) => p.slug === WIZ.seriesParentSlug);
+    if (parent) $("wizTitleInput").value = `${parent.title} — Part ${WIZ.seriesPartNum}`;
+  });
+
+  document.querySelectorAll(".wiz-pill").forEach((pill) => {
+    pill.addEventListener("click", () => {
+      const targetStep = Number(pill.dataset.step);
+      if (targetStep === 3 && WIZ.step < 3) {
+        if (WIZ.startMode === "make_story" && !$("wizTopicInput").value.trim() && !$("wizWhatInput").value.trim()) {
+          showToast("Type a topic in Step 2 first.");
+          WIZ.step = 2;
+          syncWizardUI();
+          return;
+        }
+      }
+      WIZ.step = targetStep;
+      syncWizardUI();
+    });
+  });
+
   document.querySelectorAll("#wizStartModes .start-mode-card").forEach((c) => {
     c.addEventListener("click", () => { WIZ.startMode = c.dataset.mode; syncWizardUI(); });
+    c.addEventListener("dblclick", () => { WIZ.startMode = c.dataset.mode; WIZ.step = 2; syncWizardUI(); });
   });
   document.querySelectorAll("#wizFormatGroup .seg-btn").forEach((b) => {
     b.addEventListener("click", () => { WIZ.format = b.dataset.format; syncWizardUI(); });

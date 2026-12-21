@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Reelzology</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111114'/%3E%3Cpath d='M10.5 23V9h6.2a4.3 4.3 0 0 1 0 8.6h-6.2M16.5 17.6L21.5 23' fill='none' stroke='%23f4f4f6' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="/static/styles.css?v=22" />
+  <link rel="stylesheet" href="/static/styles.css?v=23" />
 </head>
 <body>
   <div class="studio-shell">
@@ -635,6 +635,18 @@
             <button type="button" class="seg-btn active" data-series="single">+ A new story</button>
             <button type="button" class="seg-btn" data-series="series">The next part of a series</button>
           </div>
+          <div id="wizSeriesPickerBox" class="series-picker-box hidden">
+            <div class="field-2col">
+              <div class="field-block">
+                <label>Continue from project</label>
+                <select id="wizSeriesParentSelect" class="dark-select"></select>
+              </div>
+              <div class="field-block">
+                <label>Part number</label>
+                <input type="number" id="wizSeriesPartNum" class="dark-input" min="2" max="99" value="2" />
+              </div>
+            </div>
+          </div>
         </div>
 
         <div class="wiz-2col">
@@ -824,9 +836,9 @@
       <!-- MODAL FOOTER -->
       <div class="modal-foot">
         <div class="wiz-pills">
-          <span class="wiz-pill active" data-step="1">1 Start</span>
-          <span class="wiz-pill" data-step="2">2 Story</span>
-          <span class="wiz-pill" data-step="3">3 Settings</span>
+          <button type="button" class="wiz-pill active" data-step="1">1 Start</button>
+          <button type="button" class="wiz-pill" data-step="2">2 Story</button>
+          <button type="button" class="wiz-pill" data-step="3">3 Settings</button>
         </div>
         <div class="modal-foot-btns">
           <button type="button" id="wizBackBtn" class="btn-dark hidden">Back</button>
@@ -900,6 +912,6 @@
   </div>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="/static/dashboard.js?v=22"></script>
+  <script src="/static/dashboard.js?v=23"></script>
 </body>
 </html>
