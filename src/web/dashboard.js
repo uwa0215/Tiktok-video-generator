@@ -70,6 +70,7 @@
     settingsVoiceTab: "free",
     pollTimer: null,
     activeJobId: null,
+    activeJob: null,
   };
 
   // Wizard State
@@ -233,12 +234,15 @@
     }
     grid.innerHTML = "";
     list.forEach((p) => {
+      const runningHere = STATE.activeJob && STATE.activeJob.slug === p.slug && STATE.activeJob.status === "running";
+      const pillCls = runningHere ? "draft" : (p.exported ? "exported" : "draft");
+      const pillTxt = runningHere ? `Exporting ${Math.round(STATE.activeJob.percent || 0)}%` : (p.exported ? "Exported" : "Draft");
       const card = document.createElement("div");
       card.className = "recent-card";
       card.innerHTML = `
         <div class="recent-thumb">
           <img src="${esc(p.thumbnail_url)}" alt="${esc(p.title)}" />
-          <span class="status-pill ${p.exported ? "exported" : "draft"}">• ${p.exported ? "Exported" : "Draft"}</span>
+          <span class="status-pill ${pillCls}">• ${pillTxt}</span>
         </div>
         <div class="recent-body">
           <div class="recent-title" title="${esc(p.title)}">${esc(p.title)}</div>
@@ -282,12 +286,17 @@
     }
     grid.innerHTML = "";
     list.forEach((p) => {
+      const runningHere = STATE.activeJob && STATE.activeJob.slug === p.slug && STATE.activeJob.status === "running";
+      const pctHere = runningHere ? Math.max(4, Math.round(STATE.activeJob.percent || 0)) : (p.exported ? 100 : 15);
+      const pillCls = runningHere ? "draft" : (p.exported ? "exported" : "draft");
+      const pillTxt = runningHere ? `Exporting ${pctHere}%` : (p.exported ? "Exported" : "Draft");
       const card = document.createElement("div");
       card.className = "proj-card";
+      card.dataset.slug = p.slug;
       card.innerHTML = `
         <div class="proj-thumb">
           <img src="${esc(p.thumbnail_url)}" alt="${esc(p.title)}" />
-          <span class="status-pill ${p.exported ? "exported" : "draft"}">• ${p.exported ? "Exported" : "Draft"}</span>
+          <span class="status-pill ${pillCls}">• ${pillTxt}</span>
           <button type="button" class="proj-del-btn" title="Delete project">✕</button>
         </div>
         <div class="proj-body">
@@ -296,8 +305,8 @@
             <span class="style-chip">${esc(p.style_name)}</span>
             <span>${esc(p.duration_formatted)} · ${p.shots_count} shots</span>
           </div>
-          <div class="proj-bar"><div style="width:${p.exported ? 100 : 45}%"></div></div>
-          <div class="small-muted">Updated ${esc(p.updated_at)}</div>
+          <div class="proj-bar"><div style="width:${pctHere}%"></div></div>
+          <div class="small-muted">${runningHere ? esc(STATE.activeJob.stage || "Rendering...") : `Updated ${esc(p.updated_at)}`}</div>
         </div>
       `;
       card.addEventListener("click", (ev) => {
@@ -1652,8 +1661,11 @@
         }),
       });
       STATE.activeJobId = res.job_id;
+      STATE.activeJob = { job_id: res.job_id, slug: res.slug, title: res.title, status: "running", percent: 2, stage: "1/8 Script written", message: "Starting..." };
       clearInterval(STATE.pollTimer);
       STATE.pollTimer = setInterval(pollActiveJob, 1100);
+      renderHome();
+      renderProjects();
     } catch (e) {
       $("editorExportBtn").disabled = false;
       showToast(e.message);
@@ -1664,14 +1676,23 @@
     if (!STATE.activeJobId) return;
     try {
       const job = await api(`/api/jobs/${encodeURIComponent(STATE.activeJobId)}`);
-      $("edJobStage").textContent = job.stage;
-      $("edJobPct").textContent = `${Math.round(job.percent || 0)}%`;
-      $("edJobBar").style.width = `${Math.max(2, job.percent || 0)}%`;
-      $("edJobMsg").textContent = job.message || "";
+      STATE.activeJob = job;
+      if ($("editorJobBanner")) {
+        if (job.status === "running") $("editorJobBanner").classList.remove("hidden");
+        $("edJobStage").textContent = job.stage;
+        $("edJobPct").textContent = `${Math.round(job.percent || 0)}%`;
+        $("edJobBar").style.width = `${Math.max(2, job.percent || 0)}%`;
+        $("edJobMsg").textContent = job.message || "";
+      }
+      if (job.status === "running" && (STATE.activeView === "projects" || STATE.activeView === "home")) {
+        renderHome();
+        renderProjects();
+      }
 
       if (job.status === "completed") {
         clearInterval(STATE.pollTimer);
         STATE.activeJobId = null;
+        STATE.activeJob = null;
         $("editorExportBtn").disabled = false;
         await refreshBootstrap();
         await openProjectInEditor(job.slug);
@@ -1680,7 +1701,10 @@
       } else if (job.status === "failed") {
         clearInterval(STATE.pollTimer);
         STATE.activeJobId = null;
+        STATE.activeJob = null;
         $("editorExportBtn").disabled = false;
+        renderHome();
+        renderProjects();
         showToast(`Export failed: ${job.error || "unknown error"}`);
       }
     } catch {}
@@ -1697,6 +1721,23 @@
     STATE.voices = data.voices || [];
     STATE.characters = data.characters || [];
     STATE.projects = data.projects || [];
+    if (data.active_job && data.active_job.status === "running") {
+      STATE.activeJobId = data.active_job.job_id;
+      STATE.activeJob = data.active_job;
+      if (!STATE.pollTimer) {
+        STATE.pollTimer = setInterval(pollActiveJob, 1100);
+      }
+      if ($("editorJobBanner")) {
+        $("editorJobBanner").classList.remove("hidden");
+        $("edJobStage").textContent = data.active_job.stage || "Rendering...";
+        $("edJobPct").textContent = `${Math.round(data.active_job.percent || 0)}%`;
+        $("edJobBar").style.width = `${Math.max(2, data.active_job.percent || 0)}%`;
+        $("edJobMsg").textContent = data.active_job.message || "";
+      }
+      $("editorExportBtn").disabled = true;
+    } else if (!STATE.activeJobId) {
+      STATE.activeJob = null;
+    }
     renderHome();
     renderProjects();
     renderStylesCatalog();

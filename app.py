@@ -238,6 +238,20 @@ def index() -> HTMLResponse:
 def bootstrap() -> dict[str, Any]:
     settings = load_settings()
     projects = _list_all_projects()
+    active_job: Optional[dict[str, Any]] = None
+    with _JOBS_LOCK:
+        for j in reversed(list(_JOBS.values())):
+            if j.get("status") == "running":
+                active_job = {
+                    "job_id": j["job_id"],
+                    "slug": j["slug"],
+                    "title": j["title"],
+                    "status": j["status"],
+                    "percent": j["percent"],
+                    "stage": j["stage"],
+                    "message": j["message"],
+                }
+                break
     return {
         "settings": settings,
         "styles": CREATORY_STYLES_CATALOG,
@@ -245,6 +259,7 @@ def bootstrap() -> dict[str, Any]:
         "voices": list_creatory_voices(),
         "characters": load_characters(),
         "projects": projects,
+        "active_job": active_job,
         "stats": {
             "projects": len(projects),
             "exported": sum(1 for p in projects if p["exported"]),

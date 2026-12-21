@@ -260,8 +260,13 @@ def assemble_video(
             f"drawtext=text='{wm_txt}':fontsize={wm_size}:fontcolor=white@{wm_alpha:.2f}:borderw=2:bordercolor=black@{wm_alpha*0.7:.2f}:{pos_expr}"
         )
 
-    vf_parts.extend([f"fps={fps}", f"scale={width}:{height}"])
     vf_chain = ",".join(vf_parts)
+
+    # Sum exact clip durations from ffprobe-free caption/scene metadata for live FFmpeg progress!
+    est_total_dur = max(
+        1.0,
+        max((c.end for c in captions), default=0.0) if captions else float(len(scene_clips) * 8),
+    )
 
     if on_progress:
         on_progress(0.35, f"Exporting MP4 ({width}x{height} @ {fps}fps) -> {output_mp4.name}...")
@@ -274,6 +279,9 @@ def assemble_video(
         "-hide_banner",
         "-loglevel",
         "error",
+        "-nostats",
+        "-progress",
+        "pipe:1",
         "-f",
         "concat",
         "-safe",
@@ -282,14 +290,20 @@ def assemble_video(
         str(concat_file),
         "-i",
         str(master_wav),
-        "-vf",
-        vf_chain,
+    ]
+    if vf_chain:
+        cmd.extend(["-vf", vf_chain])
+    cmd.extend([
+        "-r",
+        str(fps),
         "-c:v",
         "libx264",
         "-preset",
-        "fast",
+        "veryfast",
         "-crf",
         "19",
+        "-threads",
+        "0",
         "-pix_fmt",
         "yuv420p",
         "-c:a",
@@ -302,8 +316,28 @@ def assemble_video(
         "-movflags",
         "+faststart",
         str(temp_out),
-    ]
-    subprocess.run(cmd, check=True)
+    ])
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, encoding="utf-8", errors="replace")
+    last_emit = 0.0
+    if proc.stdout is not None:
+        for raw_line in proc.stdout:
+            line = raw_line.strip()
+            if line.startswith("out_time_us="):
+                try:
+                    us = int(line.split("=", 1)[1])
+                    cur_s = max(0.0, us / 1_000_000.0)
+                    enc_frac = max(0.0, min(0.99, cur_s / est_total_dur))
+                    if on_progress and (enc_frac - last_emit >= 0.04 or enc_frac >= 0.98):
+                        last_emit = enc_frac
+                        on_progress(
+                            0.35 + enc_frac * 0.63,
+                            f"Encoding MP4 ({int(round(enc_frac * 100))}% · {cur_s:.0f}s / {est_total_dur:.0f}s)...",
+                        )
+                except ValueError:
+                    pass
+    ret = proc.wait()
+    if ret != 0:
+        raise subprocess.CalledProcessError(ret, cmd)
     try:
         temp_out.replace(output_mp4)
     except PermissionError:
