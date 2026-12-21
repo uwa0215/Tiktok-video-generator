@@ -6,8 +6,15 @@
     return Math.max(lo, Math.min(hi, v));
   }
 
+  function easeInOutSine(x) {
+    const t = clamp(x, 0, 1);
+    return 0.5 - 0.5 * Math.cos(Math.PI * t);
+  }
+
   function easeInOutCubic(x) {
-    return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+    // Blends 55% silky sine ease + 45% linear steadicam glide so cameras NEVER pause dead at shot ends!
+    const t = clamp(x, 0, 1);
+    return easeInOutSine(t) * 0.55 + t * 0.45;
   }
 
   function easeOutCubic(x) {
@@ -43,7 +50,13 @@
     const baseShot = camCfg.shot || "wide_establishing";
     const isWorldShowcase =
       !camCfg.target_character && (baseShot === "orbit" || baseShot === "wide_establishing");
-    if (SIGNATURE_SHOTS.has(baseShot) || isWorldShowcase || camCfg.auto_subcuts === false || dur < 4.2) {
+    const chars = (sceneObj && sceneObj.characters) || [];
+    // Keep dynamic superpower/hero shots on ONE silky uninterrupted Steadicam glide (no choppy mid-action jumps!)
+    const hasPowerAction = chars.some((c) =>
+      c.power_active ||
+      ["power_charge", "cast_beam", "levitate_cast", "hero_fly", "ground_slam", "sword_slash", "teleport_blink", "summon_shield"].includes(c.action)
+    );
+    if (SIGNATURE_SHOTS.has(baseShot) || isWorldShowcase || camCfg.auto_subcuts === false || hasPowerAction || dur < 4.5) {
       return {
         shot: baseShot,
         subProgress: progress,
@@ -54,7 +67,6 @@
       };
     }
 
-    const chars = (sceneObj && sceneObj.characters) || [];
     const speaker = chars.find((c) => c.speaking);
     const leadId = camCfg.target_character || (chars[0] && chars[0].id) || null;
     const leadChar = chars.find((c) => c.id === leadId) || chars[0] || null;
@@ -403,28 +415,36 @@
       );
       lookAt.y += isIndoor ? 0.25 : 0.9;
     } else if (shot === "two_shot_interaction") {
-      const arc = -0.12 + e * 0.24;
-      const curDist = dist * (1.02 - 0.06 * e);
+      // Silky Creatory arc-glide framing both characters with gentle continuous Steadicam drift!
+      const arc = -0.18 + e * 0.36;
+      const curDist = dist * (1.04 - 0.08 * e);
       pos.set(
         target.x + Math.sin(arc) * curDist,
-        height * 0.85,
+        height * 0.88 + Math.sin(e * Math.PI) * 0.14,
         target.z + Math.cos(arc) * curDist
       );
       lookAt.y -= 0.12;
     } else if (shot === "push_in") {
-      const curDist = clamp(dist * (1.1 - 0.22 * eOut), 4.8, 22);
+      // Smooth continuous dolly push-in with subtle arc parallax (Creatory hero intro feel!)
+      const curDist = clamp(dist * (1.16 - 0.24 * e), 4.9, 22);
+      const driftX = (sub.angleSide * 2.2) + (-0.55 + e * 1.1);
       pos.set(
-        target.x + sub.angleSide * 3.0 + 0.4 * (1 - eOut),
-        Math.min(height * 0.88, target.y + 1.4),
+        target.x + driftX,
+        Math.min(height * 0.92, target.y + 0.85 - e * 0.28),
         target.z + curDist
       );
+      lookAt.y -= 0.08;
     } else if (shot === "pull_out") {
       const curDist = dist * (0.78 + 0.34 * e);
       pos.set(target.x - 0.5 * e, height * (0.88 + 0.18 * e), target.z + curDist);
     } else if (shot === "orbit") {
-      const maxArc = isIndoor ? 0.22 : 0.32;
+      const maxArc = isIndoor ? 0.22 : 0.38;
       const angle = -maxArc + e * (maxArc * 2);
-      pos.set(target.x + Math.sin(angle) * dist, height, target.z + Math.cos(angle) * dist);
+      pos.set(
+        target.x + Math.sin(angle) * dist,
+        height + Math.sin(e * Math.PI) * 0.28,
+        target.z + Math.cos(angle) * dist
+      );
     } else if (shot === "over_shoulder") {
       const curDist = clamp(dist * (0.94 - 0.12 * e), 4.5, 11.0);
       pos.set(target.x + 2.0, target.y + 1.1, target.z + curDist);

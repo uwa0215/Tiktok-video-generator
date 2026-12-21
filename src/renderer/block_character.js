@@ -9,7 +9,13 @@
 
   function smoothstep(edge0, edge1, x) {
     const t = clamp((x - edge0) / Math.max(1e-5, edge1 - edge0), 0, 1);
-    return t * t * (3 - 2 * t);
+    return t * t * t * (t * (t * 6 - 15) + 10); // C2 quintic smootherstep: silky zero-jerk Pixar easing!
+  }
+
+  function bellCurve(p, a, b) {
+    if (p <= a || p >= b) return 0;
+    const u = (p - a) / Math.max(1e-5, b - a);
+    return Math.sin(u * Math.PI);
   }
 
   function hashString(str) {
@@ -1957,8 +1963,8 @@
       }
 
       if (act === "step_back" || act === "startle_jump") {
-        const recoilAmt = act === "step_back" ? 0.65 : 0.32;
-        const recoil = smoothstep(reactAt, Math.min(1, reactAt + 0.28), progress) * recoilAmt;
+        const recoilAmt = act === "step_back" ? 0.92 : 0.36;
+        const recoil = smoothstep(reactAt * 0.85, Math.min(0.96, reactAt + 0.42), progress) * recoilAmt;
         root.position.x -= Math.sin(baseRotY) * recoil;
         root.position.z -= Math.cos(baseRotY) * recoil;
       }
@@ -1969,10 +1975,11 @@
       bodyGroup.scale.set(1, 1, 1);
       waistPivot.rotation.set(0, 0, 0);
       headPivot.rotation.set(0, 0, 0);
-      leftArm.shoulder.rotation.set(0, 0, 0.06);
-      leftArm.elbow.rotation.set(-0.16, 0, 0);
-      rightArm.shoulder.rotation.set(0, 0, -0.06);
-      rightArm.elbow.rotation.set(-0.16, 0, 0);
+      // True outward neutral shoulder hang (leftArm at -X -> z < 0 outward; rightArm at +X -> z > 0 outward!)
+      leftArm.shoulder.rotation.set(0, 0, -0.09);
+      leftArm.elbow.rotation.set(-0.18, 0, 0);
+      rightArm.shoulder.rotation.set(0, 0, 0.09);
+      rightArm.elbow.rotation.set(-0.18, 0, 0);
       leftLeg.hip.rotation.set(0, 0, 0);
       leftLeg.knee.rotation.set(0, 0, 0);
       rightLeg.hip.rotation.set(0, 0, 0);
@@ -1980,8 +1987,9 @@
 
       // Volume-preserving Disney/Pixar Squash & Stretch helper!
       let stretchY = 1.0;
+      let impactPulse = 0.0;
       function applySquashStretch(syRaw) {
-        const sy = clamp(syRaw, 0.88, 1.14);
+        const sy = clamp(syRaw, 0.89, 1.13);
         const sxz = 1 / Math.sqrt(sy);
         bodyGroup.scale.set(sxz, sy, sxz);
       }
@@ -2168,89 +2176,103 @@
         headPivot.rotation.y = gazeYaw * 0.38 * (1 - slap) + shake;
         bodyGroup.position.y = breath - 0.03 * slap;
       } else if (effectiveAct === "point_cheer") {
-        // Joyful animated point & lean-in (for Rovelyn delivering catchphrase or fans recognizing Kerwin!)
-        const bounce = Math.abs(Math.sin(t * 6.2 + idSeed * 4));
-        const reach = smoothstep(0.06, 0.3, progress);
-        rightArm.shoulder.rotation.x = (-1.55 - bounce * 0.18) * reach;
-        rightArm.shoulder.rotation.z = -0.18 * reach;
-        rightArm.elbow.rotation.x = -0.22 * reach;
-        leftArm.shoulder.rotation.x = -0.85 * reach - bounce * 0.32;
-        leftArm.elbow.rotation.x = -0.95;
-        waistPivot.rotation.x = 0.12 * reach;
-        waistPivot.rotation.y = gazeYaw * 0.42;
-        headPivot.rotation.y = gazeYaw * 0.8;
-        headPivot.rotation.z = Math.sin(t * 5.0) * 0.09;
-        bodyGroup.position.y = bounce * 0.085;
+        // Joyful fluid point & open-chest cheer (proper outward shoulder Z — zero inward arm crossing!)
+        const bounce = Math.sin(t * 5.2 + idSeed * 4);
+        const hop = Math.max(0, bounce);
+        const reach = smoothstep(0.05, 0.28, progress);
+        rightArm.shoulder.rotation.x = (-1.65 - hop * 0.22) * reach;
+        rightArm.shoulder.rotation.z = (0.28 + hop * 0.08) * reach;
+        rightArm.elbow.rotation.x = -0.24 * reach;
+        leftArm.shoulder.rotation.x = (-0.95 - hop * 0.28) * reach;
+        leftArm.shoulder.rotation.z = (-0.26 - hop * 0.08) * reach;
+        leftArm.elbow.rotation.x = -0.62 * reach;
+        waistPivot.rotation.x = 0.09 * reach;
+        waistPivot.rotation.y = gazeYaw * 0.42 + bounce * 0.05;
+        headPivot.rotation.y = gazeYaw * 0.78;
+        headPivot.rotation.z = bounce * 0.07;
+        bodyGroup.position.y = hop * 0.075;
+        stretchY = 1.0 + (hop - 0.35) * 0.05;
       } else if (effectiveAct === "eat_lunch") {
         // Holding carinderia lunch tray, then freezing mid-meal in shock when crowd notices!
         const shocked = smoothstep(reactAt, Math.min(0.95, reactAt + 0.2), progress);
         rightArm.shoulder.rotation.x = -1.05;
+        rightArm.shoulder.rotation.z = 0.12;
         rightArm.elbow.rotation.x = -0.75;
         leftArm.shoulder.rotation.x = -1.05;
+        leftArm.shoulder.rotation.z = -0.12;
         leftArm.elbow.rotation.x = -0.75;
         headPivot.rotation.y = gazeYaw * 0.75 + Math.sin(t * 2.4) * 0.14 * shocked;
         headPivot.rotation.x = -0.1 * shocked;
         waistPivot.rotation.y = shocked * Math.sin(t * 1.8) * 0.22;
         bodyGroup.position.y = breath + shocked * 0.03;
       } else if (effectiveAct === "talk" || effectiveAct === "warn") {
-        // Studio-grade asymmetric multi-harmonic storytelling gestures with weight shift & elbow follow-through!
-        const lift = inSpeechWindow ? 0.94 : Math.max(0.42, gestureWindow(t, 0.12, 3.2));
-        const waveR = Math.sin(t * 4.3 + idSeed * 4) * 0.72 + Math.sin(t * 2.1 + 0.8) * 0.28;
-        const waveL = Math.cos(t * 3.1 + idSeed * 7) * 0.68 + Math.sin(t * 1.7) * 0.32;
-        const lagR = Math.sin(t * 4.3 + idSeed * 4 - 0.5);
-        const lagL = Math.cos(t * 3.1 + idSeed * 7 - 0.5);
-        const weightShift = Math.sin(t * 1.55 + idSeed * 5);
-        bodyGroup.position.x = weightShift * 0.04;
-        bodyGroup.position.y = breath + Math.abs(waveR) * 0.032;
-        waistPivot.rotation.y = gazeYaw * 0.34 + waveR * 0.08;
-        waistPivot.rotation.x = 0.05 + Math.abs(waveR) * 0.045;
-        waistPivot.rotation.z = weightShift * 0.035;
-        rightArm.shoulder.rotation.x = (-1.04 + waveR * 0.34) * lift;
-        rightArm.shoulder.rotation.z = (-0.16 - Math.abs(waveR) * 0.1) * lift;
-        rightArm.elbow.rotation.x = (-0.74 + lagR * 0.28) * lift;
-        leftArm.shoulder.rotation.x = (-0.62 - waveL * 0.28) * lift;
-        leftArm.shoulder.rotation.z = (0.14 + Math.abs(waveL) * 0.08) * lift;
-        leftArm.elbow.rotation.x = (-0.66 - lagL * 0.24) * lift;
+        // Studio-grade asymmetric multi-harmonic storytelling gestures with true outward elbow clearance!
+        const lift = inSpeechWindow ? 0.94 : Math.max(0.46, gestureWindow(t, 0.12, 3.2));
+        const waveR = Math.sin(t * 3.8 + idSeed * 4) * 0.72 + Math.sin(t * 1.9 + 0.8) * 0.28;
+        const waveL = Math.cos(t * 2.9 + idSeed * 7) * 0.68 + Math.sin(t * 1.5) * 0.32;
+        const lagR = Math.sin(t * 3.8 + idSeed * 4 - 0.55);
+        const lagL = Math.cos(t * 2.9 + idSeed * 7 - 0.55);
+        const weightShift = Math.sin(t * 1.45 + idSeed * 5);
+        bodyGroup.position.x = weightShift * 0.045;
+        bodyGroup.position.y = breath + Math.abs(waveR) * 0.028;
+        waistPivot.rotation.y = gazeYaw * 0.34 + waveR * 0.085;
+        waistPivot.rotation.x = 0.045 + Math.abs(waveR) * 0.04;
+        waistPivot.rotation.z = weightShift * 0.032;
+        rightArm.shoulder.rotation.x = (-0.98 + waveR * 0.34) * lift;
+        rightArm.shoulder.rotation.z = (0.18 + Math.abs(waveR) * 0.12) * lift;
+        rightArm.elbow.rotation.x = (-0.72 + lagR * 0.26) * lift;
+        leftArm.shoulder.rotation.x = (-0.64 - waveL * 0.28) * lift;
+        leftArm.shoulder.rotation.z = (-0.16 - Math.abs(waveL) * 0.1) * lift;
+        leftArm.elbow.rotation.x = (-0.62 - lagL * 0.22) * lift;
         headPivot.rotation.y = gazeYaw * 0.82 + waveL * 0.06;
-        headPivot.rotation.x = gazePitch * 0.65 + waveR * 0.075;
-        headPivot.rotation.z = waveL * 0.05;
-        stretchY = 1.0 + waveR * 0.022 * lift;
+        headPivot.rotation.x = gazePitch * 0.65 + waveR * 0.07;
+        headPivot.rotation.z = waveL * 0.048;
+        stretchY = 1.0 + waveR * 0.02 * lift;
       } else if (effectiveAct === "startle_jump" || effectiveAct === "step_back") {
-        // Classic Pixar anticipation crouch -> snappy vertical hop with stretch -> cushioned squash landing!
-        const preDip = Math.sin(clamp(((progress - (reactAt - 0.09)) / 0.09) * Math.PI, 0, Math.PI));
-        const hopPhase = clamp((progress - reactAt) * 6.5, 0, Math.PI);
-        const hop = Math.sin(hopPhase) * 0.28;
-        const landPhase = clamp(((progress - (reactAt + 0.48)) / 0.12) * Math.PI, 0, Math.PI);
-        const landSquash = Math.sin(landPhase);
-        const tense = smoothstep(reactAt - 0.02, Math.min(1, reactAt + 0.2), progress);
-        waistPivot.rotation.x = -0.14 * tense + 0.12 * preDip;
-        leftArm.shoulder.rotation.x = -1.02 * tense;
-        leftArm.shoulder.rotation.z = 0.24 * tense;
-        leftArm.elbow.rotation.x = -0.92 * tense;
-        rightArm.shoulder.rotation.x = -1.06 * tense;
-        rightArm.shoulder.rotation.z = -0.24 * tense;
-        rightArm.elbow.rotation.x = -0.94 * tense;
-        leftLeg.knee.rotation.x = (preDip + landSquash) * 0.42;
-        rightLeg.knee.rotation.x = (preDip + landSquash) * 0.42;
-        headPivot.rotation.y = gazeYaw * 0.82;
-        headPivot.rotation.x = gazePitch * 0.7 - 0.08 * tense;
-        bodyGroup.position.y = Math.max(-0.08, hop - preDip * 0.08 - landSquash * 0.05);
-        stretchY = 1.0 + hop * 0.32 - preDip * 0.09 - landSquash * 0.08;
+        // Silky Pixar anticipation -> reactive recoil / blast brace -> staggered recovery (zero stiff statue freeze!)
+        const preDip = bellCurve(progress, Math.max(0, reactAt - 0.1), reactAt);
+        const hop = bellCurve(progress, reactAt, Math.min(1, reactAt + 0.28)) * (effectiveAct === "startle_jump" ? 0.26 : 0.12);
+        const brace = smoothstep(reactAt * 0.85, Math.min(0.95, reactAt + 0.24), progress);
+        const sway = Math.sin(t * 5.2 + idSeed * 3) * 0.06 * brace;
+        waistPivot.rotation.x = -0.22 * brace + 0.12 * preDip + sway * 0.4;
+        waistPivot.rotation.z = sway;
+        leftArm.shoulder.rotation.x = (-1.18 + sway) * brace;
+        leftArm.shoulder.rotation.z = (-0.34 - Math.abs(sway)) * brace;
+        leftArm.elbow.rotation.x = -0.82 * brace;
+        rightArm.shoulder.rotation.x = (-1.22 - sway) * brace;
+        rightArm.shoulder.rotation.z = (0.34 + Math.abs(sway)) * brace;
+        rightArm.elbow.rotation.x = -0.84 * brace;
+        leftLeg.hip.rotation.x = -0.24 * brace;
+        leftLeg.knee.rotation.x = (preDip * 0.4 + 0.36 * brace);
+        rightLeg.hip.rotation.x = 0.22 * brace;
+        rightLeg.knee.rotation.x = (preDip * 0.4 + 0.24 * brace);
+        headPivot.rotation.y = gazeYaw * 0.82 + sway * 0.9;
+        headPivot.rotation.x = gazePitch * 0.65 - 0.12 * brace;
+        bodyGroup.position.y = Math.max(-0.1, hop - preDip * 0.08 - brace * 0.06);
+        stretchY = 1.0 + hop * 0.26 - preDip * 0.08;
       } else if (effectiveAct === "look_up" || effectiveAct === "point_up") {
-        const raise = smoothstep(0.08, 0.45, progress);
-        headPivot.rotation.x = -0.68 * raise;
+        const raise = smoothstep(0.06, 0.38, progress);
+        const sway = Math.sin(t * 2.1 + idSeed * 4) * 0.04;
+        headPivot.rotation.x = -0.62 * raise + sway;
+        waistPivot.rotation.x = -0.08 * raise;
         if (effectiveAct === "point_up") {
           rightArm.shoulder.rotation.x = -2.25 * raise;
+          rightArm.shoulder.rotation.z = 0.24 * raise;
+        } else {
+          leftArm.shoulder.rotation.x = -0.25 * raise;
+          leftArm.shoulder.rotation.z = -0.18 * raise;
+          rightArm.shoulder.rotation.x = -0.32 * raise;
+          rightArm.shoulder.rotation.z = 0.18 * raise;
         }
         bodyGroup.position.y = breath;
       } else if (effectiveAct === "cover_mouth") {
         const flinch = smoothstep(0.0, 0.22, progress);
-        leftArm.shoulder.rotation.x = -1.52 * flinch;
-        leftArm.shoulder.rotation.z = -0.35 * flinch;
-        leftArm.elbow.rotation.x = -1.22 * flinch;
-        rightArm.shoulder.rotation.x = -1.52 * flinch;
-        rightArm.shoulder.rotation.z = 0.35 * flinch;
-        rightArm.elbow.rotation.x = -1.22 * flinch;
+        leftArm.shoulder.rotation.x = -1.48 * flinch;
+        leftArm.shoulder.rotation.z = 0.28 * flinch;
+        leftArm.elbow.rotation.x = -1.18 * flinch;
+        rightArm.shoulder.rotation.x = -1.48 * flinch;
+        rightArm.shoulder.rotation.z = -0.28 * flinch;
+        rightArm.elbow.rotation.x = -1.18 * flinch;
         headPivot.rotation.y = gazeYaw * 0.7;
         bodyGroup.position.y = breath;
       } else if (effectiveAct === "sit") {
@@ -2262,193 +2284,241 @@
         headPivot.rotation.y = gazeYaw * 0.8;
       } else if (effectiveAct === "inspect" || effectiveAct === "peek") {
         const lean = smoothstep(0.05, 0.35, progress);
-        waistPivot.rotation.x = 0.28 * lean;
-        rightArm.shoulder.rotation.x = -0.9 * lean;
-        headPivot.rotation.y = gazeYaw * 0.75;
+        waistPivot.rotation.x = 0.26 * lean;
+        rightArm.shoulder.rotation.x = -0.88 * lean;
+        rightArm.shoulder.rotation.z = 0.18 * lean;
+        headPivot.rotation.y = gazeYaw * 0.75 + Math.sin(t * 2.0) * 0.06;
       } else if (effectiveAct === "wave" || effectiveAct === "celebrate" || effectiveAct === "mic_drop") {
-        // Joyful fluid celebration cheer with bouncy squash-and-stretch & outward arms (never blocking face/glasses!)
-        const rawSin = Math.sin(t * 4.4 + idSeed * 3);
-        const bounce = Math.abs(rawSin);
+        // Joyful WIDE-OPEN V victory celebration (true outward shoulder Z so arms NEVER cross over the face!)
+        const cycle = Math.sin(t * 4.6 + idSeed * 3);
+        const hop = Math.pow(Math.max(0, cycle), 1.35);
+        const lag = Math.sin(t * 4.6 + idSeed * 3 - 0.45);
         const isCeleb = effectiveAct === "celebrate" || effectiveAct === "mic_drop";
-        rightArm.shoulder.rotation.x = isCeleb ? -2.35 + Math.sin(t * 5.6) * 0.15 : -2.18;
-        rightArm.shoulder.rotation.z = -0.46 + Math.sin(t * 5.6 - 0.35) * 0.13;
-        rightArm.elbow.rotation.x = -0.22 - Math.cos(t * 5.6) * 0.08;
+        const raise = smoothstep(0.0, 0.18, progress);
+        rightArm.shoulder.rotation.x = (-2.42 + lag * 0.18) * raise;
+        rightArm.shoulder.rotation.z = (0.54 + Math.sin(t * 4.6 - 0.3) * 0.14) * raise;
+        rightArm.elbow.rotation.x = (-0.28 - hop * 0.22) * raise;
         if (isCeleb) {
-          leftArm.shoulder.rotation.x = -2.35 + Math.cos(t * 5.6) * 0.15;
-          leftArm.shoulder.rotation.z = 0.46 - Math.cos(t * 5.6 - 0.35) * 0.13;
-          leftArm.elbow.rotation.x = -0.22 - Math.sin(t * 5.6) * 0.08;
-          bodyGroup.position.y = bounce * 0.11;
-          waistPivot.rotation.z = Math.sin(t * 3.8) * 0.045;
-          stretchY = 1.0 + (bounce - 0.45) * 0.08;
+          leftArm.shoulder.rotation.x = (-2.42 - lag * 0.16) * raise;
+          leftArm.shoulder.rotation.z = (-0.54 - Math.cos(t * 4.6 - 0.3) * 0.14) * raise;
+          leftArm.elbow.rotation.x = (-0.28 - hop * 0.22) * raise;
+          leftLeg.knee.rotation.x = hop * 0.28;
+          rightLeg.knee.rotation.x = hop * 0.22;
+          bodyGroup.position.y = hop * 0.18;
+          waistPivot.rotation.z = Math.sin(t * 2.8) * 0.06;
+          waistPivot.rotation.y = Math.sin(t * 2.3) * 0.12;
+          stretchY = 1.0 + (hop - 0.35) * 0.085;
         } else {
-          bodyGroup.position.y = bounce * 0.05;
-          stretchY = 1.0 + (bounce - 0.5) * 0.03;
+          leftArm.shoulder.rotation.x = -0.25;
+          leftArm.shoulder.rotation.z = -0.18;
+          leftArm.elbow.rotation.x = -0.45;
+          bodyGroup.position.y = hop * 0.055;
+          stretchY = 1.0 + (hop - 0.4) * 0.035;
         }
-        headPivot.rotation.y = gazeYaw * 0.72;
-        headPivot.rotation.z = Math.sin(t * 4.2) * 0.055;
+        headPivot.rotation.y = gazeYaw * 0.72 + Math.sin(t * 2.3) * 0.07;
+        headPivot.rotation.z = Math.sin(t * 3.4) * 0.065;
       } else if (effectiveAct === "power_charge") {
-        const surge = smoothstep(0.08, 0.36, progress);
-        const vib = Math.sin(t * 28.0) * 0.024 * surge;
-        bodyGroup.position.y = -0.14 * surge + Math.abs(Math.sin(t * 14.0)) * 0.03 * surge;
-        bodyGroup.position.x = vib;
-        leftLeg.hip.rotation.z = -0.22 * surge;
-        rightLeg.hip.rotation.z = 0.22 * surge;
-        leftLeg.hip.rotation.x = -0.28 * surge;
-        leftLeg.knee.rotation.x = 0.45 * surge;
-        rightLeg.hip.rotation.x = -0.28 * surge;
-        rightLeg.knee.rotation.x = 0.45 * surge;
-        waistPivot.rotation.x = -0.18 * surge;
-        leftArm.shoulder.rotation.x = -0.62 * surge;
-        leftArm.shoulder.rotation.z = -0.48 * surge;
-        leftArm.elbow.rotation.x = -1.15 * surge;
-        rightArm.shoulder.rotation.x = -0.62 * surge;
-        rightArm.shoulder.rotation.z = 0.48 * surge;
-        rightArm.elbow.rotation.x = -1.15 * surge;
-        headPivot.rotation.x = -0.22 * surge;
-        headPivot.rotation.y = gazeYaw * 0.5;
-        stretchY = 1.0 + surge * 0.06 + Math.sin(t * 20.0) * 0.02;
+        // Silky 3-Phase Anime Hero Power Awakening (anticipation crouch -> dramatic chest-open surge -> poised living hover!)
+        const antic = bellCurve(progress, 0.0, 0.26);
+        const surge = smoothstep(0.18, 0.52, progress);
+        const settle = smoothstep(0.58, 0.85, progress);
+        const breathe = Math.sin(t * 2.8 + idSeed * 4);
+        const sway = Math.sin(t * 1.65 + idSeed * 3);
+        const floatY = surge * (0.16 + breathe * 0.045) - antic * 0.18;
+        bodyGroup.position.y = floatY;
+        bodyGroup.position.x = sway * 0.055 * surge;
+        waistPivot.rotation.x = 0.18 * antic - 0.15 * surge * (1 - settle * 0.45) + breathe * 0.035;
+        waistPivot.rotation.y = gazeYaw * 0.28 + sway * 0.14 * surge;
+        waistPivot.rotation.z = sway * 0.05 * surge;
+        leftLeg.hip.rotation.z = -0.18 * surge;
+        rightLeg.hip.rotation.z = 0.18 * surge;
+        leftLeg.hip.rotation.x = -0.28 * antic - 0.16 * surge;
+        leftLeg.knee.rotation.x = 0.55 * antic + 0.26 * surge;
+        rightLeg.hip.rotation.x = -0.28 * antic + 0.14 * surge;
+        rightLeg.knee.rotation.x = 0.55 * antic + 0.18 * surge;
+        leftArm.shoulder.rotation.x = 0.42 * antic - (0.68 - settle * 0.18) * surge + breathe * 0.09;
+        leftArm.shoulder.rotation.z = -0.24 * antic - (0.62 - settle * 0.16) * surge - Math.abs(breathe) * 0.08;
+        leftArm.elbow.rotation.x = -0.88 * antic - (0.58 + settle * 0.14) * surge + Math.sin(t * 2.8 - 0.5) * 0.12;
+        rightArm.shoulder.rotation.x = 0.42 * antic - (0.76 - settle * 0.14) * surge - breathe * 0.09;
+        rightArm.shoulder.rotation.z = 0.24 * antic + (0.62 - settle * 0.16) * surge + Math.abs(breathe) * 0.08;
+        rightArm.elbow.rotation.x = -0.88 * antic - (0.52 + settle * 0.16) * surge - Math.sin(t * 2.8 - 0.5) * 0.12;
+        headPivot.rotation.x = 0.18 * antic - 0.14 * surge * (1 - settle * 0.5) + breathe * 0.03;
+        headPivot.rotation.y = gazeYaw * 0.65 - sway * 0.08;
+        headPivot.rotation.z = -sway * 0.04;
+        stretchY = 1.0 - antic * 0.07 + surge * 0.045 + breathe * 0.015;
+        impactPulse = bellCurve(progress, 0.24, 0.40) * 0.65;
       } else if (effectiveAct === "cast_beam") {
-        const fire = smoothstep(0.28, 0.42, progress);
-        const recoil = fire * Math.sin(t * 26.0) * 0.03;
-        bodyGroup.position.y = -0.12 + recoil * 0.4;
-        bodyGroup.position.z = -fire * 0.16;
-        leftLeg.hip.rotation.x = -0.35;
-        leftLeg.knee.rotation.x = 0.48;
-        rightLeg.hip.rotation.x = 0.26;
-        rightLeg.knee.rotation.x = 0.22;
-        waistPivot.rotation.x = 0.16 * fire - 0.12 * (1 - fire);
-        leftArm.shoulder.rotation.x = -1.55 * fire - 0.45 * (1 - fire);
-        leftArm.shoulder.rotation.z = -0.26 * fire + 0.4 * (1 - fire);
-        leftArm.elbow.rotation.x = -0.12 * fire - 1.35 * (1 - fire);
-        rightArm.shoulder.rotation.x = -1.55 * fire - 0.45 * (1 - fire);
-        rightArm.shoulder.rotation.z = 0.26 * fire - 0.4 * (1 - fire);
-        rightArm.elbow.rotation.x = -0.12 * fire - 1.35 * (1 - fire);
-        headPivot.rotation.y = gazeYaw * 0.35;
-        headPivot.rotation.x = -0.08;
-        stretchY = 1.0 + fire * 0.04;
+        // Silky Martial-Arts Kamehameha Flow: Deep hip-cup charge -> Explosive Forward Lunge Thrust -> Living Beam Push!
+        const windup = smoothstep(0.0, 0.24, progress) * (1 - smoothstep(0.26, 0.40, progress));
+        const fire = smoothstep(0.26, 0.42, progress);
+        const pushPulse = Math.sin(t * 4.5 + idSeed * 3) * fire;
+        bodyGroup.position.y = -0.14 * windup - 0.10 * fire + pushPulse * 0.025;
+        bodyGroup.position.z = -0.18 * windup + 0.34 * fire - Math.abs(pushPulse) * 0.05;
+        leftLeg.hip.rotation.x = -0.42 * fire - 0.25 * windup;
+        leftLeg.knee.rotation.x = 0.58 * fire + 0.48 * windup;
+        rightLeg.hip.rotation.x = 0.36 * fire - 0.18 * windup;
+        rightLeg.knee.rotation.x = 0.26 * fire + 0.42 * windup;
+        waistPivot.rotation.y = -0.52 * windup + 0.06 * fire + pushPulse * 0.035;
+        waistPivot.rotation.x = -0.14 * windup + 0.18 * fire + pushPulse * 0.03;
+        leftArm.shoulder.rotation.x = -0.82 * windup - (1.52 + pushPulse * 0.06) * fire;
+        leftArm.shoulder.rotation.z = 0.34 * windup + 0.14 * fire;
+        leftArm.elbow.rotation.x = -1.25 * windup - 0.16 * fire;
+        rightArm.shoulder.rotation.x = -0.68 * windup - (1.52 - pushPulse * 0.06) * fire;
+        rightArm.shoulder.rotation.z = 0.12 * windup - 0.14 * fire;
+        rightArm.elbow.rotation.x = -1.35 * windup - 0.16 * fire;
+        headPivot.rotation.y = gazeYaw * 0.55 - waistPivot.rotation.y * 0.55;
+        headPivot.rotation.x = -0.08 * fire + 0.08 * windup;
+        stretchY = 1.0 - windup * 0.06 + bellCurve(progress, 0.26, 0.44) * 0.08;
+        impactPulse = bellCurve(progress, 0.28, 0.46) * 0.95;
       } else if (effectiveAct === "levitate_cast") {
-        const rise = smoothstep(0.05, 0.35, progress);
-        const hover = Math.sin(t * 3.2 + idSeed * 4) * 0.14;
-        bodyGroup.position.y = rise * 1.32 + hover * rise;
-        waistPivot.rotation.x = -0.1 * rise;
-        waistPivot.rotation.z = Math.sin(t * 2.1) * 0.06 * rise;
-        leftLeg.hip.rotation.x = 0.22 * rise;
-        leftLeg.knee.rotation.x = 0.35 * rise;
-        rightLeg.hip.rotation.x = 0.12 * rise;
-        rightLeg.knee.rotation.x = 0.22 * rise;
-        leftArm.shoulder.rotation.x = -0.82 * rise;
-        leftArm.shoulder.rotation.z = (-0.95 - Math.sin(t * 4.0) * 0.12) * rise;
-        leftArm.elbow.rotation.x = -0.25 * rise;
-        rightArm.shoulder.rotation.x = -0.82 * rise;
-        rightArm.shoulder.rotation.z = (0.95 + Math.sin(t * 4.0) * 0.12) * rise;
-        rightArm.elbow.rotation.x = -0.25 * rise;
-        headPivot.rotation.x = -0.16 * rise;
-        headPivot.rotation.y = gazeYaw * 0.6;
-        stretchY = 1.0 + rise * 0.05;
+        // Silky Weightless Superhero Ascension with graceful S-curve float & wide sweeping arms!
+        const rise = smoothstep(0.04, 0.40, progress);
+        const hover = Math.sin(t * 2.15 + idSeed * 4) * 0.16;
+        const driftX = Math.sin(t * 1.25 + idSeed * 2) * 0.24 * rise;
+        const bank = Math.cos(t * 1.25 + idSeed * 2) * 0.09 * rise;
+        bodyGroup.position.y = rise * 1.22 + hover * rise;
+        bodyGroup.position.x = driftX;
+        waistPivot.rotation.x = -0.12 * rise + Math.sin(t * 1.8) * 0.04;
+        waistPivot.rotation.z = -bank;
+        waistPivot.rotation.y = Math.sin(t * 1.1) * 0.16 * rise;
+        leftLeg.hip.rotation.x = (0.18 + Math.sin(t * 2.0) * 0.09) * rise;
+        leftLeg.knee.rotation.x = (0.36 + Math.cos(t * 2.0) * 0.1) * rise;
+        rightLeg.hip.rotation.x = (0.06 - Math.sin(t * 2.0) * 0.09) * rise;
+        rightLeg.knee.rotation.x = (0.24 - Math.cos(t * 2.0) * 0.08) * rise;
+        leftArm.shoulder.rotation.x = (-0.75 + Math.sin(t * 2.2) * 0.16) * rise;
+        leftArm.shoulder.rotation.z = (-0.84 - Math.sin(t * 2.4) * 0.14) * rise;
+        leftArm.elbow.rotation.x = (-0.34 + Math.cos(t * 2.2 - 0.5) * 0.14) * rise;
+        rightArm.shoulder.rotation.x = (-0.75 - Math.sin(t * 2.2) * 0.16) * rise;
+        rightArm.shoulder.rotation.z = (0.84 + Math.sin(t * 2.4) * 0.14) * rise;
+        rightArm.elbow.rotation.x = (-0.34 - Math.cos(t * 2.2 - 0.5) * 0.14) * rise;
+        headPivot.rotation.x = -0.14 * rise + Math.sin(t * 1.7) * 0.04;
+        headPivot.rotation.y = gazeYaw * 0.65 - waistPivot.rotation.y * 0.4;
+        stretchY = 1.0 + rise * 0.045 + Math.sin(t * 2.15) * 0.02;
       } else if (effectiveAct === "hero_fly") {
-        const lift = smoothstep(0.02, 0.25, progress);
-        const bob = Math.sin(t * 3.8 + idSeed * 3) * 0.18;
-        bodyGroup.position.y = lift * 1.55 + bob;
-        bodyGroup.rotation.x = 0.52 * lift;
-        bodyGroup.rotation.z = Math.sin(t * 2.2) * 0.12 * lift;
-        rightArm.shoulder.rotation.x = -2.65 * lift;
-        rightArm.shoulder.rotation.z = -0.14 * lift;
-        rightArm.elbow.rotation.x = -0.12 * lift;
-        leftArm.shoulder.rotation.x = 0.38 * lift;
-        leftArm.shoulder.rotation.z = 0.24 * lift;
-        leftArm.elbow.rotation.x = -0.45 * lift;
-        leftLeg.hip.rotation.x = 0.22 * lift;
-        leftLeg.knee.rotation.x = 0.36 * lift;
-        rightLeg.hip.rotation.x = 0.12 * lift;
-        headPivot.rotation.x = -0.44 * lift;
-        headPivot.rotation.y = gazeYaw * 0.45;
-        stretchY = 1.0 + lift * 0.07;
+        // TRUE SWEEPING SUPERHERO FLIGHT: Smooth takeoff -> dynamic forward & banking glide across the scene!
+        const lift = smoothstep(0.0, 0.24, progress);
+        const glide = smoothstep(0.04, 0.96, progress);
+        const swoopX = Math.sin(glide * Math.PI * 1.35) * 0.95 * lift;
+        const swoopZ = (-1.6 + glide * 3.1) * lift;
+        const bank = -Math.cos(glide * Math.PI * 1.35) * 0.24 * lift;
+        const bob = Math.sin(t * 2.6 + idSeed * 3) * 0.14;
+        bodyGroup.position.set(swoopX, lift * 1.48 + bob, swoopZ);
+        bodyGroup.rotation.x = (0.42 + Math.sin(t * 1.8) * 0.06) * lift;
+        bodyGroup.rotation.z = bank;
+        bodyGroup.rotation.y = -bank * 0.65;
+        rightArm.shoulder.rotation.x = (-2.52 + Math.sin(t * 2.4) * 0.08) * lift;
+        rightArm.shoulder.rotation.z = 0.22 * lift;
+        rightArm.elbow.rotation.x = -0.14 * lift;
+        leftArm.shoulder.rotation.x = (0.42 + Math.cos(t * 2.4) * 0.1) * lift;
+        leftArm.shoulder.rotation.z = -0.26 * lift;
+        leftArm.elbow.rotation.x = -0.38 * lift;
+        leftLeg.hip.rotation.x = (0.24 + Math.sin(t * 2.6) * 0.08) * lift;
+        leftLeg.knee.rotation.x = (0.42 + Math.cos(t * 2.6) * 0.1) * lift;
+        rightLeg.hip.rotation.x = (0.10 - Math.sin(t * 2.6) * 0.08) * lift;
+        rightLeg.knee.rotation.x = 0.16 * lift;
+        headPivot.rotation.x = -0.38 * lift;
+        headPivot.rotation.y = gazeYaw * 0.45 + bank * 0.4;
+        stretchY = 1.0 + lift * 0.06;
       } else if (effectiveAct === "ground_slam") {
-        const leap = Math.sin(clamp((progress / 0.48) * Math.PI, 0, Math.PI));
-        const slam = smoothstep(0.42, 0.56, progress);
-        if (progress < 0.48) {
-          bodyGroup.position.y = leap * 1.85;
-          rightArm.shoulder.rotation.x = -2.7 * leap;
-          leftArm.shoulder.rotation.x = -1.6 * leap;
-          leftLeg.knee.rotation.x = 0.8 * leap;
-          rightLeg.knee.rotation.x = 0.5 * leap;
-          stretchY = 1.0 + leap * 0.12;
-        } else {
-          const bounce = Math.sin(clamp(((progress - 0.48) / 0.14) * Math.PI, 0, Math.PI));
-          bodyGroup.position.y = -0.48 * slam - bounce * 0.08;
-          waistPivot.rotation.x = 0.58 * slam;
-          rightArm.shoulder.rotation.x = -1.25 * slam;
-          rightArm.elbow.rotation.x = -0.12 * slam;
-          leftArm.shoulder.rotation.x = 0.45 * slam;
-          leftArm.shoulder.rotation.z = 0.42 * slam;
-          leftLeg.hip.rotation.x = -1.15 * slam;
-          leftLeg.knee.rotation.x = 1.65 * slam;
-          rightLeg.hip.rotation.x = -0.55 * slam;
-          rightLeg.knee.rotation.x = 1.25 * slam;
-          headPivot.rotation.x = -0.25 * slam;
-          stretchY = 1.0 - bounce * 0.11;
-        }
+        // 100% CONTINUOUS C2 SUPERHERO LANDING (ZERO if/else discontinuity!):
+        const antic = bellCurve(progress, 0.0, 0.18);
+        const leap = Math.pow(bellCurve(progress, 0.14, 0.48), 1.15);
+        const slamHold = smoothstep(0.43, 0.54, progress) * (1 - smoothstep(0.74, 0.94, progress));
+        const impactBounce = bellCurve(progress, 0.47, 0.60);
+        const standUp = smoothstep(0.76, 0.96, progress);
+
+        bodyGroup.position.y = -0.18 * antic + leap * 1.95 - 0.44 * slamHold - 0.07 * impactBounce + breath * standUp;
+        waistPivot.rotation.x = 0.24 * antic - 0.16 * leap + 0.54 * slamHold - 0.06 * standUp;
+        waistPivot.rotation.y = -0.22 * slamHold + Math.sin(t * 1.8) * 0.05 * standUp;
+        rightArm.shoulder.rotation.x = 0.35 * antic - 2.62 * leap - 1.22 * slamHold - 0.45 * standUp;
+        rightArm.shoulder.rotation.z = 0.22 * antic + 0.32 * leap + 0.14 * slamHold + 0.36 * standUp;
+        rightArm.elbow.rotation.x = -0.65 * antic - 0.22 * leap - 0.14 * slamHold - 0.52 * standUp;
+        leftArm.shoulder.rotation.x = 0.35 * antic - 1.48 * leap + 0.52 * slamHold - 0.42 * standUp;
+        leftArm.shoulder.rotation.z = -0.26 * antic - 0.42 * leap - 0.52 * slamHold - 0.36 * standUp;
+        leftArm.elbow.rotation.x = -0.65 * antic - 0.45 * leap - 0.35 * slamHold - 0.48 * standUp;
+        leftLeg.hip.rotation.x = -0.45 * antic - 0.32 * leap - 1.08 * slamHold - 0.08 * standUp;
+        leftLeg.knee.rotation.x = 0.78 * antic + 0.85 * leap + 1.56 * slamHold + 0.12 * standUp;
+        rightLeg.hip.rotation.x = -0.45 * antic + 0.18 * leap - 0.48 * slamHold + 0.08 * standUp;
+        rightLeg.knee.rotation.x = 0.78 * antic + 0.45 * leap + 1.18 * slamHold + 0.10 * standUp;
+        headPivot.rotation.x = 0.16 * antic + 0.12 * leap - 0.26 * slamHold - 0.04 * standUp;
+        headPivot.rotation.y = gazeYaw * 0.65;
+        stretchY = 1.0 - 0.08 * antic + 0.11 * leap - 0.11 * impactBounce;
+        impactPulse = impactBounce * 1.0;
       } else if (effectiveAct === "sword_slash") {
-        const slash = smoothstep(0.28, 0.52, progress);
-        waistPivot.rotation.y = -0.68 + slash * 1.48;
-        waistPivot.rotation.x = 0.16;
-        rightArm.shoulder.rotation.x = -2.35 + slash * 1.65;
-        rightArm.shoulder.rotation.z = -0.75 + slash * 1.15;
+        const slash = smoothstep(0.24, 0.54, progress);
+        const follow = smoothstep(0.54, 0.88, progress);
+        waistPivot.rotation.y = -0.68 + slash * 1.44 - follow * 0.38;
+        waistPivot.rotation.x = 0.16 - follow * 0.08;
+        rightArm.shoulder.rotation.x = -2.35 + slash * 1.65 - follow * 0.25;
+        rightArm.shoulder.rotation.z = 0.62 - slash * 0.32 + follow * 0.22;
         rightArm.elbow.rotation.x = -0.22;
-        leftArm.shoulder.rotation.x = -0.65;
-        leftArm.shoulder.rotation.z = 0.45;
+        leftArm.shoulder.rotation.x = -0.58;
+        leftArm.shoulder.rotation.z = -0.44;
         leftLeg.hip.rotation.x = -0.35;
         leftLeg.knee.rotation.x = 0.42;
         rightLeg.hip.rotation.x = 0.25;
         bodyGroup.position.y = -0.1 + Math.sin(slash * Math.PI) * 0.22;
         headPivot.rotation.y = gazeYaw * 0.4 - waistPivot.rotation.y * 0.55;
         stretchY = 1.0 + Math.sin(slash * Math.PI) * 0.08;
+        impactPulse = bellCurve(progress, 0.32, 0.50) * 0.8;
       } else if (effectiveAct === "teleport_blink") {
-        const blinkOut = progress > 0.24 && progress < 0.36;
-        const landed = smoothstep(0.36, 0.54, progress);
-        const rise = smoothstep(0.62, 0.9, progress);
-        bodyGroup.scale.setScalar(blinkOut ? 0.05 : 1.0);
+        // Smooth flash-shrink blink (no jarring hard-pop!) -> agile cushioned crouch landing -> smooth stand!
+        const vanish = bellCurve(progress, 0.22, 0.38);
+        const landed = smoothstep(0.35, 0.52, progress);
+        const rise = smoothstep(0.64, 0.90, progress);
+        const scBlink = Math.max(0.06, 1.0 - vanish * 0.94);
+        bodyGroup.scale.set(scBlink, scBlink * (1 + vanish * 0.45), scBlink);
         const crouch = landed * (1 - rise);
-        bodyGroup.position.y = -0.44 * crouch;
-        waistPivot.rotation.x = 0.48 * crouch;
-        rightArm.shoulder.rotation.x = -1.15 * crouch;
-        leftArm.shoulder.rotation.x = 0.35 * crouch;
-        leftLeg.hip.rotation.x = -1.05 * crouch;
-        leftLeg.knee.rotation.x = 1.55 * crouch;
-        rightLeg.hip.rotation.x = -0.4 * crouch;
-        rightLeg.knee.rotation.x = 1.2 * crouch;
-        headPivot.rotation.y = gazeYaw * 0.7;
-        stretchY = blinkOut ? 1.14 : (1.0 - crouch * 0.08);
+        bodyGroup.position.y = -0.42 * crouch;
+        waistPivot.rotation.x = 0.44 * crouch;
+        rightArm.shoulder.rotation.x = -1.12 * crouch - 0.35 * rise;
+        rightArm.shoulder.rotation.z = 0.26 * crouch + 0.22 * rise;
+        leftArm.shoulder.rotation.x = 0.38 * crouch - 0.32 * rise;
+        leftArm.shoulder.rotation.z = -0.36 * crouch - 0.22 * rise;
+        leftLeg.hip.rotation.x = -1.0 * crouch;
+        leftLeg.knee.rotation.x = 1.48 * crouch;
+        rightLeg.hip.rotation.x = -0.38 * crouch;
+        rightLeg.knee.rotation.x = 1.15 * crouch;
+        headPivot.rotation.y = gazeYaw * 0.72;
+        stretchY = 1.0 - crouch * 0.08;
+        impactPulse = bellCurve(progress, 0.34, 0.48) * 0.7;
       } else if (effectiveAct === "summon_shield") {
-        const cast = smoothstep(0.08, 0.32, progress);
-        waistPivot.rotation.y = -0.28 * cast;
-        rightArm.shoulder.rotation.x = -1.58 * cast;
-        rightArm.elbow.rotation.x = -0.1 * cast;
-        leftArm.shoulder.rotation.x = -0.95 * cast;
-        leftArm.shoulder.rotation.z = 0.35 * cast;
+        // Sweeping graceful shield summon: arm arcs forward-outward -> steady heroic protective brace!
+        const cast = smoothstep(0.06, 0.34, progress);
+        const sway = Math.sin(t * 2.2 + idSeed * 3) * 0.045 * cast;
+        waistPivot.rotation.y = -0.24 * cast + sway;
+        waistPivot.rotation.x = 0.06 * cast;
+        rightArm.shoulder.rotation.x = (-1.52 + sway * 1.4) * cast;
+        rightArm.shoulder.rotation.z = (0.24 + Math.abs(sway)) * cast;
+        rightArm.elbow.rotation.x = -0.18 * cast;
+        leftArm.shoulder.rotation.x = (-0.98 - sway) * cast;
+        leftArm.shoulder.rotation.z = (-0.42 - Math.abs(sway)) * cast;
+        leftArm.elbow.rotation.x = -0.46 * cast;
         leftLeg.hip.rotation.x = -0.24 * cast;
-        leftLeg.knee.rotation.x = 0.32 * cast;
-        headPivot.rotation.y = gazeYaw * 0.7;
+        leftLeg.knee.rotation.x = 0.34 * cast;
+        rightLeg.hip.rotation.x = 0.16 * cast;
+        headPivot.rotation.y = gazeYaw * 0.72;
         bodyGroup.position.y = -0.06 * cast + breath;
+        impactPulse = bellCurve(progress, 0.20, 0.36) * 0.55;
       } else if (effectiveAct === "head_turn") {
         const turnS = smoothstep(0.18, 0.58, progress) * 0.85;
         headPivot.rotation.y = gazeYaw * 0.5 + turnS;
         waistPivot.rotation.y = turnS * 0.25;
         bodyGroup.position.y = breath;
       } else {
-        // Dynamic expressive idle (never rigid stiff straight-armed soldier posture!)
+        // Dynamic fluid idle with natural outward arm hang, organic weight shift & breathing!
         const idleShift = Math.sin(t * 1.45 + idSeed * 6);
-        const gesture = Math.sin(t * 2.2 + idSeed * 3);
+        const gesture = Math.sin(t * 2.1 + idSeed * 3);
         bodyGroup.position.y = breath + Math.abs(idleShift) * 0.022;
         bodyGroup.position.x = idleShift * 0.04;
-        waistPivot.rotation.y = gazeYaw * 0.32 + 0.12 + idleShift * 0.06;
-        waistPivot.rotation.z = idleShift * 0.032;
+        waistPivot.rotation.y = gazeYaw * 0.32 + 0.10 + idleShift * 0.06;
+        waistPivot.rotation.z = idleShift * 0.03;
         leftArm.shoulder.rotation.x = -0.22 + gesture * 0.12;
-        leftArm.shoulder.rotation.z = -0.14 - Math.abs(idleShift) * 0.06;
+        leftArm.shoulder.rotation.z = -0.16 - Math.abs(idleShift) * 0.06;
         leftArm.elbow.rotation.x = -0.42 + gesture * 0.1;
-        rightArm.shoulder.rotation.x = -0.36 - gesture * 0.14;
-        rightArm.shoulder.rotation.z = 0.16 + Math.abs(idleShift) * 0.06;
-        rightArm.elbow.rotation.x = -0.52 - gesture * 0.12;
+        rightArm.shoulder.rotation.x = -0.34 - gesture * 0.14;
+        rightArm.shoulder.rotation.z = 0.18 + Math.abs(idleShift) * 0.06;
+        rightArm.elbow.rotation.x = -0.50 - gesture * 0.12;
         headPivot.rotation.y = gazeYaw * 0.78 + Math.sin(t * 1.1 + idSeed * 4) * 0.06;
         headPivot.rotation.x = gazePitch * 0.65 + Math.sin(t * 1.6) * 0.035;
         headPivot.rotation.z = -idleShift * 0.035;
@@ -2459,7 +2529,9 @@
         }
       }
 
-      applySquashStretch(stretchY);
+      if (effectiveAct !== "teleport_blink") {
+        applySquashStretch(stretchY);
+      }
 
       // Subtle secondary motion on sculpted hair / hats (follows body bounce with smooth phase lag!)
       if (hairGroup && hairGroup.children.length > 0) {
@@ -2519,6 +2591,7 @@
       const customMain = config.power_color || pal.main;
 
       powerRoot.visible = powerOn;
+      powerRoot.position.set(bodyGroup.position.x, 0, bodyGroup.position.z);
       energySwordGroup.visible = effectiveAct === "sword_slash";
       beamGroup.visible = false;
       leftHandOrb.visible = false;
@@ -2657,15 +2730,17 @@
           intensity: surgeIntensity,
           color: customMain,
           burst: isPowerAct && (effectiveAct === "cast_beam" || effectiveAct === "power_charge" || isSlamImpact || effectiveAct === "sword_slash"),
+          impactPulse,
         };
       } else {
-        lastPowerMeta = { active: false, intensity: 0, color: "#38bdf8", burst: false };
+        lastPowerMeta = { active: false, intensity: 0, color: "#38bdf8", burst: false, impactPulse: 0 };
       }
 
+      const activePowerGlow = powerOn && isPowerAct ? customMain : null;
       drawLiveFace(faceCtx, rawSkin, {
         expr: activeExpr,
         t,
-        blink: computeBlink(t),
+        blink: activePowerGlow ? 0 : computeBlink(t),
         pupilX,
         pupilY,
         talkOpen,
@@ -2674,7 +2749,7 @@
         species,
         accentHex,
         visualStyle,
-        powerGlowHex: powerOn && isPowerAct ? customMain : null,
+        powerGlowHex: activePowerGlow,
       });
       faceTex.needsUpdate = true;
     }
@@ -2684,12 +2759,14 @@
       root,
       updateAnimation,
       getFocusPoint() {
-        // Stable anchor excluding fast walk-bounce jitter (<0.45) while smoothly tracking full levitation & flight!
-        const flightLift = bodyGroup.position.y > 0.45 ? bodyGroup.position.y : 0;
+        // Track full smooth flight/swoop position (X, Y, Z) while ignoring tiny walk bounce jitter!
+        const flightLift = bodyGroup.position.y > 0.35 ? bodyGroup.position.y : 0;
+        const swoopX = Math.abs(bodyGroup.position.x) > 0.12 ? bodyGroup.position.x : 0;
+        const swoopZ = Math.abs(bodyGroup.position.z) > 0.2 ? bodyGroup.position.z : 0;
         return new THREE.Vector3(
-          root.position.x,
-          root.position.y + (2.15 + flightLift) * scale,
-          root.position.z
+          root.position.x + swoopX * scale,
+          root.position.y + (2.12 + flightLift) * scale,
+          root.position.z + swoopZ * scale
         );
       },
       getBaseYaw() {

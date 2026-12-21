@@ -655,8 +655,8 @@ def _enforce_sa_bayang_ito_and_quality(story: StoryConfig, visual_notes: str = "
                             sc.sfx.append("thunder")
                 elif rival and ch.id == rival.id and sc.beat in ("temptation", "escalation", "climax") and rival_pow != "none":
                     ch.power_active = True
-                    if ch.action not in pow_actions:
-                        ch.action = "power_charge" if sc.beat != "climax" else "cast_beam"
+                    if ch.action not in pow_actions and ch.action != "step_back":
+                        ch.action = "power_charge" if sc.beat != "climax" else "step_back"
 
     # Zero flat back-of-head shots, zero stiff 'idle' poses, and clean diagonal left/right cast spacing!
     fallback_acts = ["talk", "point_cheer", "wave", "inspect", "head_turn", "celebrate"]
@@ -3224,10 +3224,10 @@ def generate_story_from_rule(
                 mood="storm",
                 fog_density=0.06,
                 narration=arc["alley_sneak"],
-                camera=CameraConfig(shot="two_shot_interaction", auto_subcuts=False, target_character="lead", secondary_character="elder", distance=8.6, height=3.0, shake=0.24),
+                camera=CameraConfig(shot="two_shot_interaction", auto_subcuts=False, target_character="lead", secondary_character="elder", distance=9.4, height=3.1, shake=0.22),
                 characters=[
                     SceneCharacterState(id="lead", position=(-1.75, 0.0, 0.7), rotation_y=64, start_expression="angry", expression="angry", reaction_at=0.2, action="cast_beam", look_at="elder", power_active=True),
-                    SceneCharacterState(id="elder", position=(1.85, 0.0, 0.4), rotation_y=-64, expression="panic", action="power_charge", look_at="lead", power_active=True),
+                    SceneCharacterState(id="elder", position=(1.75, 0.0, 0.4), rotation_y=-64, start_expression="angry", expression="panic", reaction_at=0.34, action="step_back", look_at="lead", power_active=True),
                 ],
                 props=[],
                 sfx=["thunder", "vine_boom"],
@@ -3699,7 +3699,12 @@ def generate_story_from_rule(
         if idx == 0:
             sc.transition = "cut"
         elif sc.transition not in ("fade", "flash"):
-            sc.transition = "cut" if sc.location == prev_loc else "cross_dissolve"
+            if sc.location == prev_loc:
+                sc.transition = "cut"
+            elif idx % 2 == 1:
+                sc.transition = "whip_pan"
+            else:
+                sc.transition = "zoom_through"
         if sc.beat not in ("escalation", "climax") and sc.camera.shake > 0:
             sc.camera.shake = 0.0
         prev_loc = sc.location

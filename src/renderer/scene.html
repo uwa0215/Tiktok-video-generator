@@ -254,7 +254,7 @@
       };
 
       const activePositions = [];
-      let peakPower = { active: false, intensity: 0, color: "#38bdf8", burst: false };
+      let peakPower = { active: false, intensity: 0, color: "#38bdf8", burst: false, impactPulse: 0 };
       for (const st of scObj.characters || []) {
         const ch = charactersMap[st.id];
         if (ch) {
@@ -262,8 +262,14 @@
           activePositions.push(ch.root.position.clone());
           if (typeof ch.getPowerState === "function") {
             const ps = ch.getPowerState();
-            if (ps && ps.active && (ps.intensity >= peakPower.intensity || ps.burst)) {
-              peakPower = ps;
+            if (ps && ps.active) {
+              if (ps.intensity >= peakPower.intensity || ps.burst) {
+                peakPower.active = true;
+                peakPower.intensity = Math.max(peakPower.intensity, ps.intensity);
+                peakPower.color = ps.color || peakPower.color;
+                peakPower.burst = peakPower.burst || ps.burst;
+              }
+              peakPower.impactPulse = Math.max(peakPower.impactPulse, ps.impactPulse || 0);
             }
           }
         }
@@ -283,10 +289,11 @@
       town.updateEnvironment(worldT, localT, activePositions);
 
       const camMeta = window.updateCamera(camera, scObj.camera || {}, charactersMap, localT, progress, indoor, scObj, dur);
-      if (peakPower.burst) {
-        // Subtle cinematic power-surge micro-rumble (smooth, never disorienting!)
-        camera.position.x += Math.sin(worldT * 38.0) * 0.055;
-        camera.position.y += Math.cos(worldT * 43.0) * 0.045;
+      if (peakPower.impactPulse > 0.02) {
+        // Brief, damped cinematic impact thump ONLY at the exact moment of slam/beam fire (zero constant buzzing!)
+        const amp = peakPower.impactPulse * 0.09;
+        camera.position.x += Math.sin(worldT * 26.0) * amp;
+        camera.position.y += Math.cos(worldT * 31.0) * amp * 0.75;
       }
       renderer.render(scene, camera);
 
@@ -574,55 +581,70 @@
 
       renderRawSceneAt(currentScene, worldT, localTimeSec, dur, currBufCtx);
 
-      const tr = currentScene.transition || "cross_dissolve";
-      const trDur = tr === "fade" ? 0.52 : tr === "flash" ? 0.24 : 0.38;
+      const tr = currentScene.transition || "whip_pan";
+      const trDur =
+        tr === "fade" ? 0.42
+        : tr === "flash" ? 0.20
+        : tr === "zoom_through" ? 0.26
+        : tr === "whip_pan" ? 0.24
+        : 0.24;
 
       if (localTimeSec < trDur && currentSceneIndex > 0 && tr !== "cut") {
         const rawP = Math.max(0, Math.min(1, localTimeSec / trDur));
-        const p = easeInOutCubic(rawP);
+        // Silky quartic S-curve for punchy Creatory whip-pan & zoom-through transitions (ZERO muddy ghost double-exposure!)
+        const p = rawP < 0.5
+          ? 8 * rawP * rawP * rawP * rawP
+          : 1 - Math.pow(-2 * rawP + 2, 4) / 2;
+        const speedBell = Math.sin(rawP * Math.PI);
 
-        if ((tr === "cross_dissolve" || tr === "wipe_diagonal" || tr === "iris_open") && hasPrevSnapshot) {
-          compCtx.globalAlpha = 1.0;
-          compCtx.drawImage(prevSceneCanvas, 0, 0);
-          compCtx.globalAlpha = p;
-          compCtx.drawImage(currBufCanvas, 0, 0);
-          compCtx.globalAlpha = 1.0;
-        } else if (tr === "whip_pan" && hasPrevSnapshot) {
-          const shift = (1 - p) * 140;
-          compCtx.globalAlpha = 1.0;
-          compCtx.drawImage(prevSceneCanvas, -(p * 140), 0);
-          compCtx.globalAlpha = p;
-          compCtx.drawImage(currBufCanvas, shift, 0);
-          compCtx.globalAlpha = 1.0;
-        } else if (tr === "zoom_through" && hasPrevSnapshot) {
-          const prevScale = 1.0 + p * 0.16;
-          const currScale = 0.94 + p * 0.06;
+        if ((tr === "whip_pan" || tr === "cross_dissolve" || tr === "wipe_diagonal") && hasPrevSnapshot) {
+          // Creatory signature directional motion-blurred Whip-Pan slide (clean edge-to-edge swipe, zero ghosting!)
+          const dir = currentSceneIndex % 2 === 0 ? -1 : 1;
+          const xPrev = dir * p * renderW;
+          const xCurr = dir * (p - 1.0) * renderW;
+          const blurPx = Math.round(speedBell * 18 * (renderW / 1080));
           compCtx.save();
-          compCtx.translate(renderW / 2, renderH / 2);
-          compCtx.scale(prevScale, prevScale);
-          compCtx.drawImage(prevSceneCanvas, -renderW / 2, -renderH / 2);
+          compCtx.fillStyle = "#090b10";
+          compCtx.fillRect(0, 0, renderW, renderH);
+          if (blurPx >= 2) {
+            // Directional horizontal motion-streak echo (Creatory fast-pan smear!)
+            compCtx.globalAlpha = 1.0;
+            compCtx.filter = `blur(${Math.max(1, Math.round(blurPx * 0.65))}px)`;
+            compCtx.drawImage(prevSceneCanvas, xPrev, 0);
+            compCtx.drawImage(currBufCanvas, xCurr, 0);
+            compCtx.globalAlpha = 0.36;
+            compCtx.drawImage(prevSceneCanvas, xPrev - dir * blurPx * 1.8, 0);
+            compCtx.drawImage(currBufCanvas, xCurr + dir * blurPx * 1.8, 0);
+            compCtx.filter = "none";
+          } else {
+            compCtx.drawImage(prevSceneCanvas, xPrev, 0);
+            compCtx.drawImage(currBufCanvas, xCurr, 0);
+          }
           compCtx.restore();
-
+        } else if (tr === "zoom_through" && hasPrevSnapshot) {
+          // Silky 2-half Creatory Push-Zoom transition (accelerates INTO shot A, eases OUT of shot B — zero overlap ghosting!)
           compCtx.save();
-          compCtx.globalAlpha = p;
+          const blurPx = Math.round(speedBell * 14 * (renderW / 1080));
+          if (blurPx >= 2) compCtx.filter = `blur(${blurPx}px)`;
           compCtx.translate(renderW / 2, renderH / 2);
-          compCtx.scale(currScale, currScale);
-          compCtx.drawImage(currBufCanvas, -renderW / 2, -renderH / 2);
+          if (rawP < 0.5) {
+            const zIn = 1.0 + Math.pow(rawP * 2.0, 2.2) * 0.42;
+            compCtx.scale(zIn, zIn);
+            compCtx.drawImage(prevSceneCanvas, -renderW / 2, -renderH / 2);
+          } else {
+            const u = (rawP - 0.5) * 2.0;
+            const zOut = 0.78 + (1 - Math.pow(1 - u, 3)) * 0.22;
+            compCtx.scale(zOut, zOut);
+            compCtx.drawImage(currBufCanvas, -renderW / 2, -renderH / 2);
+          }
+          compCtx.filter = "none";
           compCtx.restore();
         } else if (tr === "flash") {
-          // Smooth cinema cross-dissolve + gentle subtle bloom lift (replaces harsh strobe white flash!)
-          if (hasPrevSnapshot) {
-            compCtx.globalAlpha = 1.0;
-            compCtx.drawImage(prevSceneCanvas, 0, 0);
-            compCtx.globalAlpha = p;
-            compCtx.drawImage(currBufCanvas, 0, 0);
-            compCtx.globalAlpha = 1.0;
-          } else {
-            compCtx.drawImage(currBufCanvas, 0, 0);
-          }
+          // Crisp impact cut with brief peak energy glow right across the cut seam (zero ghost overlap!)
+          compCtx.drawImage(rawP < 0.45 && hasPrevSnapshot ? prevSceneCanvas : currBufCanvas, 0, 0);
           compCtx.save();
-          compCtx.globalAlpha = Math.sin(rawP * Math.PI) * 0.16;
-          compCtx.fillStyle = "#fffbeb";
+          compCtx.globalAlpha = Math.pow(speedBell, 1.5) * 0.34;
+          compCtx.fillStyle = "#e0f2fe";
           compCtx.fillRect(0, 0, renderW, renderH);
           compCtx.restore();
         } else if (tr === "fade") {
