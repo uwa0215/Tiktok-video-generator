@@ -731,12 +731,12 @@
         ctx.moveTo(rightX + 30, eyeY - 46);
         ctx.lineTo(rightX - 24, eyeY - 26);
         ctx.stroke();
-      } else if (expr === "scared" || expr === "panic" || expr === "shocked") {
+      } else if (expr === "scared" || expr === "panic" || expr === "shocked" || expr === "sad") {
         ctx.beginPath();
-        ctx.moveTo(leftX - 28, eyeY - 44);
-        ctx.quadraticCurveTo(leftX, eyeY - 62, leftX + 24, eyeY - 56);
-        ctx.moveTo(rightX + 28, eyeY - 44);
-        ctx.quadraticCurveTo(rightX, eyeY - 62, rightX - 24, eyeY - 56);
+        ctx.moveTo(leftX - 28, eyeY - 40);
+        ctx.quadraticCurveTo(leftX, eyeY - 60, leftX + 24, eyeY - 56);
+        ctx.moveTo(rightX + 28, eyeY - 40);
+        ctx.quadraticCurveTo(rightX, eyeY - 60, rightX - 24, eyeY - 56);
         ctx.stroke();
       } else if (expr === "suspicious") {
         ctx.beginPath();
@@ -788,8 +788,8 @@
       ctx.beginPath();
       ctx.ellipse(256, mouthY + 18, 13, 9, 0, 0, Math.PI * 2);
       ctx.fill();
-    } else if (expr === "scared") {
-      // Exact reference sad/nervous downward arc or wavy mouth (00:35, 00:47)
+    } else if (expr === "scared" || expr === "sad") {
+      // Expressive sad/worried downward frown arc!
       ctx.beginPath();
       ctx.arc(256, mouthY + 26, 28, Math.PI * 1.18, Math.PI * 1.82);
       ctx.stroke();
@@ -1237,6 +1237,68 @@
       rightArm.elbow.add(phoneProp);
     }
 
+    // Creatory Story-Matched 3D Hand Props (camera, key, spoon, guitar, book!)
+    const propItemKey = (config.prop_item || "").toLowerCase();
+    const storyHandProp = new THREE.Group();
+    storyHandProp.visible = false;
+    if (propItemKey === "camera") {
+      const camBody = new THREE.Mesh(makeChamferBox(0.46, 0.30, 0.24, 0.04, 2), new THREE.MeshStandardMaterial({ color: "#1f2937", roughness: 0.45 }));
+      const camLens = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.12, 0.16, 14), new THREE.MeshStandardMaterial({ color: "#0f172a", metalness: 0.6, roughness: 0.25 }));
+      camLens.rotation.x = Math.PI / 2;
+      camLens.position.set(0, 0, 0.16);
+      const camGlass = new THREE.Mesh(new THREE.CircleGeometry(0.08, 12), new THREE.MeshBasicMaterial({ color: "#38bdf8" }));
+      camGlass.position.set(0, 0, 0.245);
+      const camFlash = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.08, 0.10), new THREE.MeshBasicMaterial({ color: "#fef08a" }));
+      camFlash.position.set(0.12, 0.18, 0.02);
+      storyHandProp.add(camBody, camLens, camGlass, camFlash);
+      storyHandProp.position.set(0, -0.45, 0.24);
+      rightArm.elbow.add(storyHandProp);
+    } else if (propItemKey === "key") {
+      const keyMat = new THREE.MeshStandardMaterial({ color: "#facc15", emissive: "#eab308", emissiveIntensity: 0.35, metalness: 0.72, roughness: 0.25 });
+      const bow = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.045, 8, 18), keyMat);
+      const shaft = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.44, 0.05), keyMat);
+      shaft.position.y = -0.32;
+      const tooth1 = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.055, 0.05), keyMat);
+      tooth1.position.set(0.08, -0.44, 0);
+      const tooth2 = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.055, 0.05), keyMat);
+      tooth2.position.set(0.06, -0.34, 0);
+      storyHandProp.add(bow, shaft, tooth1, tooth2);
+      storyHandProp.position.set(0, -0.46, 0.22);
+      storyHandProp.rotation.x = Math.PI * 0.35;
+      rightArm.elbow.add(storyHandProp);
+    } else if (propItemKey === "spoon") {
+      const spMat = new THREE.MeshStandardMaterial({ color: "#e2e8f0", metalness: 0.85, roughness: 0.18 });
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.032, 0.48, 8), spMat);
+      const bowl = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), spMat);
+      bowl.scale.set(0.85, 1.25, 0.35);
+      bowl.position.y = 0.28;
+      storyHandProp.add(handle, bowl);
+      storyHandProp.position.set(0, -0.46, 0.24);
+      storyHandProp.rotation.x = Math.PI * 0.38;
+      rightArm.elbow.add(storyHandProp);
+    } else if (propItemKey === "guitar") {
+      const gWood = new THREE.MeshStandardMaterial({ color: "#c2410c", roughness: 0.48 });
+      const gNeckM = new THREE.MeshStandardMaterial({ color: "#451a03", roughness: 0.55 });
+      const gBody = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 0.14, 14), gWood);
+      gBody.rotation.x = Math.PI / 2;
+      const gHole = new THREE.Mesh(new THREE.CircleGeometry(0.11, 12), new THREE.MeshBasicMaterial({ color: "#1c1917" }));
+      gHole.position.z = 0.075;
+      const gNeck = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.72, 0.06), gNeckM);
+      gNeck.position.y = 0.54;
+      storyHandProp.add(gBody, gHole, gNeck);
+      storyHandProp.position.set(0.05, -0.35, 0.32);
+      storyHandProp.rotation.z = -0.55;
+      rightArm.elbow.add(storyHandProp);
+    } else if (propItemKey === "book") {
+      const bCov = new THREE.Mesh(makeChamferBox(0.38, 0.46, 0.10, 0.02, 2), new THREE.MeshStandardMaterial({ color: "#991b1b", roughness: 0.58 }));
+      const bPages = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.42, 0.08), new THREE.MeshStandardMaterial({ color: "#fef3c7", roughness: 0.8 }));
+      bPages.position.x = 0.02;
+      storyHandProp.add(bCov, bPages);
+      storyHandProp.position.set(0, -0.45, 0.25);
+      storyHandProp.rotation.x = Math.PI * 0.28;
+      rightArm.elbow.add(storyHandProp);
+    }
+
     const trayProp = new THREE.Group();
     {
       const tray = new THREE.Mesh(
@@ -1275,6 +1337,79 @@
     const headPivot = new THREE.Group();
     headPivot.position.set(0, 1.08, 0);
     waistPivot.add(headPivot);
+
+    // Creatory Signature 3D Animated Facial Emotes (Falling Tears, Anger Vein, Sweat Drop, Shock Sparks, Heart, ?)
+    const emoteGroup = new THREE.Group();
+    emoteGroup.visible = false;
+    headPivot.add(emoteGroup);
+
+    const tearGroup = new THREE.Group();
+    const tearMat = new THREE.MeshStandardMaterial({
+      color: "#7dd3fc", emissive: "#38bdf8", emissiveIntensity: 0.45, roughness: 0.12, transparent: true, opacity: 0.9,
+    });
+    const tearDrops = [];
+    for (let ti = 0; ti < 6; ti++) {
+      const td = new THREE.Mesh(new THREE.SphereGeometry(0.044 + (ti % 3) * 0.007, 10, 8), tearMat);
+      td.scale.set(0.82, 1.38, 0.72);
+      tearGroup.add(td);
+      tearDrops.push(td);
+    }
+    emoteGroup.add(tearGroup);
+
+    const angerGroup = new THREE.Group();
+    angerGroup.position.set(0.56, 0.74, 0.48);
+    const angMat = new THREE.MeshBasicMaterial({ color: "#ef4444" });
+    for (let ai = 0; ai < 4; ai++) {
+      const bar = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.032, 6, 12, Math.PI * 0.65), angMat);
+      const a = (ai * Math.PI) / 2 + Math.PI * 0.25;
+      bar.position.set(Math.cos(a) * 0.12, Math.sin(a) * 0.12, 0);
+      bar.rotation.z = a + Math.PI * 0.68;
+      angerGroup.add(bar);
+    }
+    emoteGroup.add(angerGroup);
+
+    const sweatGroup = new THREE.Group();
+    sweatGroup.position.set(-0.56, 0.68, 0.48);
+    const swDrop = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.20, 10), new THREE.MeshStandardMaterial({ color: "#38bdf8", emissive: "#0284c7", emissiveIntensity: 0.35, roughness: 0.15 }));
+    const swBot = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), swDrop.material);
+    swBot.position.y = -0.09;
+    sweatGroup.add(swDrop, swBot);
+    emoteGroup.add(sweatGroup);
+
+    const shockEmoteGroup = new THREE.Group();
+    shockEmoteGroup.position.set(0, 1.24, 0.36);
+    const shMat = new THREE.MeshBasicMaterial({ color: "#facc15" });
+    for (let si = 0; si < 3; si++) {
+      const ray = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.30, 0.05), shMat);
+      ray.position.set((si - 1) * 0.26, si === 1 ? 0.08 : 0.0, 0);
+      ray.rotation.z = -(si - 1) * 0.38;
+      shockEmoteGroup.add(ray);
+    }
+    emoteGroup.add(shockEmoteGroup);
+
+    const heartGroup = new THREE.Group();
+    heartGroup.position.set(0.64, 0.88, 0.44);
+    const hMat = new THREE.MeshBasicMaterial({ color: "#f43f5e" });
+    const hl = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), hMat);
+    hl.position.set(-0.08, 0.06, 0);
+    const hr = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), hMat);
+    hr.position.set(0.08, 0.06, 0);
+    const hb = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.24, 8), hMat);
+    hb.rotation.x = Math.PI;
+    hb.position.set(0, -0.08, 0);
+    heartGroup.add(hl, hr, hb);
+    emoteGroup.add(heartGroup);
+
+    const qGroup = new THREE.Group();
+    qGroup.position.set(0.68, 0.94, 0.44);
+    const qMat = new THREE.MeshBasicMaterial({ color: "#f59e0b" });
+    const qTop = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.04, 8, 16, Math.PI * 1.45), qMat);
+    qTop.rotation.z = -Math.PI * 0.25;
+    qTop.position.y = 0.06;
+    const qDot = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 8), qMat);
+    qDot.position.y = -0.15;
+    qGroup.add(qTop, qDot);
+    emoteGroup.add(qGroup);
 
     const faceCanvas = document.createElement("canvas");
     faceCanvas.width = 512;
@@ -1980,6 +2115,68 @@
       rightArm.elbow.add(energySwordGroup);
     }
 
+    // =========================================================================
+    // INTENSE 3D ANIME COMBAT VFX: STRIKE ARCS, IMPACT STARBURSTS, FLYING PROJECTILES & DEBRIS!
+    // =========================================================================
+    const combatBurstGroup = new THREE.Group();
+    combatBurstGroup.position.set(0, 0.72, 1.38);
+    combatBurstGroup.visible = false;
+    const burstCoreMat = new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false });
+    const burstCore = new THREE.Mesh(new THREE.SphereGeometry(0.32, 12, 10), burstCoreMat);
+    const burstRingMat = new THREE.MeshBasicMaterial({ color: "#fef08a", transparent: true, opacity: 0.88, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    const burstRingA = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.065, 8, 22), burstRingMat);
+    const burstRingB = new THREE.Mesh(new THREE.TorusGeometry(0.54, 0.055, 8, 20), burstRingMat);
+    burstRingB.rotation.y = Math.PI / 2;
+    const burstSpikes = [];
+    const burstSpikeMat = new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false });
+    for (let bsi = 0; bsi < 8; bsi++) {
+      const sp = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.95, 5), burstSpikeMat);
+      const ang = (bsi / 8) * Math.PI * 2;
+      sp.position.set(Math.cos(ang) * 0.55, Math.sin(ang) * 0.55, 0);
+      sp.rotation.z = ang - Math.PI / 2;
+      combatBurstGroup.add(sp);
+      burstSpikes.push(sp);
+    }
+    combatBurstGroup.add(burstCore, burstRingA, burstRingB);
+    waistPivot.add(combatBurstGroup);
+
+    const strikeArcMat = new THREE.MeshBasicMaterial({ color: "#38bdf8", transparent: true, opacity: 0.78, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    const strikeArcMesh = new THREE.Mesh(new THREE.TorusGeometry(1.28, 0.11, 8, 24, Math.PI * 0.95), strikeArcMat);
+    strikeArcMesh.position.set(0, 0.65, 0.45);
+    strikeArcMesh.visible = false;
+    waistPivot.add(strikeArcMesh);
+
+    // Flying Energy Projectile / Blazing 3D Basketball Comet + Impact Blast Explosion!
+    const projectileGroup = new THREE.Group();
+    projectileGroup.visible = false;
+    const projBallMat = isBball
+      ? handOrbMat
+      : new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.96, blending: THREE.AdditiveBlending, depthWrite: false });
+    const projBall = new THREE.Mesh(new THREE.SphereGeometry(isBball ? 0.44 : 0.36, 16, 14), projBallMat);
+    const projAuraMat = new THREE.MeshBasicMaterial({ color: isBball ? "#f97316" : "#38bdf8", transparent: true, opacity: 0.52, blending: THREE.AdditiveBlending, depthWrite: false });
+    const projAura = new THREE.Mesh(new THREE.SphereGeometry(0.66, 14, 12), projAuraMat);
+    const projTailMat = new THREE.MeshBasicMaterial({ color: isBball ? "#fde047" : "#bae6fd", transparent: true, opacity: 0.65, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    const projTail = new THREE.Mesh(new THREE.ConeGeometry(0.54, 2.3, 12, 1, true), projTailMat);
+    projTail.rotation.x = -Math.PI / 2;
+    projTail.position.z = -1.15;
+    const projBlastRingMat = new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    const projBlastRing = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.12, 8, 28), projBlastRingMat);
+    projBlastRing.visible = false;
+    projectileGroup.add(projBall, projAura, projTail, projBlastRing);
+    root.add(projectileGroup);
+
+    // Erupting Cobblestone Impact Debris Chunks (ground_slam & combo finishers!)
+    const debrisGroup = new THREE.Group();
+    debrisGroup.visible = false;
+    const debrisMat = new THREE.MeshStandardMaterial({ color: "#57534e", roughness: 0.88 });
+    const debrisChunks = [];
+    for (let di = 0; di < 8; di++) {
+      const ch = new THREE.Mesh(new THREE.DodecahedronGeometry(0.14 + (di % 3) * 0.055, 0), debrisMat);
+      debrisGroup.add(ch);
+      debrisChunks.push(ch);
+    }
+    root.add(debrisGroup);
+
     let lastPowerMeta = { active: false, intensity: 0, color: "#38bdf8", burst: false };
 
     function computeBlink(t) {
@@ -2103,6 +2300,9 @@
 
       phoneProp.visible = effectiveAct === "film_phone";
       trayProp.visible = effectiveAct === "eat_lunch";
+      if (storyHandProp.children.length > 0) {
+        storyHandProp.visible = !phoneProp.visible && !trayProp.visible && effectiveAct !== "sword_slash";
+      }
 
       let inSpeechWindow = false;
       if (state.speaking) {
@@ -2561,6 +2761,184 @@
         headPivot.rotation.y = gazeYaw * 0.72;
         bodyGroup.position.y = -0.06 * cast + breath;
         impactPulse = bellCurve(progress, 0.20, 0.36) * 0.55;
+      } else if (effectiveAct === "dash_punch_combo") {
+        // INTENSE 3-HIT MARTIAL-ARTS DASH COMBO: Sprinter Launch -> Snap Left Jab -> Power Right Uppercut -> 360° Airborne Roundhouse Kick -> Agile Back-Hop!
+        const antic = bellCurve(progress, 0.0, 0.16);
+        const dashIn = smoothstep(0.12, 0.24, progress) * (1 - smoothstep(0.82, 0.96, progress));
+        const hit1 = bellCurve(progress, 0.20, 0.38);  // Snap Left Jab
+        const hit2 = bellCurve(progress, 0.40, 0.58);  // Power Right Uppercut
+        const kick = bellCurve(progress, 0.60, 0.82);  // 360° Airborne Spinning Roundhouse Kick!
+        const spinU = smoothstep(0.58, 0.82, progress);
+
+        bodyGroup.position.z = -0.25 * antic + 1.32 * dashIn + (hit1 * 0.22 + hit2 * 0.26 + kick * 0.32);
+        bodyGroup.position.y = -0.22 * antic + kick * 0.72 + (hit2 * 0.16) + breath;
+        bodyGroup.rotation.y = spinU * Math.PI * 2.0;
+        waistPivot.rotation.x = 0.28 * antic + 0.16 * dashIn + 0.18 * hit1 - 0.14 * hit2 - 0.24 * kick;
+        waistPivot.rotation.y = 0.58 * hit1 - 0.66 * hit2 + 0.42 * kick;
+        // Left arm: jab rocket on hit1, tight guard on hit2/kick
+        leftArm.shoulder.rotation.x = 0.45 * antic - 1.62 * hit1 - 0.65 * hit2 - 0.55 * kick - 0.72 * (dashIn * (1 - hit1));
+        leftArm.shoulder.rotation.z = -0.26 * antic - 0.14 * hit1 - 0.38 * hit2 - 0.52 * kick - 0.24 * dashIn;
+        leftArm.elbow.rotation.x = -0.95 * antic - 0.12 * hit1 - 1.15 * hit2 - 0.85 * kick - 0.88 * (dashIn * (1 - hit1));
+        // Right arm: tight guard on hit1, explosive uppercut on hit2, sweeping balance on kick
+        rightArm.shoulder.rotation.x = 0.45 * antic - 0.75 * hit1 - 2.38 * hit2 + 0.38 * kick - 0.78 * (dashIn * (1 - hit2));
+        rightArm.shoulder.rotation.z = 0.26 * antic + 0.28 * hit1 + 0.22 * hit2 + 0.58 * kick + 0.24 * dashIn;
+        rightArm.elbow.rotation.x = -0.95 * antic - 1.12 * hit1 - 0.28 * hit2 - 0.42 * kick - 0.88 * (dashIn * (1 - hit2));
+        // Athletic footwork + high roundhouse kick leg!
+        leftLeg.hip.rotation.x = -0.52 * antic - 0.38 * dashIn + 0.28 * kick;
+        leftLeg.knee.rotation.x = 0.82 * antic + 0.48 * dashIn + 0.45 * kick;
+        rightLeg.hip.rotation.x = -0.35 * antic + 0.32 * dashIn - 1.68 * kick;
+        rightLeg.knee.rotation.x = 0.65 * antic + 0.28 * dashIn + 0.18 * kick;
+        headPivot.rotation.y = gazeYaw * 0.45 - waistPivot.rotation.y * 0.45;
+        headPivot.rotation.x = -0.06 * hit2 - 0.12 * kick;
+        stretchY = 1.0 - 0.08 * antic + 0.09 * kick + 0.05 * hit2;
+        impactPulse = Math.max(
+          bellCurve(progress, 0.24, 0.36) * 0.72,
+          bellCurve(progress, 0.44, 0.56) * 0.88,
+          bellCurve(progress, 0.66, 0.80) * 1.0
+        );
+      } else if (effectiveAct === "aerial_clash") {
+        // DBZ / ANIME HIGH-SPEED MID-AIR CLASH: Rockets skyward, darts in dynamic combat arcs trading rapid punch/kick flurries!
+        const lift = smoothstep(0.0, 0.18, progress);
+        const dartZ = Math.sin(t * 4.4 + idSeed * 3) * 0.42 * lift + 0.36 * lift;
+        const dartX = Math.cos(t * 3.1 + idSeed * 5) * 0.38 * lift;
+        const flurry = Math.sin(t * 13.5 + idSeed * 4);
+        const kickBeat = Math.max(0, Math.sin(t * 4.8 + idSeed * 2));
+        bodyGroup.position.set(dartX, lift * 1.38 + Math.sin(t * 5.5) * 0.18, dartZ);
+        bodyGroup.rotation.x = 0.24 * lift;
+        bodyGroup.rotation.z = -Math.sin(t * 3.1 + idSeed * 5) * 0.22 * lift;
+        waistPivot.rotation.y = flurry * 0.52 * lift;
+        waistPivot.rotation.x = 0.18 * lift;
+        // Rapid alternating punch strikes with wide dynamic silhouettes!
+        leftArm.shoulder.rotation.x = (-1.15 - Math.max(0, flurry) * 0.68) * lift;
+        leftArm.shoulder.rotation.z = (-0.28 - Math.max(0, -flurry) * 0.35) * lift;
+        leftArm.elbow.rotation.x = (-0.92 + Math.max(0, flurry) * 0.78) * lift;
+        rightArm.shoulder.rotation.x = (-1.15 - Math.max(0, -flurry) * 0.68) * lift;
+        rightArm.shoulder.rotation.z = (0.28 + Math.max(0, flurry) * 0.35) * lift;
+        rightArm.elbow.rotation.x = (-0.92 + Math.max(0, -flurry) * 0.78) * lift;
+        leftLeg.hip.rotation.x = (0.28 - kickBeat * 1.25) * lift;
+        leftLeg.knee.rotation.x = (0.58 - kickBeat * 0.38) * lift;
+        rightLeg.hip.rotation.x = (0.35 + kickBeat * 0.25) * lift;
+        rightLeg.knee.rotation.x = 0.62 * lift;
+        headPivot.rotation.y = gazeYaw * 0.55 - waistPivot.rotation.y * 0.4;
+        headPivot.rotation.x = -0.18 * lift;
+        stretchY = 1.0 + Math.abs(flurry) * 0.06;
+        // Rhythmic mid-air clash bursts every ~0.55s!
+        const clashWave = Math.pow(Math.max(0, Math.sin(t * 5.8 + 0.4)), 6);
+        impactPulse = clashWave * 0.92 * lift;
+      } else if (effectiveAct === "power_throw") {
+        // ULTIMATE AIRBORNE 360° DUNK-THROW / ENERGY METEOR FINISHER!
+        const dip = bellCurve(progress, 0.0, 0.14);
+        const leap = Math.pow(bellCurve(progress, 0.10, 0.66), 0.95);
+        const spin = smoothstep(0.12, 0.38, progress);
+        const cock = smoothstep(0.20, 0.40, progress) * (1 - smoothstep(0.42, 0.52, progress));
+        const hurl = smoothstep(0.42, 0.56, progress);
+        const land = bellCurve(progress, 0.62, 0.78);
+
+        bodyGroup.position.y = -0.22 * dip + leap * 1.68 - 0.32 * land + breath;
+        bodyGroup.position.z = -0.22 * dip + 0.42 * hurl;
+        bodyGroup.rotation.y = spin * Math.PI * 2.0;
+        waistPivot.rotation.x = 0.22 * dip - 0.34 * cock + 0.52 * hurl * (1 - smoothstep(0.76, 0.96, progress)) + 0.28 * land;
+        waistPivot.rotation.y = -0.45 * cock + 0.42 * hurl * (1 - smoothstep(0.76, 0.96, progress));
+        // Overhead blazing basketball/orb cock-back -> explosive forward slam-hurl!
+        rightArm.shoulder.rotation.x = -2.85 * cock - 1.15 * hurl - 0.45 * (1 - hurl) * leap;
+        rightArm.shoulder.rotation.z = 0.34 * cock + 0.22 * hurl;
+        rightArm.elbow.rotation.x = -0.58 * cock - 0.12 * hurl;
+        leftArm.shoulder.rotation.x = -2.35 * cock + 0.48 * hurl;
+        leftArm.shoulder.rotation.z = -0.34 * cock - 0.48 * hurl;
+        leftArm.elbow.rotation.x = -0.45 * cock - 0.38 * hurl;
+        leftLeg.hip.rotation.x = -0.42 * dip - 0.38 * leap - 0.65 * land;
+        leftLeg.knee.rotation.x = 0.78 * dip + 0.85 * leap + 1.12 * land;
+        rightLeg.hip.rotation.x = -0.42 * dip + 0.22 * leap - 0.25 * land;
+        rightLeg.knee.rotation.x = 0.78 * dip + 0.52 * leap + 0.72 * land;
+        headPivot.rotation.y = gazeYaw * 0.55;
+        headPivot.rotation.x = -0.18 * leap;
+        stretchY = 1.0 - 0.08 * dip + 0.11 * leap - 0.10 * land;
+        impactPulse = Math.max(
+          bellCurve(progress, 0.44, 0.56) * 0.82,
+          bellCurve(progress, 0.64, 0.82) * 1.0 // Detonation on opponent!
+        );
+      } else if (effectiveAct === "guard_counter") {
+        // INTENSE MARTIAL-ARTS X-GUARD BLOCK -> SPARK PARRY -> EXPLOSIVE COUNTER-UPPERCUT!
+        const block = smoothstep(0.02, 0.14, progress) * (1 - smoothstep(0.36, 0.46, progress));
+        const parry = bellCurve(progress, 0.36, 0.54);
+        const counter = smoothstep(0.50, 0.64, progress) * (1 - smoothstep(0.84, 0.96, progress));
+        const hitShudder = Math.sin(t * 24.0) * 0.035 * block;
+
+        bodyGroup.position.z = -0.32 * block + 0.72 * counter;
+        bodyGroup.position.y = -0.18 * block + 0.22 * counter + breath;
+        bodyGroup.position.x = hitShudder;
+        waistPivot.rotation.x = 0.18 * block - 0.18 * parry + 0.22 * counter;
+        waistPivot.rotation.y = 0.24 * block - 0.62 * counter;
+        // Tight X-guard across chest -> snap arms wide open -> blazing right uppercut counter!
+        leftArm.shoulder.rotation.x = -1.35 * block - 0.75 * parry - 0.62 * counter;
+        leftArm.shoulder.rotation.z = 0.34 * block - 0.88 * parry - 0.42 * counter;
+        leftArm.elbow.rotation.x = -1.18 * block - 0.35 * parry - 0.92 * counter;
+        rightArm.shoulder.rotation.x = -1.35 * block - 0.75 * parry - 2.25 * counter;
+        rightArm.shoulder.rotation.z = -0.34 * block + 0.88 * parry + 0.24 * counter;
+        rightArm.elbow.rotation.x = -1.18 * block - 0.35 * parry - 0.22 * counter;
+        leftLeg.hip.rotation.x = -0.38 * block - 0.42 * counter;
+        leftLeg.knee.rotation.x = 0.65 * block + 0.55 * counter;
+        rightLeg.hip.rotation.x = 0.28 * block + 0.35 * counter;
+        rightLeg.knee.rotation.x = 0.32 * block + 0.24 * counter;
+        headPivot.rotation.y = gazeYaw * 0.62 - waistPivot.rotation.y * 0.4;
+        stretchY = 1.0 - 0.06 * block + 0.08 * counter;
+        impactPulse = Math.max(
+          bellCurve(progress, 0.14, 0.34) * 0.62,
+          bellCurve(progress, 0.40, 0.52) * 0.78,
+          bellCurve(progress, 0.56, 0.72) * 0.96
+        );
+      } else if (effectiveAct === "villain_barrage") {
+        // MENACING BOSS ASSAULT: Lunges forward with heavy dark sweeping slashes & dual-fist ground smash!
+        const advance = smoothstep(0.06, 0.22, progress) * (1 - smoothstep(0.86, 0.98, progress));
+        const slash1 = bellCurve(progress, 0.16, 0.40);
+        const slash2 = bellCurve(progress, 0.42, 0.66);
+        const smash = bellCurve(progress, 0.68, 0.92);
+        bodyGroup.position.z = 0.68 * advance + (slash1 + slash2 + smash) * 0.22;
+        bodyGroup.position.y = -0.12 * advance + smash * 0.28 + breath;
+        waistPivot.rotation.y = -0.65 * slash1 + 0.68 * slash2;
+        waistPivot.rotation.x = 0.22 * advance + 0.38 * smash;
+        rightArm.shoulder.rotation.x = -1.75 * slash1 - 0.65 * slash2 - 2.45 * smash - 0.72 * advance;
+        rightArm.shoulder.rotation.z = 0.48 * slash1 + 0.35 * slash2 + 0.32 * smash + 0.28 * advance;
+        rightArm.elbow.rotation.x = -0.35 * slash1 - 0.95 * slash2 - 0.25 * smash;
+        leftArm.shoulder.rotation.x = -0.65 * slash1 - 1.75 * slash2 - 2.45 * smash - 0.72 * advance;
+        leftArm.shoulder.rotation.z = -0.35 * slash1 - 0.48 * slash2 - 0.32 * smash - 0.28 * advance;
+        leftArm.elbow.rotation.x = -0.95 * slash1 - 0.35 * slash2 - 0.25 * smash;
+        leftLeg.hip.rotation.x = -0.32 * advance;
+        leftLeg.knee.rotation.x = 0.48 * advance;
+        rightLeg.hip.rotation.x = 0.28 * advance;
+        headPivot.rotation.y = gazeYaw * 0.55 - waistPivot.rotation.y * 0.4;
+        stretchY = 1.0 + smash * 0.08;
+        impactPulse = Math.max(
+          bellCurve(progress, 0.22, 0.36) * 0.68,
+          bellCurve(progress, 0.48, 0.62) * 0.75,
+          bellCurve(progress, 0.76, 0.90) * 0.92
+        );
+      } else if (effectiveAct === "hit_knockback") {
+        // CINEMATIC MULTI-HIT DAMAGE RECOIL: Snaps back on hits -> launches & skids backward -> drops to one knee!
+        const flinch1 = bellCurve(progress, 0.22, 0.38);
+        const flinch2 = bellCurve(progress, 0.42, 0.58);
+        const launch = bellCurve(progress, 0.60, 0.80);
+        const skid = smoothstep(0.58, 0.86, progress);
+        const kneeDrop = smoothstep(0.76, 0.90, progress) * (1 - smoothstep(0.93, 1.0, progress));
+
+        bodyGroup.position.z = -(flinch1 * 0.24 + flinch2 * 0.32 + skid * 1.45);
+        bodyGroup.position.y = launch * 0.68 - 0.42 * kneeDrop + breath;
+        waistPivot.rotation.x = -0.34 * flinch1 - 0.42 * flinch2 - 0.52 * launch + 0.36 * kneeDrop;
+        waistPivot.rotation.y = -0.38 * flinch1 + 0.42 * flinch2 - 0.18 * launch;
+        // Arms flung wide in shock/knockback!
+        leftArm.shoulder.rotation.x = -0.95 * flinch1 - 1.25 * launch - 0.55 * kneeDrop;
+        leftArm.shoulder.rotation.z = -0.68 * (flinch1 + flinch2 + launch) - 0.28 * kneeDrop;
+        leftArm.elbow.rotation.x = -0.45 * (flinch1 + launch);
+        rightArm.shoulder.rotation.x = -1.15 * flinch2 - 1.35 * launch - 0.85 * kneeDrop;
+        rightArm.shoulder.rotation.z = 0.68 * (flinch1 + flinch2 + launch) + 0.28 * kneeDrop;
+        rightArm.elbow.rotation.x = -0.45 * (flinch2 + launch);
+        leftLeg.hip.rotation.x = -0.45 * launch - 0.95 * kneeDrop;
+        leftLeg.knee.rotation.x = 0.65 * launch + 1.48 * kneeDrop;
+        rightLeg.hip.rotation.x = 0.35 * launch - 0.42 * kneeDrop;
+        rightLeg.knee.rotation.x = 0.45 * launch + 1.15 * kneeDrop;
+        headPivot.rotation.x = -0.35 * (flinch1 + flinch2 + launch) + 0.15 * kneeDrop;
+        headPivot.rotation.y = gazeYaw * 0.5;
+        stretchY = 1.0 - 0.08 * (flinch1 + flinch2) + 0.09 * launch - 0.09 * kneeDrop;
       } else if (effectiveAct === "head_turn") {
         const turnS = smoothstep(0.18, 0.58, progress) * 0.85;
         headPivot.rotation.y = gazeYaw * 0.5 + turnS;
@@ -2600,6 +2978,56 @@
       }
 
       const activeExpr = resolveActiveExpression(state, progress);
+
+      // Update Creatory 3D Animated Facial Emotes (cry tears, anger vein, sweat drop, shock sparks, heart, ?)
+      const em = state.emote || "none";
+      const showEmote = em && em !== "none" && !isZombie;
+      emoteGroup.visible = !!showEmote;
+      if (showEmote) {
+        tearGroup.visible = em === "cry";
+        angerGroup.visible = em === "angry";
+        sweatGroup.visible = em === "sweat";
+        shockEmoteGroup.visible = em === "shock";
+        heartGroup.visible = em === "heart";
+        qGroup.visible = em === "question";
+        if (tearGroup.visible) {
+          for (let ti = 0; ti < tearDrops.length; ti++) {
+            const side = ti < 3 ? -1 : 1;
+            const slot = ti % 3;
+            const fallP = (t * 1.45 + slot * 0.33 + (side > 0 ? 0.14 : 0)) % 1.0;
+            const dropEnv = Math.sin(fallP * Math.PI);
+            tearDrops[ti].position.set(
+              side * (0.20 + dropEnv * 0.025),
+              0.42 - fallP * 0.44,
+              0.49
+            );
+            const s = 0.45 + dropEnv * 0.65;
+            tearDrops[ti].scale.set(0.82 * s, 1.38 * s, 0.72 * s);
+          }
+        }
+        if (angerGroup.visible) {
+          const ap = 0.90 + Math.abs(Math.sin(t * 7.5)) * 0.34;
+          angerGroup.scale.setScalar(ap);
+        }
+        if (sweatGroup.visible) {
+          const sp = (t * 1.2) % 1.0;
+          sweatGroup.position.y = 0.72 - sp * 0.24;
+          sweatGroup.scale.setScalar(0.85 + Math.sin(sp * Math.PI) * 0.22);
+        }
+        if (shockEmoteGroup.visible) {
+          const shp = 0.85 + Math.abs(Math.sin(t * 11.0)) * 0.28;
+          shockEmoteGroup.scale.setScalar(shp);
+        }
+        if (heartGroup.visible) {
+          heartGroup.position.y = 0.88 + Math.sin(t * 3.8) * 0.10;
+          heartGroup.rotation.y = Math.sin(t * 2.4) * 0.42;
+          heartGroup.scale.setScalar(0.95 + Math.sin(t * 5.2) * 0.12);
+        }
+        if (qGroup.visible) {
+          qGroup.position.y = 0.94 + Math.sin(t * 4.2) * 0.09;
+          qGroup.rotation.z = Math.sin(t * 3.0) * 0.16;
+        }
+      }
       let talkOpen = 0;
       if (inSpeechWindow) {
         talkOpen = clamp(0.38 + 0.34 * Math.sin(t * 16.0 + idSeed * 8) + 0.24 * Math.cos(t * 10.3), 0, 0.9);
@@ -2626,13 +3054,17 @@
         haloRing.position.y = 1.32 + Math.sin(t * 3.0) * 0.06;
       }
 
+      const isCombatAct = (
+        effectiveAct === "dash_punch_combo" || effectiveAct === "aerial_clash" || effectiveAct === "power_throw" ||
+        effectiveAct === "guard_counter" || effectiveAct === "villain_barrage"
+      );
       const isPowerAct = (
         effectiveAct === "power_charge" || effectiveAct === "cast_beam" || effectiveAct === "levitate_cast" ||
         effectiveAct === "hero_fly" || effectiveAct === "ground_slam" || effectiveAct === "sword_slash" ||
-        effectiveAct === "teleport_blink" || effectiveAct === "summon_shield"
+        effectiveAct === "teleport_blink" || effectiveAct === "summon_shield" || isCombatAct
       );
       if (capePivots) {
-        const windAmp = effectiveAct === "hero_fly" ? 0.92 : (isPowerAct || effectiveAct === "run") ? 0.62 : 0.22;
+        const windAmp = (effectiveAct === "hero_fly" || effectiveAct === "aerial_clash" || effectiveAct === "dash_punch_combo") ? 0.95 : (isPowerAct || effectiveAct === "run") ? 0.66 : 0.22;
         const windFreq = effectiveAct === "hero_fly" || isPowerAct ? 10.5 : 3.6;
         capePivots.top.rotation.x = 0.16 + windAmp * 0.58 + Math.sin(t * windFreq + idSeed * 4) * 0.14;
         capePivots.mid.rotation.x = windAmp * 0.26 + Math.sin(t * windFreq - 0.8 + idSeed * 4) * 0.18;
@@ -2655,6 +3087,10 @@
       powerRoot.position.set(bodyGroup.position.x, 0, bodyGroup.position.z);
       energySwordGroup.visible = effectiveAct === "sword_slash";
       beamGroup.visible = false;
+      combatBurstGroup.visible = false;
+      strikeArcMesh.visible = false;
+      projectileGroup.visible = false;
+      debrisGroup.visible = false;
       leftHandOrb.visible = false;
       rightHandOrb.visible = false;
 
@@ -2779,6 +3215,86 @@
           }
         }
 
+        // Animate 3D Combat Strike Arcs, Impact Starbursts, Flying Basketball/Energy Projectiles & Erupting Debris!
+        if (isCombatAct) {
+          // 1. Impact Starburst Clash Flash on exact hit windows!
+          if (impactPulse > 0.22) {
+            combatBurstGroup.visible = true;
+            const bSc = 0.45 + impactPulse * 1.15;
+            combatBurstGroup.scale.setScalar(bSc);
+            combatBurstGroup.rotation.z = t * 8.5;
+            burstRingMat.color.set(customMain);
+            burstRingMat.opacity = Math.min(0.95, impactPulse * 1.1);
+            burstSpikeMat.opacity = Math.min(0.95, impactPulse * 1.15);
+            burstCoreMat.opacity = Math.min(0.98, impactPulse * 1.2);
+          }
+          // 2. Curved Glowing Anime Strike Slash Arcs during punches, kicks & dark boss swings!
+          if (effectiveAct === "dash_punch_combo" || effectiveAct === "aerial_clash" || effectiveAct === "villain_barrage" || effectiveAct === "guard_counter") {
+            const arcShow = impactPulse > 0.16 || effectiveAct === "aerial_clash";
+            strikeArcMesh.visible = arcShow;
+            if (arcShow) {
+              strikeArcMat.color.set(customMain);
+              strikeArcMat.opacity = Math.min(0.86, 0.35 + impactPulse * 0.6);
+              strikeArcMesh.rotation.set(
+                effectiveAct === "dash_punch_combo" && progress > 0.58 ? Math.PI * 0.48 : Math.sin(t * 9.0) * 0.65,
+                t * 10.0,
+                Math.cos(t * 7.5) * 0.55
+              );
+              const aSc = 0.88 + impactPulse * 0.42;
+              strikeArcMesh.scale.setScalar(aSc);
+            }
+          }
+          // 3. Flying Blazing 3D Basketball / Plasma Comet Projectile + Target Explosion during `power_throw`!
+          if (effectiveAct === "power_throw" && progress >= 0.43) {
+            projectileGroup.visible = true;
+            const flyP = smoothstep(0.43, 0.66, progress);
+            const expP = bellCurve(progress, 0.64, 0.88);
+            const zDist = 1.05 + flyP * 2.85;
+            const yArc = 2.55 - flyP * 0.95 + Math.sin(flyP * Math.PI) * 0.45;
+            projectileGroup.position.set(0, yArc, zDist);
+            projBall.visible = progress < 0.72;
+            projBall.rotation.x = t * 14.0;
+            projBall.rotation.y = t * 11.0;
+            projAuraMat.color.set(isBball ? "#f97316" : customMain);
+            projTailMat.color.set(isBball ? "#fde047" : pal.core);
+            projTail.visible = progress < 0.68;
+            if (expP > 0.04) {
+              projAura.scale.setScalar(1.0 + expP * 3.1);
+              projAuraMat.opacity = expP * 0.78;
+              projBlastRing.visible = true;
+              projBlastRing.scale.setScalar(0.6 + expP * 2.4);
+              projBlastRing.rotation.x = t * 5.0;
+              projBlastRingMat.color.set(isBball ? "#facc15" : customMain);
+              projBlastRingMat.opacity = expP * 0.92;
+            } else {
+              projAura.scale.setScalar(1.0 + Math.sin(t * 24.0) * 0.14);
+              projAuraMat.opacity = 0.58;
+              projBlastRing.visible = false;
+            }
+          }
+        }
+        // 4. Erupting Cobblestone Impact Debris on `ground_slam`, `dash_punch_combo` finisher, or `power_throw` explosion!
+        const debP = effectiveAct === "ground_slam"
+          ? bellCurve(progress, 0.46, 0.82)
+          : effectiveAct === "dash_punch_combo"
+          ? bellCurve(progress, 0.64, 0.88)
+          : effectiveAct === "power_throw"
+          ? bellCurve(progress, 0.64, 0.90)
+          : 0;
+        if (debP > 0.03) {
+          debrisGroup.visible = true;
+          const debCenterZ = effectiveAct === "power_throw" ? 3.5 : (effectiveAct === "dash_punch_combo" ? 1.4 : 0.0);
+          debrisGroup.position.set(0, 0, debCenterZ);
+          for (let di = 0; di < debrisChunks.length; di++) {
+            const ang = (di / debrisChunks.length) * Math.PI * 2 + 0.4;
+            const spread = 0.55 + (1 - Math.cos(debP * Math.PI * 0.5)) * (1.5 + (di % 3) * 0.45);
+            const hPeak = (0.75 + (di % 3) * 0.42) * debP;
+            debrisChunks[di].position.set(Math.cos(ang) * spread, 0.14 + hPeak, Math.sin(ang) * spread);
+            debrisChunks[di].rotation.set(t * 6 + di, t * 5 + di * 2, di);
+            debrisChunks[di].scale.setScalar(Math.max(0.1, debP));
+          }
+        }
+
         if (!isBball) {
           handOrbMat.color.set(customMain);
           leftHandOrb.visible = isPowerAct && effectiveAct !== "sword_slash";
@@ -2787,19 +3303,20 @@
           leftHandOrb.scale.setScalar(hPulse);
           rightHandOrb.scale.setScalar(hPulse);
         } else {
-          // Blazing spinning 3D Basketball in hero's dominant hand during superpower & celebration actions!
+          // Blazing spinning 3D Basketball in hero's hand (hides once launched into `projectileGroup` during `power_throw`!)
           leftHandOrb.visible = false;
-          rightHandOrb.visible = isPowerAct || effectiveAct === "celebrate" || effectiveAct === "talk";
+          const thrownInAir = effectiveAct === "power_throw" && progress >= 0.43;
+          rightHandOrb.visible = (!thrownInAir) && (isPowerAct || effectiveAct === "celebrate" || effectiveAct === "talk");
           rightHandOrb.rotation.y = t * 7.5;
           rightHandOrb.rotation.x = t * 4.2;
-          rightHandOrb.scale.setScalar(1.0 + Math.sin(t * 10.0) * 0.06);
+          rightHandOrb.scale.setScalar(effectiveAct === "power_throw" ? 1.28 : (1.0 + Math.sin(t * 10.0) * 0.06));
         }
 
         lastPowerMeta = {
           active: true,
           intensity: surgeIntensity,
           color: customMain,
-          burst: isPowerAct && (effectiveAct === "cast_beam" || effectiveAct === "power_charge" || isSlamImpact || effectiveAct === "sword_slash"),
+          burst: isPowerAct && (effectiveAct === "cast_beam" || effectiveAct === "power_charge" || isSlamImpact || effectiveAct === "sword_slash" || isCombatAct),
           impactPulse,
         };
       } else {

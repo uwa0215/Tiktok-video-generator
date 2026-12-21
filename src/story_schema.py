@@ -131,9 +131,15 @@ ActionType = Literal[
     "sword_slash",
     "teleport_blink",
     "summon_shield",
+    "dash_punch_combo",
+    "aerial_clash",
+    "power_throw",
+    "guard_counter",
+    "villain_barrage",
+    "hit_knockback",
 ]
 EmoteType = Literal[
-    "none", "shock", "question", "sweat", "chat", "silence", "angry", "heart"
+    "none", "shock", "question", "sweat", "chat", "silence", "angry", "heart", "cry"
 ]
 ShotType = Literal[
     "wide_establishing",
@@ -155,6 +161,7 @@ ShotType = Literal[
     "dolly_track",
     "dramatic_tilt_up",
     "two_shot_interaction",
+    "fight_orbit",
 ]
 SfxType = Literal[
     "whoosh",

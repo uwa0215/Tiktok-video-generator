@@ -9,7 +9,7 @@
   ];
   const MOOD_OPTIONS = ["day", "sunset", "night", "warm_indoor", "eerie", "storm", "red_alert"];
   const CAMERA_OPTIONS = [
-    "wide_establishing", "two_shot_interaction", "closeup_reaction", "push_in", "pull_out",
+    "wide_establishing", "two_shot_interaction", "fight_orbit", "closeup_reaction", "push_in", "pull_out",
     "orbit", "over_shoulder", "drone_dive", "dolly_track", "low_angle_sky", "high_angle_town",
   ];
   const SUPERPOWER_OPTIONS = [
@@ -37,6 +37,12 @@
     ["sword_slash", "⚔️ Energy Sword Slash"],
     ["teleport_blink", "⚡ Teleport Blink"],
     ["summon_shield", "🛡 Summon Shield"],
+    ["dash_punch_combo", "🥊 Dash Punch Combo"],
+    ["aerial_clash", "⚔️ Mid-Air Clash"],
+    ["power_throw", "🔥 Power Throw Finisher"],
+    ["guard_counter", "🛡 Guard & Counter-Strike"],
+    ["villain_barrage", "👹 Boss Attack Barrage"],
+    ["hit_knockback", "💥 Hit & Knockback"],
     ["celebrate", "Celebrate"],
     ["startle_jump", "Startle Jump"],
     ["look_up", "Look Up"],
@@ -1493,7 +1499,7 @@
     const act = $("inspAction").value;
     if (sc && sc.characters && sc.characters[0]) {
       sc.characters[0].action = act;
-      if (["power_charge", "cast_beam", "levitate_cast", "hero_fly", "ground_slam", "sword_slash", "teleport_blink", "summon_shield"].includes(act)) {
+      if (["power_charge", "cast_beam", "levitate_cast", "hero_fly", "ground_slam", "sword_slash", "teleport_blink", "summon_shield", "dash_punch_combo", "aerial_clash", "power_throw", "guard_counter", "villain_barrage"].includes(act)) {
         sc.characters[0].power_active = true;
       }
     }

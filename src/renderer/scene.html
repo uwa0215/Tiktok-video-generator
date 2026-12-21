@@ -289,11 +289,11 @@
       town.updateEnvironment(worldT, localT, activePositions);
 
       const camMeta = window.updateCamera(camera, scObj.camera || {}, charactersMap, localT, progress, indoor, scObj, dur);
-      if (peakPower.impactPulse > 0.02) {
-        // Brief, damped cinematic impact thump ONLY at the exact moment of slam/beam fire (zero constant buzzing!)
-        const amp = peakPower.impactPulse * 0.09;
-        camera.position.x += Math.sin(worldT * 26.0) * amp;
-        camera.position.y += Math.cos(worldT * 31.0) * amp * 0.75;
+      if (peakPower.impactPulse > 0.05) {
+        // Visceral anime combat impact punch ONLY on the exact strike/clash/explosion moment!
+        const amp = peakPower.impactPulse * 0.135;
+        camera.position.x += Math.sin(worldT * 34.0) * amp;
+        camera.position.y += Math.cos(worldT * 41.0) * amp * 0.85;
       }
       renderer.render(scene, camera);
 
@@ -391,21 +391,33 @@
           outCtx.fill();
         }
 
-        // Anime / Comic Radial Impact Speed-Lines around frame edges during superpower bursts!
-        if (peakPower.burst) {
-          outCtx.strokeStyle = "#ffffff";
-          outCtx.globalAlpha = 0.28;
+        // Anime / Comic Radial Impact Speed-Lines + Kinetic Hit Flash on strikes & clashes!
+        const hitBoost = Math.max(0, peakPower.impactPulse || 0);
+        if (peakPower.burst || hitBoost > 0.22) {
+          outCtx.strokeStyle = hitBoost > 0.45 ? "#fef08a" : "#ffffff";
+          outCtx.globalAlpha = Math.min(0.52, 0.24 + hitBoost * 0.34);
           const cx = renderW * 0.5;
           const cy = renderH * 0.46;
           const outerR = Math.hypot(renderW, renderH) * 0.62;
-          for (let li = 0; li < 40; li++) {
-            const ang = (li / 40) * Math.PI * 2 + Math.sin(worldT * 12.0 + li) * 0.02;
-            const innerR = renderW * (0.44 + ((li * 29 + Math.floor(worldT * 18)) % 10) * 0.025);
-            outCtx.lineWidth = (li % 3 === 0 ? 3.5 : 1.8) * (renderW / 1080);
+          const numLines = hitBoost > 0.45 ? 52 : 38;
+          for (let li = 0; li < numLines; li++) {
+            const ang = (li / numLines) * Math.PI * 2 + Math.sin(worldT * 14.0 + li) * 0.02;
+            const innerR = renderW * ((hitBoost > 0.45 ? 0.36 : 0.44) + ((li * 29 + Math.floor(worldT * 18)) % 10) * 0.024);
+            outCtx.lineWidth = (li % 3 === 0 ? 4.2 : 2.0) * (renderW / 1080);
             outCtx.beginPath();
             outCtx.moveTo(cx + Math.cos(ang) * innerR, cy + Math.sin(ang) * innerR);
             outCtx.lineTo(cx + Math.cos(ang) * outerR, cy + Math.sin(ang) * outerR);
             outCtx.stroke();
+          }
+          // Crisp brief kinetic energy flare at exact clash/hit apex!
+          if (hitBoost > 0.55) {
+            const hitGlow = outCtx.createRadialGradient(cx, cy, renderW * 0.02, cx, cy, renderW * 0.42);
+            hitGlow.addColorStop(0, "rgba(255,255,255,0.38)");
+            hitGlow.addColorStop(0.35, pCol + "44");
+            hitGlow.addColorStop(1, "rgba(0,0,0,0)");
+            outCtx.globalAlpha = Math.min(0.85, (hitBoost - 0.45) * 1.4);
+            outCtx.fillStyle = hitGlow;
+            outCtx.fillRect(0, 0, renderW, renderH);
           }
         }
         outCtx.restore();

@@ -43,6 +43,7 @@
     "corridor_push",
     "screen_tilt_reveal",
     "crowd_part_track",
+    "fight_orbit",
   ]);
 
   function resolveSubCut(camCfg, sceneObj, progress, durationSec) {
@@ -54,7 +55,7 @@
     // Keep dynamic superpower/hero shots on ONE silky uninterrupted Steadicam glide (no choppy mid-action jumps!)
     const hasPowerAction = chars.some((c) =>
       c.power_active ||
-      ["power_charge", "cast_beam", "levitate_cast", "hero_fly", "ground_slam", "sword_slash", "teleport_blink", "summon_shield"].includes(c.action)
+      ["power_charge", "cast_beam", "levitate_cast", "hero_fly", "ground_slam", "sword_slash", "teleport_blink", "summon_shield", "dash_punch_combo", "aerial_clash", "power_throw", "guard_counter", "villain_barrage", "hit_knockback"].includes(c.action)
     );
     if (SIGNATURE_SHOTS.has(baseShot) || isWorldShowcase || camCfg.auto_subcuts === false || hasPowerAction || dur < 4.5) {
       return {
@@ -424,6 +425,19 @@
         target.z + Math.cos(arc) * curDist
       );
       lookAt.y -= 0.12;
+    } else if (shot === "fight_orbit") {
+      // Intense Dynamic Anime Fight Camera: wide sweeping orbit + subtle Dutch roll + punch-in energy breathing!
+      fov = 49;
+      const arc = -0.44 + e * 0.88;
+      const hitZoom = 1.0 - Math.sin(p * Math.PI * 2.0) * 0.055;
+      const curDist = dist * hitZoom;
+      rollRad = Math.sin(e * Math.PI) * 0.068 * (p < 0.5 ? 1 : -0.7);
+      pos.set(
+        target.x + Math.sin(arc) * curDist,
+        Math.max(2.15, height * 0.86 + Math.sin(e * Math.PI) * 0.45),
+        target.z + Math.cos(arc) * curDist
+      );
+      lookAt.set(target.x, Math.max(1.75, target.y - 0.05), target.z);
     } else if (shot === "push_in") {
       // Smooth continuous dolly push-in with subtle arc parallax (Creatory hero intro feel!)
       const curDist = clamp(dist * (1.16 - 0.24 * e), 4.9, 22);

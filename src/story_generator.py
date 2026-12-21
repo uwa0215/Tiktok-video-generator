@@ -641,12 +641,22 @@ def _parse_what_you_want(
                 out["custom_power_desc"] = cand
                 break
 
-    # Map custom power description (or overall prompt) to best 3D VFX + 3D prop!
+    # Map custom power description (or overall prompt) to best 3D VFX + Creatory story-matched 3D hand prop!
     p_low = (out["custom_power_desc"] or low_all).lower()
     if any(k in low_all for k in ("basketball", "dunk", "hoop", "bola ng basketball")):
         out["prop_item"] = "basketball"
         if not out["custom_power_desc"] and any(k in low_all for k in ("super", "power", "saviour", "savior", "hero", "bayani")):
             out["custom_power_desc"] = "basketball"
+    elif re.search(r"\b(?:camera|selfie|photographer|photo|picture|litrato|kamera|dslr)\b", low_all):
+        out["prop_item"] = "camera"
+    elif re.search(r"\b(?:key|susi|pendant|locket|padlock)\b", low_all):
+        out["prop_item"] = "key"
+    elif re.search(r"\b(?:spoon|kutsara|chef|cooking|lugaw|adobo|sinigang|niluto|luto)\b", low_all):
+        out["prop_item"] = "spoon"
+    elif re.search(r"\b(?:guitar|gitara|harana|musician|acoustic)\b", low_all):
+        out["prop_item"] = "guitar"
+    elif re.search(r"\b(?:book|diary|talaarawan|notebook|journal|libro|spellbook)\b", low_all):
+        out["prop_item"] = "book"
     if out["custom_power_desc"]:
         det_p, det_r = _detect_story_superpower(p_low)
         if det_p != "none":
@@ -919,14 +929,20 @@ def _enforce_sa_bayang_ito_and_quality(story: StoryConfig, visual_notes: str = "
 
         pow_cycle = [
             "power_charge",
-            "hero_fly" if lead.superpower in ("flight", "lightning", "golden_aura") else "levitate_cast",
+            "guard_counter",
+            "aerial_clash",
+            "dash_punch_combo",
             "sword_slash" if has_sword else "ground_slam",
-            "summon_shield",
             "teleport_blink",
-            "cast_beam",
+            "power_throw" if (lead.prop_item == "basketball" or lead.superpower in ("fire", "golden_aura")) else "cast_beam",
         ]
-        pow_actions = {"power_charge", "cast_beam", "levitate_cast", "hero_fly", "ground_slam", "sword_slash", "teleport_blink", "summon_shield"}
+        pow_actions = {
+            "power_charge", "cast_beam", "levitate_cast", "hero_fly", "ground_slam",
+            "sword_slash", "teleport_blink", "summon_shield",
+            "dash_punch_combo", "aerial_clash", "power_throw", "guard_counter", "villain_barrage",
+        }
         for idx, sc in enumerate(story.scenes):
+            has_rival_here = bool(rival and any(c.id == rival.id for c in sc.characters))
             for ch in sc.characters:
                 if ch.id == lead.id:
                     if sc.beat == "outro":
@@ -935,22 +951,29 @@ def _enforce_sa_bayang_ito_and_quality(story: StoryConfig, visual_notes: str = "
                         ch.power_active = True
                     elif ch.action in pow_actions:
                         ch.power_active = True
-                    elif sc.beat in ("hook", "temptation", "escalation", "chase", "climax") or idx % 2 == 0:
+                    elif (sc.beat in ("temptation", "escalation", "chase", "climax") and has_rival_here) or idx == 0:
                         chosen_act = (
-                            "cast_beam" if sc.beat == "climax"
+                            ("power_throw" if lead.prop_item == "basketball" else "cast_beam") if sc.beat == "climax"
                             else ("power_charge" if idx == 0 else pow_cycle[idx % len(pow_cycle)])
                         )
                         ch.action = chosen_act  # type: ignore[assignment]
                         ch.power_active = True
+                    elif sc.beat in ("escalation", "chase", "climax"):
+                        chosen_act = (
+                            ("power_throw" if lead.prop_item == "basketball" else "cast_beam") if sc.beat == "climax"
+                            else ("levitate_cast" if idx % 2 == 1 else "power_charge")
+                        )
+                        ch.action = chosen_act  # type: ignore[assignment]
+                        ch.power_active = True
                     if ch.power_active:
-                        if sc.beat in ("climax", "escalation") and "vine_boom" not in sc.sfx:
+                        if sc.beat in ("climax", "escalation", "temptation") and "vine_boom" not in sc.sfx:
                             sc.sfx.append("vine_boom")
                         if lead.superpower == "lightning" and "thunder" not in sc.sfx and sc.beat in ("hook", "climax"):
                             sc.sfx.append("thunder")
-                elif rival and ch.id == rival.id and sc.beat in ("temptation", "escalation", "climax") and rival_pow != "none":
+                elif rival and ch.id == rival.id and sc.beat in ("temptation", "escalation", "chase", "climax") and rival_pow != "none":
                     ch.power_active = True
-                    if ch.action not in pow_actions and ch.action != "step_back":
-                        ch.action = "power_charge" if sc.beat != "climax" else "step_back"
+                    if ch.action not in pow_actions and ch.action not in ("step_back", "hit_knockback"):
+                        ch.action = "villain_barrage" if sc.beat != "climax" else "hit_knockback"
 
     # Zero flat back-of-head shots, zero stiff 'idle' poses, and clean diagonal left/right cast spacing!
     fallback_acts = ["talk", "point_cheer", "wave", "inspect", "head_turn", "celebrate"]
@@ -980,6 +1003,58 @@ def _enforce_sa_bayang_ito_and_quality(story: StoryConfig, visual_notes: str = "
             if abs(c0.position[0] - c1.position[0]) < 1.1:
                 c0.position = (-1.15, c0.position[1], c0.position[2])
                 c1.position = (1.25, c1.position[1], max(c1.position[2], c0.position[2] - 0.4))
+
+        # Smart Creatory 3D Expressive Emotes (respecting any explicit emote already chosen by AI Director or Editor)
+        narr_low = sc.narration.lower()
+        is_cry_beat = any(
+            k in narr_low
+            for k in ("cry", "crying", "tears", "tear", "wept", "sob", "heartbreak", "iyak", "umiiyak", "luha", "lumuha", "lungkot", "malungkot")
+        )
+        is_shock_beat = any(
+            k in narr_low
+            for k in ("twist", "shock", "stunned", "suddenly", "ambush", "gulat", "nabigla", "biglang", "nakakagulat")
+        )
+        is_scared_beat = any(
+            k in narr_low
+            for k in ("scared", "nervous", "terrified", "warning", "warned", "takot", "kinabahan", "kaba", "babala", "nagbabala")
+        )
+        is_heart_beat = any(
+            k in narr_low
+            for k in ("love", "birthday", "thank", "cheers", "cheered", "heartwarming", "mahal", "salamat", "nagdiwang", "palakpakan")
+        )
+        is_question_beat = (
+            (sc.beat != "outro" and "?" in sc.narration)
+            or any(k in narr_low for k in ("mystery", "clue", "secret", "wonder", "misteryo", "lihim", "bakit", "sino"))
+        )
+        assigned_scene_emote = any(ch.emote != "none" for ch in sc.characters)
+        for ch in sc.characters:
+            if ch.emote != "none":
+                continue
+            if ch.action == "hit_knockback":
+                ch.emote = "shock"
+            elif ch.action == "villain_barrage":
+                ch.emote = "angry"
+            elif ch.expression == "sad" or (is_cry_beat and not assigned_scene_emote):
+                ch.emote = "cry"
+                if ch.expression == "neutral":
+                    ch.expression = "sad"
+                assigned_scene_emote = True
+            elif not assigned_scene_emote:
+                if ch.action in ("dash_punch_combo", "guard_counter") and ch.expression == "angry":
+                    ch.emote = "angry"
+                    assigned_scene_emote = True
+                elif ch.expression == "shocked" or ch.action == "startle_jump" or (is_shock_beat and sc.beat in ("temptation", "escalation", "chase")):
+                    ch.emote = "shock"
+                    assigned_scene_emote = True
+                elif ch.expression == "scared" or ch.action in ("shiver", "crouch_hide", "step_back") or (is_scared_beat and ch.action == "warn"):
+                    ch.emote = "sweat"
+                    assigned_scene_emote = True
+                elif (sc.beat == "outro" or is_heart_beat or ch.action in ("celebrate", "point_cheer")) and ch.expression == "happy":
+                    ch.emote = "heart"
+                    assigned_scene_emote = True
+                elif ch.action in ("inspect", "head_turn") or (is_question_beat and ch.expression in ("suspicious", "neutral")):
+                    ch.emote = "question"
+                    assigned_scene_emote = True
     return story
 
 
@@ -3254,25 +3329,38 @@ Accurate Character Appearance Hints: {lead_hint}
 Accurate 3D World & Background Hints: {world_hint}
 Make sure the protagonist's outfit, colors, headwear, accessories, town.biome, town.palette, and scene locations match these real-world details accurately!
 """
-    prompt = f"""You are an elite viral 3D animated short-film director (like Creatory.cc viral Shorts).
+    prompt = f"""You are an elite viral 3D animated short-film director (Creatory-grade viral Shorts choreography & storytelling).
 Author a complete validated JSON StoryConfig for this Topic: "{clean_rule}"
+Story Kind / Tone: "{story_kind}"
 {user_brief_block}
 {research_block}
-STRICT CINEMA DIRECTIVES:
-1. Exactly {n_scenes} scenes (target {int(target_duration)}s total, ~20-26 spoken words per scene). {lang_note}
-2. UNIQUE MULTI-SPECIES CAST: Invent fresh characters whose 3D species match the story! Set character.species in ["human","giant","monster","robot","alien","ghost","shadow","angel","demon","knight","zombie"] and character.scale (1.0 normal, 1.5-2.0 hulking monster/demon, 2.6-3.4 towering giant / giant robot!). For humans, pick outfit in ["casual","jacket","uniform","hoodie","dress","apron","vest","suit","labcoat","tattered"], accessory in ["backpack_scarf","backpack","scarf","badge","none"], hair_style in ["short","spiky","long","cap","bun","ponytail","curly","straw_hat","twin_buns","bob","side_part","beret","bandana"].
-3. USE HIGH-IMPACT CINEMA SETS from all 18 locations: ["main_street", "cutaway_underground", "underwater_dome", "luxury_mansion", "vault_corridor", "monitor_command", "abandoned_station", "town_plaza", "house_interior", "dark_alley", "rooftop", "control_room", "underground_vault", "park_bridge", "school_classroom", "night_market", "harbor_pier", "forest_shrine"].
-4. USE SIGNATURE VIRAL CAMERA SHOTS across acts:
-   - Opening: "drone_dive", then "back_to_front_hero", then "elevator_descend" or "front_chase_pullback".
-   - World showcase: "orbit" (in underwater_dome) or "wide_establishing" (in luxury_mansion) or "dutch_overhead".
-   - Mystery & Reveal: "corridor_push" (in vault_corridor) or "two_shot_interaction" (with props like "livestream_rig", "carinderia_stall", "office_counter", "viral_billboard").
-   - Command Center / Viral Climax: "screen_tilt_reveal" (in monitor_command with dynamic screen_text), plus "crowd_part_track" with crowd_mode in ["townsfolk_cheer","civilians_run","zombies_chase","zombies_stare","zombies_bow","townsfolk_stare","townsfolk_bow","shadows_chase","shadows_stare","shadows_bow"].
-5. Moods: ["day", "sunset", "night", "eerie", "storm", "red_alert", "warm_indoor"].
-6. Actions: ["idle","walk","walk_and_stop","talking_walk","run","sprint_camera","talk","warn","startle_jump","step_back","peek","peek_counter","crouch_hide","lie_down","sit","kneel","bow_kneel","touch_door","type_console","stare_freeze","film_phone","facepalm","point_cheer","eat_lunch","mic_drop","knock_door","inspect","celebrate","look_up","point_up","cover_mouth","wave","shiver","freeze","head_turn"].
-7. SFX: ["whoosh","vine_boom","heartbeat","siren_beep","gasp_sting","thunder","chime","riser","clock_toll","footsteps","vault_open","typing_clicks","red_klaxon","countdown_beep"].
-8. town.biome: ["mountain_valley", "coastal_bay", "metro_city", "heritage_pueblo", "forest_barrio"].
+STRICT CREATORY CINEMA DIRECTIVES:
+1. FIDELITY FIRST: Build the entire plot, characters, locations, superpowers, props, twist, and ending 100% faithfully from the Topic and "What you want" brief. NEVER inject bunkers, zombies, or unrelated sci-fi vaults unless the user actually asked for them!
+2. PACING & LANGUAGE: Exactly {n_scenes} scenes (target {int(target_duration)}s total, ~18-26 crisp spoken words per scene). {lang_note}
+3. EXPRESSIVE MULTI-SPECIES CAST & SUPERPOWERS:
+   - Character fields: id ("lead","friend","elder","kid", etc.), name, role, species in ["human","giant","monster","robot","alien","ghost","shadow","angel","demon","knight","zombie"], scale (1.0 human, 1.5-2.0 hulking monster/demon, 2.3-3.2 towering giant/robot), hair_style in ["short","spiky","long","cap","bun","ponytail","curly","straw_hat","twin_buns","bob","side_part","beret","bandana","beanie","crown","none"], outfit in ["casual","jacket","uniform","hoodie","dress","apron","vest","suit","labcoat","tattered","superhero","mage","jersey"], accessory in ["backpack_scarf","backpack","scarf","badge","satchel","none"], glasses (bool), cape (bool).
+   - Superpowers: character.superpower in ["none","lightning","fire","ice","telekinesis","energy_beam","flight","time_freeze","shield_dome","shadow_aura","golden_aura"], character.power_color (hex like "#f97316","#38bdf8","#a855f7","#facc15"), and per-scene power_active (bool).
+   - Story-matched 3D Hand Props: character.prop_item in ["none","basketball","camera","key","spoon","guitar","book"] (match any key prop in the story!).
+4. INTENSE ANIME / SUPERHERO FIGHT CHOREOGRAPHY (whenever the story has battles, villains, or powers):
+   - Escalate across combat scenes using our dedicated high-intensity fight actions:
+     * "guard_counter" (X-guard parry with sparks -> blazing counter uppercut) vs "villain_barrage" (boss advancing slashes & dual-fist smash)
+     * "aerial_clash" vs "aerial_clash" (mid-air DBZ rapid punch & kick exchange with curved strike arcs)
+     * "dash_punch_combo" (sprinter launch -> dash jab -> uppercut -> 360° spinning roundhouse kick) vs "hit_knockback" (synchronized recoil, launch & cobblestone skid)
+     * "teleport_blink" (vanish & shockwave ambush behind enemy) vs "villain_barrage"
+     * "power_throw" (360° airborne spin hurling blazing 3D basketball or plasma comet with shockwave detonation!) or "cast_beam" / "ground_slam" / "sword_slash" vs "hit_knockback"
+   - COMBAT SPACING RULE: In 2-character face-to-face fights, place hero at x=-1.95 (rotation_y=90) and villain at x=1.95 (rotation_y=-90) — or x=-2.4 / x=2.4 for "power_throw" — so bodies NEVER overlap! Use camera.shot="fight_orbit" for intense battle beats!
+5. FULL ACTION VOCABULARY:
+   - Heroic/Fight: ["power_charge","cast_beam","levitate_cast","hero_fly","ground_slam","sword_slash","teleport_blink","summon_shield","dash_punch_combo","aerial_clash","power_throw","guard_counter","villain_barrage","hit_knockback"]
+   - Everyday/Drama: ["idle","walk","walk_and_stop","talking_walk","run","sprint_camera","talk","warn","startle_jump","step_back","peek","peek_counter","crouch_hide","lie_down","sit","kneel","bow_kneel","touch_door","type_console","stare_freeze","film_phone","facepalm","point_cheer","eat_lunch","mic_drop","knock_door","inspect","celebrate","look_up","point_up","cover_mouth","wave","shiver","freeze","head_turn"]
+6. CREATORY 3D ANIMATED EMOTES (scene.characters[].emote):
+   - ["none","cry","angry","sweat","shock","heart","question"]. Use "cry" for sad/crying moments (falling 3D cheek tears!), "angry" for battle rage, "shock" for twists/impacts, "sweat" for fear/tension, "heart" for touching/victory moments, "question" for clues/mysteries.
+7. LOCATIONS (18 3D sets): ["main_street","town_plaza","rooftop","park_bridge","house_interior","school_classroom","night_market","harbor_pier","forest_shrine","dark_alley","luxury_mansion","abandoned_station","underwater_dome","control_room","monitor_command","vault_corridor","underground_vault","cutaway_underground"].
+8. CAMERAS & SMOOTH TRANSITIONS:
+   - camera.shot in ["drone_dive","push_in","fight_orbit","orbit","two_shot_interaction","closeup_reaction","wide_establishing","dutch_overhead","crowd_part_track","screen_tilt_reveal","corridor_push","front_chase_pullback","elevator_descend"].
+   - scene.transition in ["cut","whip_pan","zoom_through","flash","fade","cross_dissolve"] (Scene 1="cut"; fast location jumps="whip_pan" or "zoom_through"; climax energy impacts="flash").
+9. Moods: ["day","sunset","night","eerie","storm","red_alert","warm_indoor"]. SFX: ["whoosh","vine_boom","heartbeat","siren_beep","gasp_sting","thunder","chime","riser","clock_toll","footsteps","vault_open","typing_clicks","red_klaxon","countdown_beep"]. town.biome: ["mountain_valley","coastal_bay","metro_city","heritage_pueblo","forest_barrio"].
 
-Return ONLY valid JSON matching StoryConfig (slug="{story_slug}", language="{language}", voice="{voice}", target_duration={target_duration})."""
+Return ONLY valid JSON matching StoryConfig (slug="{story_slug}", language="{language}", voice="{voice}", story_kind="{story_kind}", target_duration={target_duration})."""
 
     url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key.strip()}"
     payload = json.dumps(
@@ -3369,6 +3457,8 @@ def generate_story_from_rule(
         )
         if ai_story is not None:
             ai_story.visual_style = eff_vstyle
+            if story_kind in ("daily_life", "mystery", "scary", "explainer"):
+                ai_story.story_kind = story_kind  # type: ignore[assignment]
             ai_story = _enforce_sa_bayang_ito_and_quality(ai_story, visual_notes=visual_notes)
             try:
                 learn_from_story(ai_story.model_dump(mode="json"))
@@ -3587,8 +3677,9 @@ def generate_story_from_rule(
     )
     _apply_research_to_town(town, research_dossier, house_style_override)
 
-    # Dedicated vibrant outdoor Creatory Superhero / Superpower Storyboard (zero dark bunker rooms!)
+    # Dedicated vibrant outdoor Creatory Superhero / Intense Fight Storyboard (zero dark bunker rooms!)
     if arc["kind"] == "superhero_saviour":
+        use_power_throw = bool(directives.get("prop_item") == "basketball" or directives.get("power_visual_type") in ("fire", "golden_aura"))
         hero_scenes: list[SceneConfig] = [
             SceneConfig(
                 id="s01_hero_awakening",
@@ -3600,7 +3691,7 @@ def generate_story_from_rule(
                 narration=arc["cold_open"],
                 camera=CameraConfig(shot="push_in", target_character="lead", distance=6.2, height=2.5),
                 characters=[
-                    SceneCharacterState(id="lead", position=(0.0, 0.0, 1.2), rotation_y=0, start_expression="curious", expression="determined" if False else "happy", reaction_at=0.3, action="power_charge", look_at="camera", power_active=True),
+                    SceneCharacterState(id="lead", position=(0.0, 0.0, 1.2), rotation_y=0, start_expression="curious", expression="happy", reaction_at=0.3, action="power_charge", look_at="camera", power_active=True),
                 ],
                 props=[],
                 sfx=["whoosh", "thunder"],
@@ -3622,7 +3713,7 @@ def generate_story_from_rule(
                 ],
                 props=[],
                 sfx=["riser"],
-                transition="cross_dissolve",
+                transition="whip_pan",
                 crowd_mode="civilians_run",
             ),
             SceneConfig(
@@ -3639,7 +3730,7 @@ def generate_story_from_rule(
                 ],
                 props=[],
                 sfx=["whoosh", "riser"],
-                transition="cross_dissolve",
+                transition="whip_pan",
             ),
             SceneConfig(
                 id="s04_friend_warning",
@@ -3656,7 +3747,7 @@ def generate_story_from_rule(
                 ],
                 props=[],
                 sfx=["whoosh"],
-                transition="cross_dissolve",
+                transition="zoom_through",
             ),
             SceneConfig(
                 id="s05_shield_rescue",
@@ -3666,11 +3757,11 @@ def generate_story_from_rule(
                 mood="night",
                 fog_density=0.06,
                 narration=arc["elder_lore"],
-                camera=CameraConfig(shot="two_shot_interaction", target_character="lead", secondary_character="elder", distance=8.2, height=3.1),
+                camera=CameraConfig(shot="fight_orbit", auto_subcuts=False, target_character="lead", secondary_character="elder", distance=9.5, height=3.1, shake=0.18),
                 characters=[
-                    SceneCharacterState(id="lead", position=(-1.35, 0.0, 0.8), rotation_y=40, start_expression="angry", expression="angry", reaction_at=0.2, action="summon_shield", look_at="elder", power_active=True),
-                    SceneCharacterState(id="elder", position=(1.55, 0.0, 0.6), rotation_y=-45, start_expression="angry", expression="angry", reaction_at=0.25, action="power_charge", look_at="lead", power_active=True),
-                    SceneCharacterState(id="kid", position=(-2.55, 0.0, -0.3), rotation_y=25, expression="scared", action="crouch_hide", look_at="lead"),
+                    SceneCharacterState(id="lead", position=(-1.95, 0.0, 0.7), rotation_y=78, start_expression="angry", expression="angry", reaction_at=0.18, action="guard_counter", look_at="elder", power_active=True),
+                    SceneCharacterState(id="elder", position=(1.95, 0.0, 0.6), rotation_y=-78, start_expression="angry", expression="angry", reaction_at=0.2, action="villain_barrage", look_at="lead", power_active=True),
+                    SceneCharacterState(id="kid", position=(-3.1, 0.0, -0.5), rotation_y=35, expression="scared", action="crouch_hide", look_at="lead"),
                 ],
                 props=[],
                 sfx=["vine_boom", "whoosh"],
@@ -3680,29 +3771,31 @@ def generate_story_from_rule(
                 id="s06_aerial_flight",
                 beat="escalation",
                 location="park_bridge",
-                duration=7.4,
+                duration=7.6,
                 mood="sunset",
                 fog_density=0.05,
                 narration=arc["rooftop_clue"],
-                camera=CameraConfig(shot="orbit", auto_subcuts=False, target_character="lead", distance=8.2, height=3.8),
+                camera=CameraConfig(shot="fight_orbit", auto_subcuts=False, target_character="lead", secondary_character="elder", distance=9.6, height=4.1, shake=0.16),
                 characters=[
-                    SceneCharacterState(id="lead", position=(0.0, 0.0, 0.5), rotation_y=0, expression="angry", action="hero_fly", look_at="camera", power_active=True),
+                    SceneCharacterState(id="lead", position=(-1.75, 0.0, 0.5), rotation_y=80, expression="angry", action="aerial_clash", look_at="elder", power_active=True),
+                    SceneCharacterState(id="elder", position=(1.75, 0.0, 0.5), rotation_y=-80, expression="angry", action="aerial_clash", look_at="lead", power_active=True),
                 ],
                 props=[],
                 sfx=["whoosh", "thunder"],
-                transition="cross_dissolve",
+                transition="whip_pan",
             ),
             SceneConfig(
                 id="s07_ground_slam_impact",
                 beat="escalation",
                 location="main_street",
-                duration=7.6,
+                duration=7.8,
                 mood="night",
                 fog_density=0.06,
                 narration=arc["bridge_clue"],
-                camera=CameraConfig(shot="dutch_overhead", target_character="lead", distance=7.0, height=3.4, shake=0.24),
+                camera=CameraConfig(shot="fight_orbit", auto_subcuts=False, target_character="lead", secondary_character="elder", distance=9.4, height=3.2, shake=0.22),
                 characters=[
-                    SceneCharacterState(id="lead", position=(0.0, 0.0, 0.6), rotation_y=0, expression="angry", action="ground_slam", look_at="camera", power_active=True),
+                    SceneCharacterState(id="lead", position=(-1.6, 0.0, 0.6), rotation_y=80, expression="angry", action="dash_punch_combo", look_at="elder", power_active=True),
+                    SceneCharacterState(id="elder", position=(1.45, 0.0, 0.55), rotation_y=-80, start_expression="angry", expression="shocked", reaction_at=0.26, action="hit_knockback", look_at="lead", power_active=True),
                 ],
                 props=[],
                 sfx=["vine_boom", "thunder"],
@@ -3717,14 +3810,14 @@ def generate_story_from_rule(
                 mood="night",
                 fog_density=0.06,
                 narration=arc["curfew_panic"],
-                camera=CameraConfig(shot="push_in", target_character="lead", distance=6.4, height=2.6),
+                camera=CameraConfig(shot="fight_orbit", auto_subcuts=False, target_character="lead", secondary_character="elder", distance=8.6, height=3.0),
                 characters=[
-                    SceneCharacterState(id="lead", position=(-1.25, 0.0, 0.7), rotation_y=32, expression="angry", action="teleport_blink", look_at="elder", power_active=True),
-                    SceneCharacterState(id="elder", position=(1.45, 0.0, 0.4), rotation_y=-40, start_expression="suspicious", expression="shocked", reaction_at=0.35, action="step_back", look_at="lead", power_active=True),
+                    SceneCharacterState(id="lead", position=(-1.45, 0.0, 0.65), rotation_y=74, expression="angry", action="teleport_blink", look_at="elder", power_active=True),
+                    SceneCharacterState(id="elder", position=(1.55, 0.0, 0.5), rotation_y=-74, start_expression="angry", expression="shocked", reaction_at=0.38, action="villain_barrage", look_at="lead", power_active=True),
                 ],
                 props=[],
                 sfx=["whoosh", "gasp_sting"],
-                transition="cut",
+                transition="whip_pan",
             ),
             SceneConfig(
                 id="s09_ultimate_beam_climax",
@@ -3734,10 +3827,10 @@ def generate_story_from_rule(
                 mood="storm",
                 fog_density=0.06,
                 narration=arc["alley_sneak"],
-                camera=CameraConfig(shot="two_shot_interaction", auto_subcuts=False, target_character="lead", secondary_character="elder", distance=9.4, height=3.1, shake=0.22),
+                camera=CameraConfig(shot="fight_orbit", auto_subcuts=False, target_character="lead", secondary_character="elder", distance=9.8, height=3.3, shake=0.24),
                 characters=[
-                    SceneCharacterState(id="lead", position=(-1.75, 0.0, 0.7), rotation_y=64, start_expression="angry", expression="angry", reaction_at=0.2, action="cast_beam", look_at="elder", power_active=True),
-                    SceneCharacterState(id="elder", position=(1.75, 0.0, 0.4), rotation_y=-64, start_expression="angry", expression="panic", reaction_at=0.34, action="step_back", look_at="lead", power_active=True),
+                    SceneCharacterState(id="lead", position=(-1.8, 0.0, 0.65), rotation_y=82, start_expression="angry", expression="angry", reaction_at=0.18, action="power_throw" if use_power_throw else "cast_beam", look_at="elder", power_active=True),
+                    SceneCharacterState(id="elder", position=(1.8, 0.0, 0.5), rotation_y=-82, start_expression="angry", expression="panic", reaction_at=0.58 if use_power_throw else 0.34, action="hit_knockback", look_at="lead", power_active=True),
                 ],
                 props=[],
                 sfx=["thunder", "vine_boom"],
@@ -4201,10 +4294,9 @@ def generate_story_from_rule(
     for idx, sc in enumerate(scenes):
         has_quote = "'" in sc.narration or '"' in sc.narration
         for ch in sc.characters:
-            ch.emote = "none"
             if not has_quote:
                 ch.speaking = False
-            if not ch.speaking and ch.action in ("talk", "warn") and not has_quote:
+            if not ch.speaking and ch.action == "talk" and not has_quote:
                 ch.action = "idle"
         if idx == 0:
             sc.transition = "cut"
@@ -4221,6 +4313,7 @@ def generate_story_from_rule(
 
     title_prefix = "In This Town" if lang == "en" else "Sa Bayang Ito"
     story_title = clean_rule[:58] if (arc["kind"] == "superhero_saviour" and lead_prof["name"].lower() in clean_rule.lower()) else f"{title_prefix} ({town_name}): {clean_rule[:44]}"
+    eff_kind: Any = story_kind if story_kind in ("daily_life", "mystery", "scary", "explainer") else "mystery"
     built_story = StoryConfig(
         slug=story_slug,
         title=story_title,
@@ -4230,6 +4323,7 @@ def generate_story_from_rule(
         voice_rate="+4%",
         bgm_mood=arc["bgm_mood"],
         visual_style=eff_vstyle,
+        story_kind=eff_kind,
         target_duration=target_duration,
         town=town,
         cast=cast,
