@@ -426,18 +426,25 @@
       );
       lookAt.y -= 0.12;
     } else if (shot === "fight_orbit") {
-      // Intense Dynamic Anime Fight Camera: wide sweeping orbit + subtle Dutch roll + punch-in energy breathing!
-      fov = 49;
-      const arc = -0.44 + e * 0.88;
-      const hitZoom = 1.0 - Math.sin(p * Math.PI * 2.0) * 0.055;
-      const curDist = dist * hitZoom;
-      rollRad = Math.sin(e * Math.PI) * 0.068 * (p < 0.5 ? 1 : -0.7);
+      // Intense Dynamic Anime Fight Camera: wide sweeping orbit framing BOTH fighters cleanly!
+      fov = 52;
+      const secObj = sub.secondCharId && charactersMap ? charactersMap[sub.secondCharId] : null;
+      let pairSpan = 3.5;
+      if (focusChar && secObj && secObj.root && secObj.root.visible) {
+        const fp = focusChar.getFocusPoint();
+        const sp = secObj.getFocusPoint();
+        pairSpan = Math.hypot(fp.x - sp.x, fp.z - sp.z);
+      }
+      const arc = -0.26 + e * 0.52;
+      const hitZoom = 1.0 - Math.sin(p * Math.PI * 2.0) * 0.05;
+      const curDist = Math.max(dist * hitZoom, pairSpan * 2.15 + 2.8);
+      rollRad = Math.sin(e * Math.PI) * 0.062 * (p < 0.5 ? 1 : -0.7);
       pos.set(
         target.x + Math.sin(arc) * curDist,
-        Math.max(2.15, height * 0.86 + Math.sin(e * Math.PI) * 0.45),
+        Math.max(2.2, height * 0.88 + Math.sin(e * Math.PI) * 0.42),
         target.z + Math.cos(arc) * curDist
       );
-      lookAt.set(target.x, Math.max(1.75, target.y - 0.05), target.z);
+      lookAt.set(target.x, Math.max(1.75, target.y - 0.08), target.z);
     } else if (shot === "push_in") {
       // Smooth continuous dolly push-in with subtle arc parallax (Creatory hero intro feel!)
       const curDist = clamp(dist * (1.16 - 0.24 * e), 4.9, 22);
