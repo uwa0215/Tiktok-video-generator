@@ -50,10 +50,11 @@ STORIES_DIR.mkdir(exist_ok=True)
 OUTPUT_DIR.mkdir(exist_ok=True)
 VOICEOVERS_DIR.mkdir(parents=True, exist_ok=True)
 
-app = FastAPI(title="Sa Bayang Ito — 3D Story Studio")
+app = FastAPI(title="Creatory Studio — Sa Bayang Ito 3D")
 app.mount("/static", StaticFiles(directory=str(WEB_DIR)), name="static")
 app.mount("/videos", StaticFiles(directory=str(OUTPUT_DIR)), name="videos")
 app.mount("/voiceovers", StaticFiles(directory=str(VOICEOVERS_DIR)), name="voiceovers")
+app.mount("/renderer", StaticFiles(directory=str(ROOT_DIR / "src" / "renderer")), name="renderer")
 
 
 @app.exception_handler(Exception)

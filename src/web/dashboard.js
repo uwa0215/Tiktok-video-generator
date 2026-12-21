@@ -83,7 +83,154 @@
     selectedVisualStyle = styleVal || "cinematic_blocks";
     if (visualStyleInput) visualStyleInput.value = selectedVisualStyle;
     visualStyleCards.forEach((c) => c.classList.toggle("active", c.dataset.style === selectedVisualStyle));
-    if (currentStoryboard) currentStoryboard.visual_style = selectedVisualStyle;
+    if (currentStoryboard) {
+      currentStoryboard.visual_style = selectedVisualStyle;
+      const sbVs = document.getElementById("sbVisualStyle");
+      if (sbVs && sbVs.value !== selectedVisualStyle) sbVs.value = selectedVisualStyle;
+      if (monitorMode === "live3d") renderLive3dShot(activeShotIdx);
+    }
+  }
+
+  // --- CREATORY SIDEBAR NAV, MONITOR MODE & LIVE 3D SHOT ENGINE ---
+  const newShortSidebarBtn = document.getElementById("newShortSidebarBtn");
+  const navItems = document.querySelectorAll(".nav-item");
+  const presetEditBridgeBtn = document.getElementById("presetEditBridgeBtn");
+  const presetRenderBridgeBtn = document.getElementById("presetRenderBridgeBtn");
+  const shotTimelineStrip = document.getElementById("shotTimelineStrip");
+  const modeVideoBtn = document.getElementById("modeVideoBtn");
+  const modeLive3dBtn = document.getElementById("modeLive3dBtn");
+  const live3dFrame = document.getElementById("live3dFrame");
+  const live3dBar = document.getElementById("live3dBar");
+  const live3dShotLabel = document.getElementById("live3dShotLabel");
+  const live3dScrub = document.getElementById("live3dScrub");
+  let monitorMode = "video"; // "video" | "live3d"
+  let activeShotIdx = 0;
+  let live3dReady = false;
+
+  function setMonitorMode(mode) {
+    monitorMode = mode;
+    if (modeVideoBtn) modeVideoBtn.classList.toggle("active", mode === "video");
+    if (modeLive3dBtn) modeLive3dBtn.classList.toggle("active", mode === "live3d");
+    if (mode === "live3d") {
+      videoPlayer.pause();
+      videoPlayer.classList.add("hidden");
+      if (live3dFrame) live3dFrame.classList.remove("hidden");
+      if (live3dBar) live3dBar.classList.remove("hidden");
+      emptyPlayerState.classList.add("hidden");
+      if (currentStoryboard) {
+        renderLive3dShot(activeShotIdx);
+      } else {
+        showToast("Click 'Build Timeline' first to preview live 3D shots!");
+      }
+    } else {
+      if (live3dFrame) live3dFrame.classList.add("hidden");
+      if (live3dBar) live3dBar.classList.add("hidden");
+      videoPlayer.classList.remove("hidden");
+      if (!currentVideo) emptyPlayerState.classList.remove("hidden");
+    }
+  }
+
+  function renderLive3dShot(idx, fracOverride) {
+    if (!currentStoryboard || !currentStoryboard.scenes || !live3dFrame) return;
+    activeShotIdx = Math.max(0, Math.min(currentStoryboard.scenes.length - 1, idx || 0));
+    const sc = currentStoryboard.scenes[activeShotIdx];
+    const frac = fracOverride !== undefined ? fracOverride : (live3dScrub ? Number(live3dScrub.value) / 100 : 0.45);
+    if (live3dShotLabel) {
+      live3dShotLabel.textContent = `Shot #${activeShotIdx + 1} • ${sc.location} (${currentStoryboard.visual_style || selectedVisualStyle})`;
+    }
+    activeVideoTitle.textContent = `Live 3D • Shot #${activeShotIdx + 1}`;
+    activeVideoMeta.textContent = `${sc.location} • mood: ${sc.mood} • style: ${currentStoryboard.visual_style || selectedVisualStyle}`;
+
+    document.querySelectorAll(".shot-pill").forEach((p, i) => p.classList.toggle("active", i === activeShotIdx));
+    document.querySelectorAll(".scene-card").forEach((c, i) => c.classList.toggle("active-shot", i === activeShotIdx));
+
+    const invoke = () => {
+      try {
+        if (live3dFrame.contentWindow && typeof live3dFrame.contentWindow.renderStudioPreviewShot === "function") {
+          live3dFrame.contentWindow.renderStudioPreviewShot(currentStoryboard, activeShotIdx, frac);
+        }
+      } catch (e) {
+        console.warn("Live 3D preview error:", e);
+      }
+    };
+    if (!live3dFrame.src || live3dFrame.src === "about:blank" || !live3dFrame.src.includes("/renderer/scene.html")) {
+      live3dReady = false;
+      live3dFrame.onload = () => {
+        live3dReady = true;
+        invoke();
+      };
+      live3dFrame.src = "/renderer/scene.html?preview=1";
+    } else if (live3dReady) {
+      invoke();
+    }
+  }
+
+  if (modeVideoBtn) modeVideoBtn.addEventListener("click", () => setMonitorMode("video"));
+  if (modeLive3dBtn) modeLive3dBtn.addEventListener("click", () => setMonitorMode("live3d"));
+  if (live3dScrub) {
+    live3dScrub.addEventListener("input", () => {
+      if (monitorMode === "live3d") renderLive3dShot(activeShotIdx, Number(live3dScrub.value) / 100);
+    });
+  }
+
+  function switchWorkspaceTab(tabName) {
+    activeTab = tabName;
+    tabBtns.forEach((b) => b.classList.toggle("active", b.dataset.tab === tabName));
+    document.getElementById("pane-rule").classList.toggle("active", tabName === "rule");
+    document.getElementById("pane-presets").classList.toggle("active", tabName === "presets");
+    navItems.forEach((n) => {
+      if (n.dataset.nav === "studio") n.classList.toggle("active", tabName === "rule");
+      if (n.dataset.nav === "projects") n.classList.toggle("active", tabName === "presets");
+    });
+  }
+
+  if (newShortSidebarBtn) {
+    newShortSidebarBtn.addEventListener("click", () => {
+      switchWorkspaceTab("rule");
+      ruleInput.focus();
+      ruleInput.select();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+  }
+
+  navItems.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const target = btn.dataset.nav;
+      navItems.forEach((n) => n.classList.toggle("active", n === btn));
+      if (target === "studio") {
+        switchWorkspaceTab("rule");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } else if (target === "projects") {
+        switchWorkspaceTab("presets");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } else if (target === "styles") {
+        switchWorkspaceTab("rule");
+        document.getElementById("stylesSection")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      } else if (target === "brain") {
+        const bd = document.getElementById("brainDrawer");
+        if (bd) {
+          bd.open = true;
+          bd.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+      }
+    });
+  });
+
+  if (presetEditBridgeBtn) presetEditBridgeBtn.addEventListener("click", () => previewScriptBtn.click());
+  if (presetRenderBridgeBtn) presetRenderBridgeBtn.addEventListener("click", () => generateBtn.click());
+
+  function updatePipelineStepper(stageText, status) {
+    const steps = document.querySelectorAll("#pipelineStepper .p-step");
+    if (!steps.length) return;
+    let cur = 1;
+    const m = String(stageText || "").match(/(\d+)\s*\//);
+    if (m) cur = parseInt(m[1], 10);
+    if (status === "completed") cur = 6;
+    steps.forEach((el) => {
+      const sNum = parseInt(el.dataset.step || "1", 10);
+      el.classList.toggle("done", sNum < cur);
+      el.classList.toggle("active", sNum === cur);
+    });
   }
 
   visualStyleCards.forEach((card) => {
@@ -693,13 +840,18 @@
         lead.species = e.target.value;
         lead.is_zombie = lead.species === "zombie";
         if (lead.species === "giant" && (lead.scale || 1) < 2.2) lead.scale = 2.9;
+        if (monitorMode === "live3d") renderLive3dShot(activeShotIdx);
       });
-      sbVisualEditor.querySelector("#sbLeadScale").addEventListener("change", (e) => { lead.scale = parseFloat(e.target.value); });
+      sbVisualEditor.querySelector("#sbLeadScale").addEventListener("change", (e) => {
+        lead.scale = parseFloat(e.target.value);
+        if (monitorMode === "live3d") renderLive3dShot(activeShotIdx);
+      });
       if (elder) {
         sbVisualEditor.querySelector("#sbElderSpecies").addEventListener("change", (e) => {
           elder.species = e.target.value;
           elder.is_zombie = elder.species === "zombie";
           elder.scale = elder.species === "giant" ? 2.9 : (elder.species === "monster" || elder.species === "demon" ? 1.65 : 1.05);
+          if (monitorMode === "live3d") renderLive3dShot(activeShotIdx);
         });
       }
       if (friend) {
@@ -707,43 +859,75 @@
           friend.species = e.target.value;
           friend.is_zombie = friend.species === "zombie";
           friend.scale = friend.species === "giant" ? 2.6 : 1.05;
+          if (monitorMode === "live3d") renderLive3dShot(activeShotIdx);
         });
       }
-      sbVisualEditor.querySelector("#sbLeadOutfit").addEventListener("change", (e) => { lead.outfit = e.target.value; });
-      sbVisualEditor.querySelector("#sbLeadColor").addEventListener("input", (e) => { lead.shirt_color = e.target.value; });
-      sbVisualEditor.querySelector("#sbLeadHair").addEventListener("change", (e) => { lead.hair_style = e.target.value; });
+      sbVisualEditor.querySelector("#sbLeadOutfit").addEventListener("change", (e) => {
+        lead.outfit = e.target.value;
+        if (monitorMode === "live3d") renderLive3dShot(activeShotIdx);
+      });
+      sbVisualEditor.querySelector("#sbLeadColor").addEventListener("input", (e) => {
+        lead.shirt_color = e.target.value;
+        if (monitorMode === "live3d") renderLive3dShot(activeShotIdx);
+      });
+      sbVisualEditor.querySelector("#sbLeadHair").addEventListener("change", (e) => {
+        lead.hair_style = e.target.value;
+        if (monitorMode === "live3d") renderLive3dShot(activeShotIdx);
+      });
       sbVisualEditor.querySelector("#sbVisualStyle").addEventListener("change", (e) => {
         currentStoryboard.visual_style = e.target.value;
         setVisualStyleUI(e.target.value);
+        if (monitorMode === "live3d") renderLive3dShot(activeShotIdx);
       });
       sbVisualEditor.querySelector("#sbTownBiome").addEventListener("change", (e) => {
         if (!currentStoryboard.town) currentStoryboard.town = {};
         currentStoryboard.town.biome = e.target.value;
+        if (monitorMode === "live3d") renderLive3dShot(activeShotIdx);
+      });
+    }
+
+    if (shotTimelineStrip) {
+      shotTimelineStrip.innerHTML = "";
+      story.scenes.forEach((sc, idx) => {
+        const pill = document.createElement("button");
+        pill.type = "button";
+        pill.className = "shot-pill" + (idx === 0 ? " active" : "");
+        pill.innerHTML = `
+          <div class="shot-pill-top"><span>SHOT ${idx + 1}</span><span>${sc.duration}s</span></div>
+          <div class="shot-pill-loc">${escHtml(sc.location)}</div>
+        `;
+        pill.addEventListener("click", () => {
+          setMonitorMode("live3d");
+          renderLive3dShot(idx);
+          const targetCard = scenesContainer.children[idx];
+          if (targetCard) targetCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        });
+        shotTimelineStrip.appendChild(pill);
       });
     }
 
     scenesContainer.innerHTML = "";
     story.scenes.forEach((sc, idx) => {
       const div = document.createElement("div");
-      div.className = "scene-card";
+      div.className = "scene-card" + (idx === 0 ? " active-shot" : "");
       const fileId = `scUpload_${idx}`;
       div.innerHTML = `
         <div class="scene-top">
           <div class="scene-pills">
             <span class="pill pill-beat">#${idx + 1} ${escHtml(sc.beat)}</span>
-            <select class="scene-edit-select sc-loc-sel" title="Change 3D Location (Brain learns this!)">
+            <select class="scene-edit-select sc-loc-sel" title="Change 3D Location">
               ${LOC_OPTIONS.map((l) => `<option value="${l}" ${sc.location === l ? "selected" : ""}>📍 ${l}</option>`).join("")}
             </select>
             <select class="scene-edit-select sc-mood-sel" title="Change Scene Lighting Mood">
               ${MOOD_OPTIONS.map((m) => `<option value="${m}" ${sc.mood === m ? "selected" : ""}>🌅 ${m}</option>`).join("")}
             </select>
-            <span class="pill">🎥 ${escHtml(sc.camera && sc.camera.shot ? sc.camera.shot : "cinema")}</span>
+            <button type="button" class="mini-btn sc-preview3d-btn" title="Live 3D Preview this shot">👁 Live 3D</button>
           </div>
           <span class="muted">~${sc.duration}s</span>
         </div>
         <div class="scene-voice-bar">
-          <button type="button" class="btn-rec scene-rec-btn">🎙️ Rec Scene</button>
-          <label class="btn-upload scene-rec-btn" for="${fileId}">📁 Upload</label>
+          <button type="button" class="btn-rec scene-rec-btn">⏺ Rec Shot</button>
+          <label class="btn-upload scene-rec-btn" for="${fileId}">↑ Audio</label>
           <input type="file" id="${fileId}" accept="audio/*" class="hidden" />
           <button type="button" class="mini-btn sc-play-btn hidden">▶ Play</button>
           <button type="button" class="mini-btn danger sc-clear-btn hidden">✕</button>
@@ -758,9 +942,17 @@
       });
       div.querySelector(".sc-loc-sel").addEventListener("change", (e) => {
         currentStoryboard.scenes[idx].location = e.target.value;
+        const pLoc = shotTimelineStrip?.children[idx]?.querySelector(".shot-pill-loc");
+        if (pLoc) pLoc.textContent = e.target.value;
+        if (monitorMode === "live3d") renderLive3dShot(idx);
       });
       div.querySelector(".sc-mood-sel").addEventListener("change", (e) => {
         currentStoryboard.scenes[idx].mood = e.target.value;
+        if (monitorMode === "live3d") renderLive3dShot(idx);
+      });
+      div.querySelector(".sc-preview3d-btn").addEventListener("click", () => {
+        setMonitorMode("live3d");
+        renderLive3dShot(idx);
       });
 
       const recBtn = div.querySelector(".scene-rec-btn");
@@ -822,6 +1014,9 @@
 
       scenesContainer.appendChild(div);
     });
+    // Automatically jump into Live 3D Shot #1 preview right when building a timeline!
+    setMonitorMode("live3d");
+    renderLive3dShot(0);
     storyboardPanel.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 
@@ -968,6 +1163,7 @@
         jobMessage.textContent = job.message || "";
         jobLogs.textContent = (job.logs || []).join("\n");
         jobLogs.scrollTop = jobLogs.scrollHeight;
+        updatePipelineStepper(job.stage, job.status);
 
         if (job.status === "completed") {
           clearInterval(pollTimer);
@@ -1034,6 +1230,7 @@
   // Load video into 9:16 preview player
   function selectVideoForPreview(vid) {
     currentVideo = vid;
+    setMonitorMode("video");
     emptyPlayerState.classList.add("hidden");
     videoPlayer.src = vid.video_url;
     videoPlayer.load();
@@ -1084,22 +1281,25 @@
         row.dataset.filename = v.filename;
         row.innerHTML = `
           <div class="video-info">
-            <h4 title="${v.filename}">${v.filename}</h4>
-            <div class="video-sub">
-              <span class="dur-badge">⏱️ ${v.duration_formatted}</span>
-              ${v.review_score != null ? `<span class="dur-badge">🔍 ${v.review_score}% ${escHtml(v.review_grade || "")}</span>` : ""}
-              <span>${v.size_mb} MB</span>
-              <span>${v.created_at}</span>
-            </div>
+            <h4 title="${escHtml(v.filename)}">${escHtml(v.filename.replace(/\.mp4$/i, ""))}</h4>
+            <p>${v.duration_formatted}${v.review_score != null ? ` • ${v.review_score}% ${escHtml(v.review_grade || "")}` : ""} • ${v.size_mb} MB</p>
           </div>
-          <div class="video-btns">
-            <button class="mini-btn play-btn">▶ Watch</button>
-            <a class="mini-btn" href="${v.download_url}" download>⬇</a>
-            <button class="mini-btn danger del-btn" title="Delete MP4">🗑</button>
+          <div class="video-actions">
+            <button class="mini-btn play-btn" title="Watch MP4">▶</button>
+            <a class="mini-btn" href="${v.download_url}" download title="Download MP4">↓</a>
+            <button class="mini-btn danger del-btn" title="Delete MP4">×</button>
           </div>
         `;
-        row.querySelector(".play-btn").addEventListener("click", () => selectVideoForPreview(v));
-        row.querySelector(".del-btn").addEventListener("click", async () => {
+        row.addEventListener("click", (e) => {
+          if (e.target.closest(".del-btn") || e.target.closest("a")) return;
+          selectVideoForPreview(v);
+        });
+        row.querySelector(".play-btn").addEventListener("click", (e) => {
+          e.stopPropagation();
+          selectVideoForPreview(v);
+        });
+        row.querySelector(".del-btn").addEventListener("click", async (e) => {
+          e.stopPropagation();
           if (!confirm(`Delete ${v.filename}?`)) return;
           await fetch(`/api/videos/${encodeURIComponent(v.filename)}`, { method: "DELETE" });
           loadVideos();

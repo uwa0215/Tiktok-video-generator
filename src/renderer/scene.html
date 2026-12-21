@@ -16,10 +16,27 @@
       width: 1080px;
       height: 1920px;
     }
+    body.studio-preview, body.studio-preview html {
+      width: 100vw;
+      height: 100vh;
+    }
+    body.studio-preview canvas#gl {
+      display: none;
+    }
+    canvas#previewOut {
+      display: none;
+      width: 100vw;
+      height: 100vh;
+      object-fit: cover;
+    }
+    body.studio-preview canvas#previewOut {
+      display: block;
+    }
   </style>
 </head>
 <body>
   <canvas id="gl"></canvas>
+  <canvas id="previewOut"></canvas>
 
   <script src="vendor/three.min.js"></script>
   <script src="block_character.js"></script>
@@ -27,6 +44,11 @@
   <script src="camera_rig.js"></script>
   <script>
     const canvas = document.getElementById("gl");
+    const previewOutCanvas = document.getElementById("previewOut");
+    const previewOutCtx = previewOutCanvas ? previewOutCanvas.getContext("2d") : null;
+    if (window.location.search.indexOf("preview=1") !== -1) {
+      document.body.classList.add("studio-preview");
+    }
 
     let renderW = 1080;
     let renderH = 1920;
@@ -520,6 +542,36 @@
         }
       }
       return totalFrames;
+    };
+
+    // Live interactive 3D Studio Preview (renders composited post-FX frame directly to visible monitor!)
+    let _previewStoryKey = "";
+    window.renderStudioPreviewShot = function (story, sceneIdx, frac) {
+      if (!story || !story.scenes || !story.scenes.length) return false;
+      const idx = Math.max(0, Math.min(story.scenes.length - 1, sceneIdx || 0));
+      const pStory = Object.assign({}, story, { width: 405, height: 720 });
+      const key = JSON.stringify({
+        vs: pStory.visual_style || "cinematic_blocks",
+        town: pStory.town || {},
+        cast: pStory.cast || [],
+      });
+      if (key !== _previewStoryKey || !storyData) {
+        _previewStoryKey = key;
+        window.loadStory(pStory);
+      } else {
+        storyData = pStory;
+      }
+      const sc = pStory.scenes[idx];
+      const dur = Number(sc.duration || 8.0);
+      const tAt = Math.max(0.15, Math.min(dur - 0.1, dur * (frac !== undefined ? frac : 0.45)));
+      window.loadScene(idx, 0, 0);
+      window.renderFrame(tAt, dur);
+      if (previewOutCanvas && previewOutCtx) {
+        previewOutCanvas.width = renderW;
+        previewOutCanvas.height = renderH;
+        previewOutCtx.drawImage(compCanvas, 0, 0);
+      }
+      return true;
     };
   </script>
 </body>
