@@ -731,11 +731,11 @@ def _parse_what_you_want(
         out["friend_name"] = fm.group(1).strip()
 
     # 6. Twist & Ending extraction
-    tm = re.search(r"(?:the\s+|plot\s+)?twist\s*(?:is|:)\s*([^\n!?]+(?:[.!?])?)", w, flags=re.IGNORECASE)
+    tm = re.search(r"(?:the\s+|plot\s+)?twist\s*(?:is|:)\s*([^.\n!?]+)", w, flags=re.IGNORECASE)
     if tm:
         out["twist_text"] = tm.group(1).strip(" .!?,;:-")
     end_m = re.search(
-        r"(?:(?:the\s+)?ending\s*(?:is|:)|in\s+the\s+end\s*[,:]?|at\s+the\s+end\s*[,:]?|sa\s+dulo\s*[,:]?)\s*([^\n!?]+)",
+        r"(?:(?:the\s+)?ending\s*(?:is|:)|in\s+the\s+end\s*[,:]?|at\s+the\s+end\s*[,:]?|sa\s+dulo\s*[,:]?)\s*([^.\n!?]+)",
         w,
         flags=re.IGNORECASE,
     )
