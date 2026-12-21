@@ -245,6 +245,36 @@
       ctx.lineTo(218, 200);
       ctx.closePath();
       ctx.stroke();
+    } else if (outfit === "jersey") {
+      // Athletic Basketball / Sports Jersey with V-collar trim, side accent panels & bold varsity chest number!
+      const trim = accent === "#ffffff" ? "#1d4ed8" : accent;
+      ctx.fillStyle = trim;
+      ctx.fillRect(0, 0, 56, 512);
+      ctx.fillRect(456, 0, 56, 512);
+      ctx.strokeStyle = trim;
+      ctx.lineWidth = 24;
+      ctx.beginPath();
+      ctx.moveTo(148, 0);
+      ctx.lineTo(256, 108);
+      ctx.lineTo(364, 0);
+      ctx.stroke();
+      ctx.strokeStyle = "#ffffff";
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.moveTo(164, 0);
+      ctx.lineTo(256, 92);
+      ctx.lineTo(348, 0);
+      ctx.stroke();
+      ctx.fillStyle = trim;
+      ctx.fillRect(56, 132, 400, 34);
+      ctx.font = "900 185px Impact, 'Arial Black', sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.lineWidth = 18;
+      ctx.strokeStyle = "#111827";
+      ctx.strokeText("23", 256, 315);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText("23", 256, 315);
     } else if (outfit === "apron") {
       ctx.fillStyle = accent;
       ctx.fillRect(92, 85, 328, 427);
@@ -1887,13 +1917,44 @@
     }
     powerRoot.add(flightGroup);
 
-    const handOrbMat = new THREE.MeshBasicMaterial({ color: "#38bdf8", transparent: true, opacity: 0.72, depthWrite: false });
-    const leftHandOrb = new THREE.Mesh(new THREE.SphereGeometry(0.19, 12, 10), handOrbMat);
-    leftHandOrb.position.set(0, -0.45, 0.06);
+    // Glowing Energy Hand Orbs (or blazing 3D Basketball when config.prop_item === "basketball"!)
+    const isBball = (config.prop_item || "").toLowerCase() === "basketball";
+    let handOrbMat;
+    if (isBball) {
+      const bc = document.createElement("canvas");
+      bc.width = 256;
+      bc.height = 128;
+      const bctx = bc.getContext("2d");
+      bctx.fillStyle = "#f97316";
+      bctx.fillRect(0, 0, 256, 128);
+      bctx.strokeStyle = "#1c1917";
+      bctx.lineWidth = 7;
+      bctx.beginPath();
+      bctx.moveTo(0, 64); bctx.lineTo(256, 64);
+      bctx.moveTo(128, 0); bctx.lineTo(128, 128);
+      bctx.arc(48, 64, 42, -Math.PI * 0.45, Math.PI * 0.45);
+      bctx.stroke();
+      bctx.beginPath();
+      bctx.arc(208, 64, 42, Math.PI * 0.55, Math.PI * 1.45);
+      bctx.stroke();
+      const bTex = new THREE.CanvasTexture(bc);
+      bTex.encoding = THREE.sRGBEncoding;
+      handOrbMat = new THREE.MeshStandardMaterial({
+        map: bTex,
+        emissive: "#f97316",
+        emissiveIntensity: 0.48,
+        roughness: 0.42,
+      });
+    } else {
+      handOrbMat = new THREE.MeshBasicMaterial({ color: "#38bdf8", transparent: true, opacity: 0.72, depthWrite: false });
+    }
+    const orbRad = isBball ? 0.34 : 0.19;
+    const leftHandOrb = new THREE.Mesh(new THREE.SphereGeometry(orbRad, 14, 12), handOrbMat);
+    leftHandOrb.position.set(0, -0.45, isBball ? 0.16 : 0.06);
     leftHandOrb.visible = false;
     leftArm.elbow.add(leftHandOrb);
-    const rightHandOrb = new THREE.Mesh(new THREE.SphereGeometry(0.19, 12, 10), handOrbMat);
-    rightHandOrb.position.set(0, -0.45, 0.06);
+    const rightHandOrb = new THREE.Mesh(new THREE.SphereGeometry(orbRad, 14, 12), handOrbMat);
+    rightHandOrb.position.set(0, -0.45, isBball ? 0.16 : 0.06);
     rightHandOrb.visible = false;
     rightArm.elbow.add(rightHandOrb);
 
@@ -2718,12 +2779,21 @@
           }
         }
 
-        handOrbMat.color.set(customMain);
-        leftHandOrb.visible = isPowerAct && effectiveAct !== "sword_slash";
-        rightHandOrb.visible = isPowerAct && effectiveAct !== "sword_slash";
-        const hPulse = 0.85 + Math.sin(t * 20.0) * 0.22;
-        leftHandOrb.scale.setScalar(hPulse);
-        rightHandOrb.scale.setScalar(hPulse);
+        if (!isBball) {
+          handOrbMat.color.set(customMain);
+          leftHandOrb.visible = isPowerAct && effectiveAct !== "sword_slash";
+          rightHandOrb.visible = isPowerAct && effectiveAct !== "sword_slash";
+          const hPulse = 0.85 + Math.sin(t * 20.0) * 0.22;
+          leftHandOrb.scale.setScalar(hPulse);
+          rightHandOrb.scale.setScalar(hPulse);
+        } else {
+          // Blazing spinning 3D Basketball in hero's dominant hand during superpower & celebration actions!
+          leftHandOrb.visible = false;
+          rightHandOrb.visible = isPowerAct || effectiveAct === "celebrate" || effectiveAct === "talk";
+          rightHandOrb.rotation.y = t * 7.5;
+          rightHandOrb.rotation.x = t * 4.2;
+          rightHandOrb.scale.setScalar(1.0 + Math.sin(t * 10.0) * 0.06);
+        }
 
         lastPowerMeta = {
           active: true,

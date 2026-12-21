@@ -189,6 +189,7 @@ class CreateStoryboardRequest(BaseModel):
     trim_pauses: bool = True
     custom_voice_audio: Optional[str] = None
     custom_lead_id: Optional[str] = None
+    draft_story: Optional[dict[str, Any]] = None
     save_project: bool = True
 
 
@@ -537,17 +538,24 @@ def create_storyboard(req: CreateStoryboardRequest) -> dict[str, Any]:
         "explainer": "mysterious",
     }.get(req.story_kind, "mysterious")
 
-    story = generate_story_from_rule(
-        rule=source_prompt,
-        voice=eff_voice,
-        language=eff_lang,
-        target_duration=req.duration,
-        bgm_override=kind_bgm,
-        visual_style=eff_style,
-        gemini_api_key=settings.get("gemini_api_key") or None,
-        enable_web_research=False,
-        visual_notes=visual_notes,
-    )
+    if req.draft_story and req.start_mode == "make_story":
+        story = StoryConfig.model_validate(req.draft_story)
+        story.voice = eff_voice
+        story.visual_style = eff_style
+        story.bgm_mood = kind_bgm  # type: ignore[assignment]
+    else:
+        story = generate_story_from_rule(
+            rule=source_prompt,
+            voice=eff_voice,
+            language=eff_lang,
+            target_duration=req.duration,
+            bgm_override=kind_bgm,
+            visual_style=eff_style,
+            gemini_api_key=settings.get("gemini_api_key") or None,
+            enable_web_research=False,
+            visual_notes=visual_notes,
+            story_kind=req.story_kind,
+        )
 
     if req.title and req.title.strip() and req.title.strip().lower() != "untitled short":
         story.title = req.title.strip()

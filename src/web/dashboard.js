@@ -1078,8 +1078,14 @@
   });
 
   // Write Story button in Step 2
+  function wizardDraftKey() {
+    const lang = WIZ.startMode === "have_script" ? $("wizScriptLangSelect").value : (WIZ.startMode === "own_audio" ? $("wizAudioLangSelect").value : $("wizLangSelect").value);
+    return [WIZ.startMode, $("wizTopicInput").value.trim(), $("wizWhatInput").value.trim(), WIZ.storyKind, lang, WIZ.duration].join("||");
+  }
+
   async function buildWizardStoryboard(saveProject) {
     const lang = WIZ.startMode === "have_script" ? $("wizScriptLangSelect").value : (WIZ.startMode === "own_audio" ? $("wizAudioLangSelect").value : $("wizLangSelect").value);
+    const useDraft = saveProject && WIZ.startMode === "make_story" && WIZ.draftStory && WIZ.draftKey === wizardDraftKey();
     const payload = {
       start_mode: WIZ.startMode,
       title: $("wizTitleInput").value.trim() || null,
@@ -1096,6 +1102,7 @@
       trim_pauses: WIZ.trimPauses,
       custom_voice_audio: WIZ.customAudioPath || null,
       custom_lead_id: WIZ.leadCharId || null,
+      draft_story: useDraft ? WIZ.draftStory : null,
       save_project: saveProject,
     };
     return await api("/api/storyboard/create", {
@@ -1115,11 +1122,12 @@
     try {
       const res = await buildWizardStoryboard(false);
       WIZ.draftStory = res.story;
+      WIZ.draftKey = wizardDraftKey();
       if (!$("wizTitleInput").value.trim()) $("wizTitleInput").value = res.story.title;
       const lines = res.story.scenes.map((sc, i) => `${i + 1}. ${sc.narration}`).join("\n\n");
       $("wizWrittenPreview").textContent = lines;
       $("wizWrittenPreview").classList.remove("hidden");
-      showToast(`Wrote ${res.story.scenes.length} shots!`);
+      showToast(`Wrote ${res.story.scenes.length} shots based on your brief!`);
     } catch (e) { showToast(e.message); }
     finally { $("wizWriteStoryBtn").disabled = false; $("wizWriteStoryBtn").textContent = "✦ Write the story"; }
   });

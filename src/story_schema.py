@@ -258,9 +258,10 @@ class CharacterConfig(BaseModel):
         "none",
     ] = "short"
     outfit: Literal[
-        "casual", "jacket", "uniform", "hoodie", "dress", "apron", "vest", "suit", "labcoat", "tattered", "superhero", "mage"
+        "casual", "jacket", "uniform", "hoodie", "dress", "apron", "vest", "suit", "labcoat", "tattered", "superhero", "mage", "jersey"
     ] = "casual"
     accessory: Literal["none", "backpack", "scarf", "badge", "backpack_scarf", "satchel"] = "none"
+    prop_item: Optional[str] = None
     superpower: SuperpowerType = "none"
     power_color: Optional[str] = None
     cape: bool = False

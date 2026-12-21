@@ -500,8 +500,280 @@ def _extract_prompt_lead_and_place(rule_text: str, visual_notes: str = "") -> tu
     return lead_name, place_name
 
 
+_COLOR_HEX_MAP: dict[str, tuple[str, str, str]] = {
+    "red": ("#dc2626", "pula", "red"),
+    "pulang": ("#dc2626", "pula", "red"),
+    "crimson": ("#dc2626", "pula", "crimson"),
+    "blue": ("#2563eb", "asul", "blue"),
+    "asul": ("#2563eb", "asul", "blue"),
+    "yellow": ("#facc15", "dilaw", "yellow"),
+    "dilaw": ("#facc15", "dilaw", "yellow"),
+    "gold": ("#eab308", "ginto", "golden"),
+    "golden": ("#eab308", "ginto", "golden"),
+    "green": ("#16a34a", "berde", "green"),
+    "berde": ("#16a34a", "berde", "green"),
+    "berdeng": ("#16a34a", "berde", "green"),
+    "purple": ("#9333ea", "ube", "purple"),
+    "violet": ("#9333ea", "ube", "violet"),
+    "orange": ("#f97316", "kahel", "orange"),
+    "pink": ("#ec4899", "rosas", "pink"),
+    "black": ("#111827", "itim", "black"),
+    "itim": ("#111827", "itim", "black"),
+    "white": ("#f8fafc", "puti", "white"),
+    "puting": ("#f8fafc", "puti", "white"),
+    "cyan": ("#06b6d4", "asul-berde", "cyan"),
+    "teal": ("#0d9488", "asul-berde", "teal"),
+    "silver": ("#cbd5e1", "pilak", "silver"),
+    "gray": ("#64748b", "abo", "gray"),
+    "grey": ("#64748b", "abo", "gray"),
+    "brown": ("#78350f", "kayumanggi", "brown"),
+}
+
+
+def _parse_what_you_want(
+    topic: str,
+    what_you_want: str = "",
+    story_kind: str = "mystery",
+    language: str = "tl",
+) -> dict[str, Any]:
+    """Deeply parse the user's 'What you want' field into structured story + 3D character directives."""
+    w = (what_you_want or "").strip()
+    combined = f"{topic} {w}".strip()
+    low_w = w.lower()
+    low_all = combined.lower()
+
+    out: dict[str, Any] = {
+        "has_notes": bool(w),
+        "raw": w,
+        "hair_color": None,
+        "hair_phrase_tl": "",
+        "hair_phrase_en": "",
+        "shirt_color": None,
+        "accent_color": None,
+        "outfit": None,
+        "outfit_phrase_tl": "",
+        "outfit_phrase_en": "",
+        "prop_item": None,
+        "custom_power_desc": "",
+        "power_visual_type": "none",
+        "power_color_hint": None,
+        "enemy_name": "",
+        "enemy_desc": "",
+        "enemy_species": "human",
+        "enemy_scale": 1.14,
+        "enemy_power": "shadow_aura",
+        "friend_name": "",
+        "twist_text": "",
+        "ending_text": "",
+        "feel_tone": story_kind or "mystery",
+        "extra_beats": [],
+    }
+
+    # 1. Hair color + natural phrase
+    for kws, hx, tl_c, en_c in [
+        (["red hair", "pulang buhok", "crimson hair", "ginger hair", "fiery hair"], "#dc2626", "pulang buhok", "red hair"),
+        (["blue hair", "asul na buhok", "cyan hair"], "#2563eb", "asul na buhok", "blue hair"),
+        (["blonde", "yellow hair", "gold hair", "golden hair", "dilaw na buhok"], "#facc15", "dilaw na buhok", "golden hair"),
+        (["white hair", "silver hair", "puting buhok", "gray hair", "grey hair"], "#f8fafc", "puting buhok", "white hair"),
+        (["green hair", "berdeng buhok"], "#16a34a", "berdeng buhok", "green hair"),
+        (["purple hair", "violet hair", "ubeng buhok"], "#9333ea", "ubeng buhok", "purple hair"),
+        (["pink hair", "rosas na buhok"], "#ec4899", "rosas na buhok", "pink hair"),
+        (["orange hair"], "#f97316", "kahel na buhok", "orange hair"),
+        (["black hair", "itim na buhok"], "#111827", "itim na buhok", "black hair"),
+    ]:
+        if any(k in low_all for k in kws):
+            out["hair_color"] = hx
+            out["hair_phrase_tl"] = tl_c
+            out["hair_phrase_en"] = en_c
+            break
+
+    # 2. Explicit clothing color + garment (e.g. "yellow basketball jersey", "red hoodie", "black suit")
+    color_pat = "|".join(re.escape(k) for k in _COLOR_HEX_MAP.keys())
+    garment_m = re.search(
+        rf"\b({color_pat})\s+(?:na\s+)?((?:basketball|soccer|football|school|superhero|leather|magic|sports|varsity)\s+)?(jersey|shirt|t-shirt|jacket|hoodie|suit|robe|armor|dress|uniform|vest|coat|labcoat)\b",
+        low_all,
+    )
+    garment_to_outfit = {
+        "jersey": "jersey",
+        "shirt": "casual",
+        "t-shirt": "casual",
+        "jacket": "jacket",
+        "hoodie": "hoodie",
+        "suit": "suit",
+        "robe": "mage",
+        "armor": "superhero",
+        "dress": "dress",
+        "uniform": "uniform",
+        "vest": "vest",
+        "coat": "jacket",
+        "labcoat": "labcoat",
+    }
+    if garment_m:
+        col_key = garment_m.group(1).strip()
+        qual = (garment_m.group(2) or "").strip()
+        garm = garment_m.group(3).strip()
+        hx, tl_c, en_c = _COLOR_HEX_MAP[col_key]
+        out["shirt_color"] = hx
+        out["outfit"] = garment_to_outfit.get(garm, "casual")
+        # High-contrast trim color for jerseys/outfits
+        out["accent_color"] = "#1d4ed8" if hx in ("#facc15", "#eab308", "#f8fafc", "#f97316") else "#facc15"
+        garm_full = f"{qual} {garm}".strip()
+        out["outfit_phrase_tl"] = f"{tl_c} na {garm_full}"
+        out["outfit_phrase_en"] = f"{en_c} {garm_full}"
+    elif "basketball jersey" in low_all or "jersey" in low_all:
+        out["outfit"] = "jersey"
+        out["outfit_phrase_tl"] = "basketball jersey"
+        out["outfit_phrase_en"] = "basketball jersey"
+
+    # 3. Custom Superpower / Weapon / Ability extraction (e.g. "his super power is using basketball")
+    pow_patterns = [
+        r"(?:his|her|their|the)?\s*super\s*powers?\s+(?:is|are)\s+(?:using\s+|controlling\s+|throwing\s+|shooting\s+|with\s+)?([^.,;\n!?]{2,65})",
+        r"(?:his|her|their)?\s*powers?\s+(?:is|are|of)\s+(?:using\s+|controlling\s+)?([^.,;\n!?]{2,65})",
+        r"kapangyarihan(?:\s+niya)?\s+(?:ay|na)\s+(?:gamit\s+ang\s+|ang\s+)?([^.,;\n!?]{2,65})",
+        r"(?:he|she|they)\s+can\s+(?:control|shoot|throw|summon|use|wield|bend|create|turn into)\s+([^.,;\n!?]{2,60})",
+        r"kayang\s+(?:gumamit\s+ng|kontrolin\s+ang|bumato\s+ng|magpalabas\s+ng)\s+([^.,;\n!?]{2,60})",
+    ]
+    for pat in pow_patterns:
+        pm = re.search(pat, w, flags=re.IGNORECASE)
+        if pm:
+            cand = pm.group(1).strip(" .!?,;:-")
+            if len(cand) >= 2:
+                out["custom_power_desc"] = cand
+                break
+
+    # Map custom power description (or overall prompt) to best 3D VFX + 3D prop!
+    p_low = (out["custom_power_desc"] or low_all).lower()
+    if any(k in low_all for k in ("basketball", "dunk", "hoop", "bola ng basketball")):
+        out["prop_item"] = "basketball"
+        if not out["custom_power_desc"] and any(k in low_all for k in ("super", "power", "saviour", "savior", "hero", "bayani")):
+            out["custom_power_desc"] = "basketball"
+    if out["custom_power_desc"]:
+        det_p, det_r = _detect_story_superpower(p_low)
+        if det_p != "none":
+            out["power_visual_type"] = det_p
+            out["enemy_power"] = det_r
+        elif any(k in p_low for k in ("basketball", "ball", "bola", "sun", "solar", "explosion", "punch", "boxing", "karate", "martial")):
+            out["power_visual_type"] = "fire"
+            out["power_color_hint"] = "#f97316"
+            out["enemy_power"] = "shadow_aura"
+        elif any(k in p_low for k in ("water", "tubig", "ocean", "wave", "rain", "dagat")):
+            out["power_visual_type"] = "ice"
+            out["power_color_hint"] = "#38bdf8"
+            out["enemy_power"] = "fire"
+        elif any(k in p_low for k in ("music", "guitar", "gitara", "song", "sound", "voice", "cards", "magic", "book", "cooking", "spoon", "slipper", "tsinelas")):
+            out["power_visual_type"] = "golden_aura"
+            out["power_color_hint"] = "#facc15"
+            out["enemy_power"] = "shadow_aura"
+        elif any(k in p_low for k in ("speed", "fast", "flash", "run", "bilis", "bike", "skateboard", "wind", "hangin")):
+            out["power_visual_type"] = "lightning"
+            out["power_color_hint"] = "#38bdf8"
+            out["enemy_power"] = "shadow_aura"
+        else:
+            out["power_visual_type"] = "golden_aura"
+            out["power_color_hint"] = "#fbbf24"
+            out["enemy_power"] = "shadow_aura"
+    else:
+        det_p, det_r = _detect_story_superpower(low_all)
+        out["power_visual_type"] = det_p
+        if det_r != "none":
+            out["enemy_power"] = det_r
+
+    # 4. Enemy / Villain extraction ("His enemy is a giant robot named Grim", "kalaban niya ay si Marco")
+    enemy_patterns = [
+        r"(?:his|her|their|the)\s+(?:main\s+)?(?:enemy|villain|rival|nemesis|opponent|boss)\s+(?:is|was|are)\s+(?:a\s+|an\s+|the\s+)?([^.\n!?]{2,85})",
+        r"(?:his|her|their|the)\s+(?:main\s+)?(?:enemy|villain|rival|nemesis)\s+named\s+([^.,;\n!?]{2,50})",
+        r"(?:ang\s+)?kalaban(?:\s+niya)?\s+(?:ay\s+)?(?:si\s+|ang\s+)?([^.\n!?]{2,85})",
+    ]
+    for pat in enemy_patterns:
+        em = re.search(pat, w, flags=re.IGNORECASE)
+        if em:
+            edesc = em.group(1).strip(" .!?,;:-")
+            if len(edesc) >= 2:
+                out["enemy_desc"] = edesc
+                # Extract explicit enemy name if present ("... named X", "si X", or capitalized Proper Name)
+                nm = re.search(r"(?:named|called|si)\s+([A-Z][A-Za-z0-9]+(?:\s+[A-Z][A-Za-z0-9]*)?)", edesc)
+                if nm:
+                    out["enemy_name"] = nm.group(1).strip()
+                else:
+                    pm2 = re.match(r"^([A-Z][a-z]{2,}(?:\s+[A-Z][A-Za-z0-9]*)?)$", edesc)
+                    if pm2:
+                        out["enemy_name"] = pm2.group(1).strip()
+                    else:
+                        out["enemy_name"] = " ".join(edesc.split()[:3]).title()
+                el = edesc.lower()
+                is_giant_mod = any(k in el for k in ("giant", "higante", "titan", "dambuhala", "huge", "colossal"))
+                for sp_kw, sp_val, sc_val in [
+                    (["robot", "mecha", "cyborg", "android"], "robot", 2.35 if is_giant_mod else 1.28),
+                    (["monster", "halimaw", "beast", "dragon"], "monster", 2.25 if is_giant_mod else 1.65),
+                    (["demon", "demonyo", "devil"], "demon", 2.15 if is_giant_mod else 1.45),
+                    (["giant", "higante", "titan", "dambuhala"], "giant", 2.35),
+                    (["alien"], "alien", 1.15),
+                    (["ghost", "multo"], "ghost", 1.12),
+                    (["shadow", "anino", "dark"], "shadow", 1.25),
+                    (["knight", "mandirigma"], "knight", 1.18),
+                    (["zombie"], "zombie", 1.12),
+                ]:
+                    if any(k in el for k in sp_kw):
+                        out["enemy_species"] = sp_val
+                        out["enemy_scale"] = sc_val
+                        break
+                ep_det, _ = _detect_story_superpower(el)
+                if ep_det != "none":
+                    out["enemy_power"] = ep_det
+                break
+
+    # 5. Friend / Ally name extraction
+    fm = re.search(
+        r"(?:his|her|their)\s+(?:best\s+)?(?:friend|sidekick|partner|sister|brother|coach|lola|lolo)\s+(?:is\s+|named\s+)?([A-Z][a-z]{2,}(?:\s+[A-Z][a-z]{2,})?)",
+        w,
+    )
+    if fm:
+        out["friend_name"] = fm.group(1).strip()
+
+    # 6. Twist & Ending extraction
+    tm = re.search(r"(?:the\s+|plot\s+)?twist\s*(?:is|:)\s*([^\n!?]+(?:[.!?])?)", w, flags=re.IGNORECASE)
+    if tm:
+        out["twist_text"] = tm.group(1).strip(" .!?,;:-")
+    end_m = re.search(
+        r"(?:(?:the\s+)?ending\s*(?:is|:)|in\s+the\s+end\s*[,:]?|at\s+the\s+end\s*[,:]?|sa\s+dulo\s*[,:]?)\s*([^\n!?]+)",
+        w,
+        flags=re.IGNORECASE,
+    )
+    if end_m:
+        out["ending_text"] = end_m.group(1).strip(" .!?,;:-")
+
+    # 7. Feel / Tone detection (combining explicit 'What you want' tone words + Kind pill)
+    if any(k in low_w for k in ("scary", "horror", "creepy", "terrifying", "nakakatakot", "kilabot")) or story_kind == "scary":
+        out["feel_tone"] = "scary"
+    elif any(k in low_w for k in ("funny", "comedy", "hilarious", "nakakatawa", "parody", "heartwarming", "touching", "wholesome")):
+        out["feel_tone"] = "daily_life"
+    elif story_kind == "explainer" or any(k in low_w for k in ("explain", "true story", "facts", "documentary", "history")):
+        out["feel_tone"] = "explainer"
+    elif story_kind in ("daily_life", "mystery", "scary", "explainer"):
+        out["feel_tone"] = story_kind
+
+    # 8. Remaining narrative plot sentences from 'What you want' (exclude pure appearance/stub lines!)
+    if w:
+        raw_sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n+", w) if len(s.strip().split()) >= 3]
+        for s in raw_sents:
+            sl = s.lower().strip(" .!?,;:-")
+            if re.match(r"^(?:his|her|the)?\s*(?:enemy|villain|twist|ending)\s*$", sl):
+                continue  # Skip unfinished trailing stubs like "His enemy"
+            # Skip pure hair/outfit appearance-only sentences (already woven via appearance_phrase!)
+            is_pure_appearance = bool(
+                re.search(r"\b(?:hair|buhok|jersey|shirt|hoodie|jacket|glasses|cape)\b", sl)
+                and not re.search(r"\b(?:power|enemy|villain|twist|ending|saves?|fights?|defeats?|discovers?|finds?|secret|curse|haunted|birthday|spoon|friend|family|town|city|dies?|wins?|loses?)\b", sl)
+            )
+            is_pure_tone = len(sl.split()) <= 5 and bool(
+                re.search(r"\b(?:funny|touching|scary|dark|sad|emotional|epic|wholesome|comedy|horror|mystery|action|sweet|heartwarming)\b", sl)
+            ) and not re.search(r"\b(?:who|that|where|when|saves?|finds?|enemy|power|lola|boy|girl|man|woman|hero|town)\b", sl)
+            if not is_pure_appearance and not is_pure_tone:
+                out["extra_beats"].append(s.rstrip(".") + ".")
+    return out
+
+
 def _apply_explicit_character_traits(story: StoryConfig, rule_text: str, visual_notes: str = "") -> None:
-    """Honor explicit user character appearance prompts (e.g. 'red hair', 'blue hoodie', 'glasses', 'cape', 'crown')."""
+    """Honor explicit user character appearance prompts (e.g. 'red hair', 'yellow basketball jersey', 'glasses', 'cape', 'enemy')."""
     if not story.cast:
         return
     combined = f"{rule_text} {visual_notes}".strip()
@@ -509,6 +781,7 @@ def _apply_explicit_character_traits(story: StoryConfig, rule_text: str, visual_
         return
     low = combined.lower()
     lead = next((c for c in story.cast if c.id == "lead"), story.cast[0])
+    directives = _parse_what_you_want(rule_text, visual_notes, story_kind=story.story_kind, language=story.language)
 
     # 1. Explicit Lead Name (extracted from rule_text / visual_notes — never polluted by 'Sa Bayang Ito')
     explicit_lead, _ = _extract_prompt_lead_and_place(rule_text, visual_notes)
@@ -516,32 +789,29 @@ def _apply_explicit_character_traits(story: StoryConfig, rule_text: str, visual_
         lead.name = explicit_lead
 
     # 2. Explicit Hair Color ("red hair", "pulang buhok", "blonde", "white hair", etc.)
-    hair_color_map = [
-        (["red hair", "pulang buhok", "crimson hair", "ginger hair", "fiery hair"], "#dc2626"),
-        (["blue hair", "asul na buhok", "cyan hair"], "#2563eb"),
-        (["blonde", "yellow hair", "gold hair", "golden hair", "dilaw na buhok"], "#facc15"),
-        (["white hair", "silver hair", "puting buhok", "gray hair", "grey hair"], "#f8fafc"),
-        (["green hair", "berdeng buhok"], "#16a34a"),
-        (["purple hair", "violet hair", "ubeng buhok"], "#9333ea"),
-        (["pink hair", "rosas na buhok"], "#ec4899"),
-        (["orange hair"], "#f97316"),
-        (["black hair", "itim na buhok"], "#111827"),
-    ]
-    explicit_hair_hex = None
-    for kws, hx in hair_color_map:
-        if any(k in low for k in kws):
-            lead.hair_color = hx
-            explicit_hair_hex = hx
-            break
-    # If user asked for red hair, ensure shirt color is vivid contrasting heroic royal blue + gold accent!
-    if explicit_hair_hex == "#dc2626":
+    explicit_hair_hex = directives.get("hair_color")
+    if explicit_hair_hex:
+        lead.hair_color = explicit_hair_hex
+        if lead.hair_style in ("none", "cap", "beanie", "straw_hat", "beret", "bandana"):
+            lead.hair_style = "spiky"
+
+    # 3. Explicit Clothing Color, Outfit & 3D Prop (e.g. "yellow basketball jersey" + basketball prop!)
+    if directives.get("shirt_color"):
+        lead.shirt_color = directives["shirt_color"]
+    elif explicit_hair_hex == "#dc2626":
         if lead.shirt_color.lower() in ("#dc2626", "#ef4444", "#b91c1c", "#e11d48", "#be123c", "#db2777", "#ea580c", "#d97706"):
             lead.shirt_color = "#1d4ed8"
         lead.accent_color = "#facc15"
-        if lead.hair_style in ("none", "cap", "beanie", "straw_hat", "beret", "bandana"):
-            lead.hair_style = "spiky"  # Always show the requested hair color openly instead of hiding it under a hat!
+    if directives.get("accent_color"):
+        lead.accent_color = directives["accent_color"]
+    if directives.get("outfit"):
+        lead.outfit = directives["outfit"]  # type: ignore[assignment]
+        if lead.outfit == "jersey":
+            lead.accessory = "none"
+    if directives.get("prop_item"):
+        lead.prop_item = directives["prop_item"]
 
-    # 3. Hair style & headwear
+    # 4. Hair style & headwear
     for kw, hs in [
         ("long hair", "long"), ("mahabang buhok", "long"), ("curly", "curly"), ("kulot", "curly"),
         ("spiky", "spiky"), ("ponytail", "ponytail"), ("beanie", "beanie"), ("crown", "crown"),
@@ -552,20 +822,35 @@ def _apply_explicit_character_traits(story: StoryConfig, rule_text: str, visual_
             lead.hair_style = hs  # type: ignore[assignment]
             break
 
-    # 4. Glasses, Cape, Outfit, Accessory
+    # 5. Glasses, Cape, Outfit, Accessory
     if any(k in low for k in ("glasses", "salamin", "eyeglasses")):
         lead.glasses = True
     if any(k in low for k in ("cape", "kapa", "cloak")):
         lead.cape = True
     if any(k in low for k in ("satchel", "sling bag")):
         lead.accessory = "satchel"
-    for kw, of in [
-        ("superhero", "superhero"), ("armor", "superhero"), ("mage", "mage"), ("wizard", "mage"),
-        ("robe", "mage"), ("suit", "suit"), ("hoodie", "hoodie"), ("labcoat", "labcoat"), ("dress", "dress"),
-    ]:
-        if kw in low:
-            lead.outfit = of  # type: ignore[assignment]
-            break
+    if not directives.get("outfit"):
+        for kw, of in [
+            ("jersey", "jersey"), ("superhero", "superhero"), ("armor", "superhero"), ("mage", "mage"), ("wizard", "mage"),
+            ("robe", "mage"), ("suit", "suit"), ("hoodie", "hoodie"), ("labcoat", "labcoat"), ("dress", "dress"),
+        ]:
+            if kw in low:
+                lead.outfit = of  # type: ignore[assignment]
+                break
+
+    # 6. Apply custom Enemy traits directly onto rival/elder character!
+    if directives.get("enemy_desc") or directives.get("enemy_name"):
+        rival = next((c for c in story.cast if c.id == "elder"), None)
+        if rival:
+            if directives.get("enemy_name"):
+                rival.name = directives["enemy_name"]
+            if directives.get("enemy_species") and directives["enemy_species"] != "human":
+                rival.species = directives["enemy_species"]  # type: ignore[assignment]
+            if directives.get("enemy_scale"):
+                rival.scale = float(directives["enemy_scale"])
+            if directives.get("enemy_power") and directives["enemy_power"] != "none":
+                rival.superpower = directives["enemy_power"]  # type: ignore[assignment]
+                rival.power_color = _POWER_DEFAULT_COLORS.get(rival.superpower, "#a855f7")
 
 
 def _enforce_sa_bayang_ito_and_quality(story: StoryConfig, visual_notes: str = "") -> StoryConfig:
@@ -587,30 +872,39 @@ def _enforce_sa_bayang_ito_and_quality(story: StoryConfig, visual_notes: str = "
                     narr = f"Sa bayang ito, {narr}"
             s0.narration = narr
 
-    # Auto-detect superpower from USER PROMPT FIRST so generic words like 'dilim' in fallback narration never hijack it!
-    hero_pow, rival_pow = _detect_story_superpower(prompt_text.lower())
+    # Auto-detect superpower from USER PROMPT / 'What you want' FIRST so generic words never hijack it!
+    directives = _parse_what_you_want(story.rule, visual_notes, story_kind=story.story_kind, language=story.language)
+    hero_pow = directives.get("power_visual_type") or "none"
+    rival_pow = directives.get("enemy_power") or "shadow_aura"
+    if hero_pow == "none":
+        hero_pow, rival_pow = _detect_story_superpower(prompt_text.lower())
     if hero_pow == "none":
         narr_sample = " ".join(sc.narration for sc in story.scenes[:6]).lower()
         hero_pow, rival_pow = _detect_story_superpower(narr_sample)
     all_low = (prompt_text + " " + " ".join(sc.narration for sc in story.scenes[:6])).lower()
     has_sword = any(k in all_low for k in ("sword", "espada", "blade", "knight", "katana"))
-    explicit_outfit_req = any(k in prompt_text.lower() for k in ("labcoat", "suit", "hoodie", "dress", "mage", "wizard", "robe"))
+    explicit_outfit_req = bool(directives.get("outfit")) or any(
+        k in prompt_text.lower() for k in ("jersey", "labcoat", "suit", "hoodie", "dress", "mage", "wizard", "robe", "jacket", "shirt")
+    )
 
     if hero_pow != "none" and story.cast:
         lead = next((c for c in story.cast if c.id == "lead"), story.cast[0])
-        if lead.superpower == "none":
+        if lead.superpower == "none" or directives.get("custom_power_desc"):
             lead.superpower = hero_pow  # type: ignore[assignment]
-        if not lead.power_color:
+        if directives.get("power_color_hint"):
+            lead.power_color = directives["power_color_hint"]
+        elif not lead.power_color:
             lead.power_color = _POWER_DEFAULT_COLORS.get(lead.superpower, "#38bdf8")
-        lead.cape = True
+        # Only add cape automatically if NOT wearing a basketball/sports jersey (unless user asked for cape!)
+        if lead.outfit != "jersey" or any(k in prompt_text.lower() for k in ("cape", "kapa", "cloak")):
+            lead.cape = True
         if not explicit_outfit_req:
             lead.outfit = "mage" if lead.superpower in ("telekinesis", "time_freeze", "shadow_aura") else "superhero"
-            if lead.outfit == "superhero":
-                # Show the hero chest emblem & clean superhero face unless user explicitly asked for glasses/scarf!
-                if not any(k in prompt_text.lower() for k in ("glasses", "salamin", "eyeglasses")):
-                    lead.glasses = False
-                if not any(k in prompt_text.lower() for k in ("scarf", "backpack", "bag", "satchel")):
-                    lead.accessory = "none"
+        if lead.outfit in ("superhero", "jersey"):
+            if not any(k in prompt_text.lower() for k in ("glasses", "salamin", "eyeglasses")):
+                lead.glasses = False
+            if not any(k in prompt_text.lower() for k in ("scarf", "backpack", "bag", "satchel")):
+                lead.accessory = "none"
         if len(story.cast) > 1:
             # Prefer elder as main villain/rival if present, else second cast member
             rival = next((c for c in story.cast if c.id == "elder"), None) or next((c for c in story.cast if c.id != lead.id), None)
@@ -2088,9 +2382,11 @@ def _build_archetype(
     elder: str,
     kid: str,
     world: dict[str, Any],
+    directives: Optional[dict[str, Any]] = None,
 ) -> dict[str, Any]:
-    """Build a premise-specific narrative bible aligned with the story's unique cast & world."""
-    r = clean_rule.lower()
+    """Build a premise-specific narrative bible aligned with the user's 'What you want' brief, cast & world."""
+    d = directives or {}
+    r = f"{clean_rule} {d.get('raw', '')}".lower()
     is_law = _is_prohibition_rule(clean_rule)
     hub_tagalog = {
         "night_market": "pamilihan",
@@ -2099,8 +2395,8 @@ def _build_archetype(
         "forest_shrine": "gubat",
     }.get(world["hub_loc"], "bayan")
 
-    # 0b. VIRAL TIKTOK "IN THIS TOWN" GIANTS / GIANT ROBOTS / MONSTERS / SCI-FI CREATURES!
-    if _has_word(r, ["giant", "giants", "higante", "higanteng", "dambuhala", "dambuhalang", "titan", "robot", "robots", "mecha", "cyborg", "monster", "monsters", "halimaw", "alien", "aliens", "angel", "anghel", "demon", "demonyo", "demonyong", "knight", "mandirigma"]):
+    # 0b. VIRAL TIKTOK "IN THIS TOWN" GIANTS / GIANT ROBOTS / MONSTERS (only when no custom hero superpower brief overrides it!)
+    if not (d.get("custom_power_desc") or _detect_story_superpower(clean_rule.lower())[0] != "none") and _has_word(clean_rule.lower(), ["giant", "giants", "higante", "higanteng", "dambuhala", "dambuhalang", "titan", "robot", "robots", "mecha", "cyborg", "monster", "monsters", "halimaw", "alien", "aliens", "angel", "anghel", "demon", "demonyo", "demonyong", "knight", "mandirigma"]):
         is_robot_story = _has_word(r, ["robot", "robots", "mecha", "cyborg", "machine", "android"])
         is_giant_story = _has_word(r, ["giant", "giants", "higante", "higanteng", "dambuhala", "dambuhalang", "titan", "taller than buildings"])
         creature_tl = "higanteng robot" if (is_robot_story and is_giant_story) else ("mga robot" if is_robot_story else ("mga higante" if is_giant_story else "mga halimaw"))
@@ -2180,9 +2476,10 @@ def _build_archetype(
             "outro_cta": f"Isa-isang bumukas ang lahat ng pinto ng bunker sa buong {town_name}, at may bumulong sa dilim: 'Nagsimula na ang Phase 2.' Kung ikaw si {lead}, ililigtas mo pa ba sila? I-comment mo!",
         }
 
-    # 0c. SUPERHERO / SAVIOUR / SUPERPOWER EPIC (Vibrant Outdoor Creatory Hero Action!)
-    hero_pow_det, _ = _detect_story_superpower(r)
-    if hero_pow_det != "none" and not _has_word(r, ["bunker", "zombie", "apocalypse", "anino", "manika", "numero", "countdown"]):
+    # 0c. SUPERHERO / SAVIOUR / SUPERPOWER EPIC (100% Driven by 'What you want': custom power, outfit, enemy, twist, ending!)
+    custom_pow = (d.get("custom_power_desc") or "").strip()
+    hero_pow_det = d.get("power_visual_type") or _detect_story_superpower(r)[0]
+    if (custom_pow or hero_pow_det != "none") and not _has_word(clean_rule.lower(), ["bunker", "zombie", "apocalypse", "anino", "manika", "numero", "countdown"]):
         pow_tl_map = {
             "lightning": "kidlat",
             "fire": "apoy",
@@ -2195,12 +2492,55 @@ def _build_archetype(
             "shadow_aura": "kapangyarihan ng anino",
             "golden_aura": "gintong kapangyarihan",
         }
-        pow_tl = pow_tl_map.get(hero_pow_det, "kidlat")
+        is_bball = d.get("prop_item") == "basketball" or "basketball" in custom_pow.lower()
+        pow_tl = custom_pow if custom_pow else pow_tl_map.get(hero_pow_det, "kidlat")
+        look_bits = [x for x in (d.get("hair_phrase_tl"), d.get("outfit_phrase_tl")) if x]
+        look_intro = f"—kilala sa kanyang {' at '.join(look_bits)}—" if look_bits else "—"
+        enemy_desc = (d.get("enemy_desc") or "").strip()
+        enemy_intro = f"{elder} ({enemy_desc})" if (enemy_desc and elder.lower() not in enemy_desc.lower() and len(enemy_desc.split()) > 2) else elder
+        feel_tone = d.get("feel_tone") or "mystery"
+        twist_txt = (d.get("twist_text") or "").strip()
+        ending_txt = (d.get("ending_text") or "").strip()
+        extra_beats = [b for b in (d.get("extra_beats") or []) if b and b.lower() not in (custom_pow.lower(), enemy_desc.lower())]
+
+        if is_bball:
+            s1 = f"Sa bayang ito ng {town_name}, kilalanin si {lead}{look_intro}isang ordinaryong manlalaro na biglang nagising ang kakaibang kapangyarihan gamit ang {pow_tl} upang iligtas ang lahat!"
+            s3 = f"Mula sa tuktok ng bubong sa {town_name}, pinaikot ni {lead} ang kanyang nagbabagang {pow_tl} habang dumadaloy ang nakakabulag na enerhiya sa kanyang mga palad!"
+            s5 = f"Biglang lumitaw ang malupit na kalabang si {enemy_intro} at tinangkang saktan si {kid}—ngunit agad humarang si {lead} at naglabas ng kumikinang na kalasag ng enerhiya gamit ang kanyang {pow_tl}!"
+            s6 = f"Sa isang malakas na pagtalon na parang dambuhalang dunk, lumipad si {lead} sa ibabaw ng tulay at mga gusali ng {town_name} habang nag-iiwan ng nagbabagang bakas ng {pow_tl} sa hangin!"
+            s7 = f"Bumagsak si {lead} sa gitna ng pangunahing kalsada nang parang thunder dunk—at yumanig ang buong kalye na nagpaurong sa mga alagad ni {elder}!"
+            s9 = f"Pinagsama ni {lead} ang buong lakas ng kanyang {pow_tl} at ibinato ang dambuhalang nagbabagang tira ng enerhiya na tumama nang direkta kay {elder}!"
+        else:
+            s1 = f"Sa bayang ito ng {town_name}, kilalanin si {lead}{look_intro}isang bayani na biglang nagising ang taglay na kapangyarihan gamit ang {pow_tl} upang iligtas ang buong bayan!"
+            s3 = f"Mula sa tuktok ng bubong sa {town_name}, naramdaman ni {lead} ang nakakabulag na lakas ng {pow_tl} na dumadaloy at kumikislap sa kanyang mga palad!"
+            s5 = f"Biglang lumitaw ang malupit na kalabang si {enemy_intro} at tinangkang saktan si {kid}—ngunit agad humarang si {lead} gamit ang kalasag ng enerhiya ng {pow_tl}!"
+            s6 = f"Sa isang malakas na pagtalon, lumipad si {lead} sa ibabaw ng tulay at mga gusali ng {town_name} habang nag-iiwan ng kumikislap na bakas ng {pow_tl} sa hangin!"
+            s7 = f"Bumagsak si {lead} sa gitna ng pangunahing kalsada nang may napakalakas na yanig mula sa {pow_tl}—at napaurong ang lahat ng panganib sa harap niya!"
+            s9 = f"Pinagsama ni {lead} ang buong lakas ng {pow_tl} sa kanyang dalawang kamay at nagpakawala ng dambuhalang sinag ng enerhiya na tumama nang direkta kay {elder}!"
+
+        s2 = f"Tahimik at masigla noon ang bawat kalye ng {town_name}, hanggang sa dumilim ang ulap at sumalakay ang mapanganib na banta ni {enemy_intro}!"
+        s4 = f"Nagbabala si {friend}: '{lead}, sinusugod ni {elder} ang pamilihan—delikado!' Ngunit ngumiti si {lead}: 'Hindi ko hahayaang masaktan ang mga taga-{town_name} habang hawak ko ang {pow_tl}!'"
+        s8 = (
+            f"Ngunit doon lumabas ang nakakagulat na katotohanan: {twist_txt}!"
+            if twist_txt
+            else f"Sa isang kisap-mata, naglaho si {lead} at biglang sumulpot sa likuran ni {elder} sa gilid ng pantalan bago pa ito makaganti!"
+        )
+        s10 = (
+            f"Sa huli, nagtagumpay si {lead}: {ending_txt}! Naghiyawan sina {friend}, {kid}, at buong {town_name}!"
+            if ending_txt
+            else f"Nawasak ang masamang plano ni {elder} at muling sumikat ang araw sa buong {town_name}! Naghiyawan sina {friend}, {kid}, at lahat ng mamamayan sa tagumpay ni {lead}!"
+        )
+        s11 = f"Nakatayo ngayon si {lead} sa tuktok ng {town_name} habang nagliliyab pa rin ang kapangyarihan ng {pow_tl}—pero may mas malakas pang kalaban na parating! Ready ka na ba sa Part 2? I-comment mo!"
+
+        # If user wrote extra custom plot notes in 'What you want' (not already used), weave them into s2/s4!
+        if extra_beats and not twist_txt and len(extra_beats) >= 2:
+            s4 = f"Nang lumala ang sitwasyon sa {town_name}, {extra_beats[-1]} Sigaw ni {friend}: '{lead}, ikaw na lang ang pag-asa natin!'"
+
         return {
             "kind": "superhero_saviour",
-            "bgm_mood": "tense",
-            "hook_mood": "day",
-            "day_mood": "day",
+            "bgm_mood": "eerie" if feel_tone == "scary" else ("quirky" if feel_tone == "daily_life" else "tense"),
+            "hook_mood": "night" if feel_tone == "scary" else "day",
+            "day_mood": "sunset" if feel_tone == "scary" else "day",
             "dusk_mood": "sunset",
             "night_mood": "night",
             "alert_mood": "storm",
@@ -2210,18 +2550,18 @@ def _build_archetype(
             "secret_loc": "town_plaza",
             "house_height_mode": "varied",
             "streetlight_color": "#ffd98a",
-            "climax_light": "#38bdf8",
-            "cold_open": f"Sa bayang ito ng {town_name}, kilalanin si {lead}—isang ordinaryong kabataan na biglang nagising ang taglay na kapangyarihan ng {pow_tl} upang iligtas ang lahat!",
-            "hook_intro": f"Tahimik at masigla noon ang bawat kalye ng {town_name}, hanggang sa dumilim ang ulap at dumating ang mapanganib na banta na kayang dumurog sa buong bayan!",
-            "personal_stake": f"Mula sa tuktok ng bubong sa {town_name}, naramdaman ni {lead} ang nakakabulag na kislap ng {pow_tl} na dumadaloy sa kanyang mga palad!",
-            "home_dialogue": f"Nagbabala si {friend}: '{lead}, sinusugod ng maitim na kapangyarihan ang pamilihan—delikado!' Ngunit ngumiti si {lead}: 'Hindi ko hahayaang masaktan ang mga taga-{town_name}!'",
-            "elder_lore": f"Biglang lumitaw ang malupit na si {elder} na nababalot ng maitim na anino at tinangkang saktan si {kid}—ngunit agad humarang si {lead} gamit ang kalasag ng liwanag!",
-            "rooftop_clue": f"Sa isang malakas na pagtalon, lumipad si {lead} sa ibabaw ng tulay at mga gusali ng {town_name} habang nag-iiwan ng kumikislap na bakas ng {pow_tl} sa hangin!",
-            "bridge_clue": f"Bumagsak si {lead} sa gitna ng pangunahing kalsada nang may napakalakas na yanig—at napaurong ang lahat ng masasamang anino sa harap niya!",
-            "curfew_panic": f"Sa isang kisap-mata, naglaho si {lead} sa bilis ng kidlat at biglang sumulpot sa likuran ni {elder} sa gilid ng pantalan!",
-            "alley_sneak": f"Pinagsama ni {lead} ang buong lakas ng {pow_tl} sa kanyang dalawang kamay at nagpakawala ng dambuhalang sinag ng enerhiya na tumama nang direkta sa kalaban!",
-            "friend_warn": f"Nawasak ang maitim na sumpa at muling sumikat ang maliwanag na araw sa buong {town_name}! Naghiyawan sina {friend}, {kid}, at lahat ng mamamayan sa tagumpay ni {lead}!",
-            "kid_danger": f"Nakatayo ngayon si {lead} sa tuktok ng {town_name} habang kumikislap pa rin ang kanyang kapangyarihan—pero may mas malakas pang kalaban na parating! Ready ka na ba sa Part 2? I-comment mo!",
+            "climax_light": d.get("power_color_hint") or "#38bdf8",
+            "cold_open": s1,
+            "hook_intro": s2,
+            "personal_stake": s3,
+            "home_dialogue": s4,
+            "elder_lore": s5,
+            "rooftop_clue": s6,
+            "bridge_clue": s7,
+            "curfew_panic": s8,
+            "alley_sneak": s9,
+            "friend_warn": s10,
+            "kid_danger": s11,
             "eruption": "",
             "rescue": "",
             "violation": "",
@@ -2230,7 +2570,61 @@ def _build_archetype(
             "chamber_reveal": "",
             "confession": "",
             "climax_sky": "",
-            "outro_cta": f"Nakatayo ngayon si {lead} sa tuktok ng {town_name} habang kumikislap pa rin ang kanyang kapangyarihan—pero may mas malakas pang kalaban na parating! Ready ka na ba sa Part 2? I-comment mo!",
+            "outro_cta": s11,
+        }
+
+    # 0d. USER-DRIVEN 'WHAT YOU WANT' CUSTOM STORY (for non-superhero Daily life / Mystery / Scary / Explainer briefs!)
+    if d.get("has_notes") and not _has_word(clean_rule.lower(), ["bunker", "zombie", "apocalypse", "anino", "manika", "numero", "countdown", "ulan", "tahimik"]):
+        feel_tone = d.get("feel_tone") or "daily_life"
+        look_bits = [x for x in (d.get("hair_phrase_tl"), d.get("outfit_phrase_tl")) if x]
+        look_txt = f" na may {' at '.join(look_bits)}" if look_bits else ""
+        beats = list(d.get("extra_beats") or [])
+        main_idea = beats[0] if beats else d.get("raw", clean_rule)
+        mid_idea = beats[1] if len(beats) > 1 else f"Unti-unting napansin ni {friend} na may mas malalim na kuwento sa likod ng ginagawa ni {lead}."
+        twist_txt = d.get("twist_text") or (beats[2] if len(beats) > 2 else f"Doon nabunyag ang lihim na matagal nang itinatago sa {town_name}!")
+        ending_txt = d.get("ending_text") or (beats[-1] if len(beats) > 3 else f"Sa huli, hindi malilimutan ng buong {town_name} ang aral mula sa kuwento ni {lead}!")
+        enemy_txt = d.get("enemy_desc") or elder
+        is_scary = feel_tone == "scary"
+        is_explainer = feel_tone == "explainer"
+        return {
+            "kind": "custom",
+            "bgm_mood": "eerie" if is_scary else ("quirky" if feel_tone == "daily_life" else "mysterious"),
+            "hook_mood": "night" if is_scary else "day",
+            "day_mood": "sunset" if is_scary else "day",
+            "dusk_mood": "sunset",
+            "night_mood": "night",
+            "alert_mood": "eerie" if is_scary else "sunset",
+            "sky_anomaly": "red_moon" if is_scary else "none",
+            "prop_type": "warning_sign",
+            "prop_label": town_name.upper(),
+            "secret_loc": "town_plaza",
+            "house_height_mode": "varied",
+            "streetlight_color": "#ffd98a",
+            "climax_light": "#f97316",
+            "cold_open": (
+                f"Sa bayang ito ng {town_name}, alam mo ba ang totoong kuwento tungkol kay {lead}{look_txt}? {main_idea}"
+                if is_explainer
+                else f"Sa bayang ito ng {town_name}, kilalanin si {lead}{look_txt}. {main_idea}"
+            ),
+            "hook_intro": f"Noong una ay parang simpleng araw lang ito sa {town_name}, pero mabilis na nagbago ang lahat nang lumabas ang tungkol kay {clean_rule}!",
+            "personal_stake": mid_idea,
+            "home_dialogue": f"Nagtanong si {friend}: '{lead}, sigurado ka ba sa nakita natin?' Sagot ni {lead}: 'Kailangan nating alamin ang totoo bago pa mahuli ang lahat!'",
+            "elder_lore": f"Humarap sa kanila si {enemy_txt} at nagsalita nang seryoso tungkol sa hindi inaasahang pangyayari sa {town_name}.",
+            "rooftop_clue": f"Mula sa mataas na bahagi ng {town_name}, nakita ni {lead} ang eksaktong palatandaan na magdudugtong sa buong kuwento!",
+            "bridge_clue": f"Lumapit si {kid} at ibinigay ang huling piraso ng ebidensya: '{lead_honorific} {lead}, tignan po ninyo ito!'",
+            "curfew_panic": f"Pagsapit ng gabi sa {town_name}, biglang bumilis ang tibok ng dibdib ng lahat habang papalapit ang malaking rebelasyon!",
+            "alley_sneak": f"Nagpatuloy si {lead} sa gitna ng tahimik na kalye upang harapin nang direkta ang katotohanan.",
+            "friend_warn": f"Sumunod si {friend}: '{lead}, handa ka na ba sa malalaman natin?' Tumango si {lead} at naglakad pasulong.",
+            "kid_danger": f"Nakatutok ang mga mata ni {kid} at ng buong {town_name} sa susunod na mangyayari!",
+            "eruption": f"Biglang nagbago ang ihip ng hangin—at doon lumabas ang pinakamalaking rebelasyon: {twist_txt}",
+            "rescue": f"Kumilos agad si {lead} nang buong puso upang ayusin ang sitwasyon at protektahan ang mga mahal niya sa buhay!",
+            "violation": f"Hindi makapaniwala sina {friend} at {elder} sa ginawang desisyon ni {lead} sa harap ng buong bayan!",
+            "closeup_terror": f"Sa isang tahimik ngunit matinding sandali, nagkatitigan sila habang unti-unting naglilinaw ang lahat: {twist_txt}",
+            "loophole": f"Doon naisip ni {lead} ang natatanging paraan upang tapusin nang maayos ang lahat ng nangyari sa {town_name}!",
+            "chamber_reveal": f"Lahat ng tanong mula simula ng kuwento ay biglang nasagot sa isang hindi inaasahang tagpo!",
+            "confession": f"Inamin ni {elder} ang buong dahilan sa harap nina {lead} at {friend}—at naging emosyonal ang buong paligid.",
+            "climax_sky": f"Sa wakas, dumating ang pinakahihintay na wakas: {ending_txt}",
+            "outro_cta": f"{ending_txt} Kung ikaw si {lead}, ano ang mararamdaman mo? I-comment mo sa baba!",
         }
 
     # 1. LIVING SHADOWS / MIDNIGHT DOPPELGANGERS
@@ -2584,10 +2978,12 @@ def _build_english_archetype(
     friend: str,
     elder: str,
     kid: str,
+    directives: Optional[dict[str, Any]] = None,
 ) -> dict[str, Any]:
-    """Viral first-person English mystery script matching reference video cadence ('In this town...')."""
-    r = clean_rule.lower()
-    is_bunker = _has_word(r, ["bunker", "zombie", "apocalypse", "subject zero", "underground"])
+    """Viral English script driven directly by the user's Topic + 'What you want' creative brief."""
+    d = directives or {}
+    r = f"{clean_rule} {d.get('raw', '')}".lower()
+    is_bunker = _has_word(clean_rule.lower(), ["bunker", "zombie", "apocalypse", "subject zero", "underground"])
     kind = "bunker_apocalypse" if is_bunker else (
         "shadow" if _has_word(r, ["shadow", "shadows", "midnight", "dark"]) else
         "timer" if _has_word(r, ["number", "timer", "clock", "age", "countdown"]) else
@@ -2634,8 +3030,9 @@ def _build_english_archetype(
             "outro_cta": f"Across {town_name}, every bunker door unlocked at once, and a voice whispered: Phase two has begun. Would you save them? Comment below!",
         }
 
-    hero_pow_en, _ = _detect_story_superpower(r)
-    if (not is_bunker) and hero_pow_en != "none":
+    custom_pow_en = (d.get("custom_power_desc") or "").strip()
+    hero_pow_en = d.get("power_visual_type") or _detect_story_superpower(r)[0]
+    if (not is_bunker) and (custom_pow_en or hero_pow_en != "none"):
         pow_en_map = {
             "lightning": "lightning",
             "fire": "blazing fire",
@@ -2648,12 +3045,49 @@ def _build_english_archetype(
             "shadow_aura": "shadow magic",
             "golden_aura": "golden aura",
         }
-        pow_en = pow_en_map.get(hero_pow_en, "lightning")
+        is_bball_en = d.get("prop_item") == "basketball" or "basketball" in custom_pow_en.lower()
+        pow_en = custom_pow_en if custom_pow_en else pow_en_map.get(hero_pow_en, "lightning")
+        look_bits_en = [x for x in (d.get("hair_phrase_en"), d.get("outfit_phrase_en")) if x]
+        look_en = f"—known for his {' and '.join(look_bits_en)}—" if look_bits_en else "—"
+        enemy_desc_en = (d.get("enemy_desc") or "").strip()
+        enemy_intro_en = f"{elder} ({enemy_desc_en})" if (enemy_desc_en and elder.lower() not in enemy_desc_en.lower() and len(enemy_desc_en.split()) > 2) else elder
+        twist_en = (d.get("twist_text") or "").strip()
+        ending_en = (d.get("ending_text") or "").strip()
+        feel_en = d.get("feel_tone") or "mystery"
+
+        if is_bball_en:
+            e1 = f"In {town_name}, meet {lead}{look_en}nobody believed his superpower of {pow_en} could save the whole town until chaos struck!"
+            e3 = f"High atop the {town_name} rooftop, {lead} spun his blazing {pow_en} as unstoppable energy surged through both palms!"
+            e5 = f"Wrapped in dark power, {enemy_intro_en} cornered young {kid}—until {lead} dropped in and summoned a radiant barrier with his {pow_en}!"
+            e6 = f"Leaping sky-high like a colossal dunk, {lead} soared straight over the {town_name} bridge leaving fiery {pow_en} trails behind!"
+            e7 = f"{lead} slammed down onto the cobblestone street with a thunderous dunk shockwave that sent {elder} reeling!"
+            e9 = f"Channeling every ounce of his {pow_en} power, {lead} fired a colossal blazing energy shot straight at {elder}!"
+        else:
+            e1 = f"In {town_name}, meet {lead}{look_en}who awakened unstoppable {pow_en} superpowers the day darkness came for the entire town!"
+            e3 = f"High above the skyline of {town_name}, {lead} felt blinding {pow_en} surge through both palms as his eyes began to glow!"
+            e5 = f"Wrapped in dark energy, {enemy_intro_en} cornered young {kid}—until {lead} dropped between them and summoned a blazing {pow_en} barrier!"
+            e6 = f"Launching off the bridge, {lead} soared straight into the sky above {town_name}, leaving crackling trails of {pow_en} behind!"
+            e7 = f"{lead} crashed back down onto the cobblestone street with a thunderous {pow_en} shockwave that shattered the darkness!"
+            e9 = f"Channeling every ounce of {pow_en}, {lead} unleashed a colossal energy blast straight through the storm at {elder}!"
+
+        e2 = f"Every cobblestone street of {town_name} had lived in peace, until {enemy_intro_en} cracked the sky open above the rooftops!"
+        e4 = f"{friend} warned desperately: '{lead}, {elder} is attacking the market!' {lead} grinned: 'Not while I have {pow_en}!'"
+        e8 = (
+            f"Then the shocking twist hit: {twist_en}!"
+            if twist_en
+            else f"In a blinding flash, {lead} blinked across the waterfront and reappeared right behind {elder} before the villain could react!"
+        )
+        e10 = (
+            f"In the end, {ending_en}! {friend}, {kid}, and all of {town_name} erupted in cheers for {lead}!"
+            if ending_en
+            else f"The dark storm shattered and sunlight flooded {town_name} again as {friend}, {kid}, and the whole town cheered for {lead}!"
+        )
+        e11 = f"Standing watch atop {town_name} with his {pow_en} still glowing, {lead} spotted an even bigger threat on the horizon—ready for Part 2? Comment below!"
         return {
             "kind": "superhero_saviour",
-            "bgm_mood": "tense",
-            "hook_mood": "day",
-            "day_mood": "day",
+            "bgm_mood": "eerie" if feel_en == "scary" else ("quirky" if feel_en == "daily_life" else "tense"),
+            "hook_mood": "night" if feel_en == "scary" else "day",
+            "day_mood": "sunset" if feel_en == "scary" else "day",
             "dusk_mood": "sunset",
             "night_mood": "night",
             "alert_mood": "storm",
@@ -2663,18 +3097,18 @@ def _build_english_archetype(
             "secret_loc": "town_plaza",
             "house_height_mode": "varied",
             "streetlight_color": "#ffd98a",
-            "climax_light": "#38bdf8",
-            "cold_open": f"In {town_name}, nobody expected {lead} to awaken unstoppable {pow_en} superpowers—until the day darkness came for the entire town!",
-            "hook_intro": f"Every cobblestone street of {town_name} had lived in peace, until violent dark energy cracked open above the rooftops!",
-            "personal_stake": f"High above the skyline, {lead} felt blinding {pow_en} surge through both palms as his eyes began to glow!",
-            "home_dialogue": f"{friend} warned desperately: '{lead}, the dark force is attacking the market!' {lead} stepped forward: 'Not while I am standing!'",
-            "elder_lore": f"Wrapped in shadow flames, {elder} cornered young {kid}—until {lead} dropped between them and summoned a blazing energy barrier!",
-            "rooftop_clue": f"Launching off the bridge, {lead} soared straight into the sky above {town_name}, leaving crackling trails of {pow_en} behind!",
-            "bridge_clue": f"{lead} crashed back down onto the cobblestone street with a thunderous shockwave that shattered the darkness!",
-            "curfew_panic": f"In a blinding flash, {lead} blinked across the waterfront and reappeared right behind {elder} before the villain could react!",
-            "alley_sneak": f"Channeling every ounce of {pow_en}, {lead} unleashed a colossal energy beam straight through the storm!",
-            "friend_warn": f"The dark clouds shattered and sunlight flooded {town_name} again as {friend}, {kid}, and the whole town cheered for their saviour, {lead}!",
-            "kid_danger": f"Standing watch atop {town_name}, {lead} felt a new signal pulsing on the horizon—because an even bigger threat is coming in Part 2! Comment below!",
+            "climax_light": d.get("power_color_hint") or "#38bdf8",
+            "cold_open": e1,
+            "hook_intro": e2,
+            "personal_stake": e3,
+            "home_dialogue": e4,
+            "elder_lore": e5,
+            "rooftop_clue": e6,
+            "bridge_clue": e7,
+            "curfew_panic": e8,
+            "alley_sneak": e9,
+            "friend_warn": e10,
+            "kid_danger": e11,
             "eruption": "",
             "rescue": "",
             "violation": "",
@@ -2683,7 +3117,55 @@ def _build_english_archetype(
             "chamber_reveal": "",
             "confession": "",
             "climax_sky": "",
-            "outro_cta": f"Standing watch atop {town_name}, {lead} felt a new signal pulsing on the horizon—because an even bigger threat is coming in Part 2! Comment below!",
+            "outro_cta": e11,
+        }
+
+    if (not is_bunker) and d.get("has_notes"):
+        feel_en = d.get("feel_tone") or "daily_life"
+        look_bits_en = [x for x in (d.get("hair_phrase_en"), d.get("outfit_phrase_en")) if x]
+        look_en = f" with {' and '.join(look_bits_en)}" if look_bits_en else ""
+        beats = list(d.get("extra_beats") or [])
+        main_idea = beats[0] if beats else d.get("raw", clean_rule)
+        mid_idea = beats[1] if len(beats) > 1 else f"{friend} soon realized there was much more to {lead}'s story than anyone in {town_name} guessed."
+        twist_en = d.get("twist_text") or (beats[2] if len(beats) > 2 else f"That was when the true secret behind {clean_rule} finally came out.")
+        ending_en_raw = d.get("ending_text") or (beats[-1] if len(beats) > 3 else f"Nobody in {town_name} ever forgot what {lead} did that day.")
+        ending_en = (ending_en_raw[0].upper() + ending_en_raw[1:]).rstrip(".") + "."
+        is_scary = feel_en == "scary"
+        return {
+            "kind": "custom",
+            "bgm_mood": "eerie" if is_scary else ("quirky" if feel_en == "daily_life" else "mysterious"),
+            "hook_mood": "night" if is_scary else "day",
+            "day_mood": "sunset" if is_scary else "day",
+            "dusk_mood": "sunset",
+            "night_mood": "night",
+            "alert_mood": "eerie" if is_scary else "sunset",
+            "sky_anomaly": "red_moon" if is_scary else "none",
+            "prop_type": "warning_sign",
+            "prop_label": town_name.upper(),
+            "secret_loc": "town_plaza",
+            "house_height_mode": "varied",
+            "streetlight_color": "#ffd98a",
+            "climax_light": "#f97316",
+            "cold_open": f"In {town_name}, meet {lead}{look_en}. {main_idea}",
+            "hook_intro": f"At first it seemed like an ordinary day in {town_name}, until everyone started talking about {clean_rule}.",
+            "personal_stake": mid_idea,
+            "home_dialogue": f"{friend} leaned in: '{lead}, are you sure about this?' {lead} nodded: 'We have to see it through to the end.'",
+            "elder_lore": f"{elder} stepped forward with a warning that changed how {lead} looked at everything in {town_name}.",
+            "rooftop_clue": f"Overlooking {town_name}, {lead} finally connected every clue together.",
+            "bridge_clue": f"Young {kid} ran up holding the missing piece of the puzzle: '{lead}, look what I found!'",
+            "curfew_panic": f"As evening fell across {town_name}, tension rose right before the big reveal.",
+            "alley_sneak": f"{lead} walked straight down the quiet street to face the truth head-on.",
+            "friend_warn": f"{friend} caught up: '{lead}, are you ready for what's waiting?' {lead} didn't hesitate.",
+            "kid_danger": f"All eyes in {town_name} turned toward {lead} as the decisive moment arrived.",
+            "eruption": f"Suddenly everything clicked into place—and the twist stunned everyone: {twist_en}",
+            "rescue": f"{lead} stepped up without hesitation to protect the people who mattered most.",
+            "violation": f"Neither {friend} nor {elder} expected what {lead} chose to do next.",
+            "closeup_terror": f"In one unforgettable silent moment, the truth sank in: {twist_en}",
+            "loophole": f"That was when {lead} found the exact answer nobody else had seen.",
+            "chamber_reveal": f"Every mystery from the very beginning finally fell into place.",
+            "confession": f"{elder} opened up at last in front of {lead} and {friend}.",
+            "climax_sky": f"And in the end, {ending_en}",
+            "outro_cta": f"{ending_en} If you were {lead}, what would you have done? Comment below!",
         }
 
     return {
@@ -2732,14 +3214,24 @@ def _try_gemini_screenwriter(
     api_key: str,
     language: str = "tl",
     research_dossier: Optional[dict[str, Any]] = None,
+    visual_notes: str = "",
+    story_kind: str = "mystery",
 ) -> Optional[StoryConfig]:
-    """Use Gemini 2.5 Flash grounded with live web research + learned Brain memory to author a StoryConfig."""
-    n_scenes = 4 if (0 < target_duration <= 45) else (8 if target_duration <= 105 else 20)
+    """Use Gemini 2.5 Flash grounded with user's 'What you want' brief + live web research to author a StoryConfig."""
+    n_scenes = 4 if (0 < target_duration <= 45) else (8 if target_duration <= 105 else 11)
     lang_note = (
-        f'Scene 1 MUST ALWAYS start with "Sa bayang ito," followed by gripping viral storytelling.'
+        f'Write vivid natural Tagalog narration! Scene 1 MUST start with "Sa bayang ito,".'
         if language == "tl"
-        else f'Scene 1 MUST ALWAYS start with "Sa bayang ito," followed by crisp, gripping viral English storytelling.'
+        else f'Write crisp, gripping viral English narration!'
     )
+    user_brief_block = ""
+    if visual_notes and visual_notes.strip():
+        user_brief_block = f"""
+USER'S "WHAT YOU WANT" CREATIVE BRIEF (HIGHEST PRIORITY — BASE THE ENTIRE STORY, FEEL, CHARACTERS, APPEARANCE, SUPERPOWERS, ENEMY, TWIST & ENDING DIRECTLY ON THIS!):
+\"\"\"{visual_notes.strip()}\"\"\"
+Story Kind / Feel selected: {story_kind}
+Every single detail above (character hair color, jersey/outfit color, exact superpower/weapon, enemy, twist, ending, tone) MUST appear clearly in BOTH the scene narrations AND the 3D cast configuration!
+"""
     try:
         anim_guide = get_animation_quality_guidance()
         guard_txt = "; ".join(anim_guide.get("guardrails") or [])
@@ -2762,8 +3254,9 @@ Accurate Character Appearance Hints: {lead_hint}
 Accurate 3D World & Background Hints: {world_hint}
 Make sure the protagonist's outfit, colors, headwear, accessories, town.biome, town.palette, and scene locations match these real-world details accurately!
 """
-    prompt = f"""You are an elite viral Roblox-Blender 3D animated short-film director (like viral 'In This Town...' / 'Sa Bayang Ito...' TikTok mini-movies).
-Author a complete validated JSON StoryConfig for this premise: "{clean_rule}"
+    prompt = f"""You are an elite viral 3D animated short-film director (like Creatory.cc viral Shorts).
+Author a complete validated JSON StoryConfig for this Topic: "{clean_rule}"
+{user_brief_block}
 {research_block}
 STRICT CINEMA DIRECTIVES:
 1. Exactly {n_scenes} scenes (target {int(target_duration)}s total, ~20-26 spoken words per scene). {lang_note}
@@ -2819,6 +3312,7 @@ def generate_story_from_rule(
     gemini_api_key: Optional[str] = None,
     enable_web_research: bool = True,
     visual_notes: str = "",
+    story_kind: str = "mystery",
 ) -> StoryConfig:
     """Turn ANY Tagalog/English premise OR full custom story plot into a storyboard."""
     valid_vstyles = (
@@ -2870,6 +3364,8 @@ def generate_story_from_rule(
             api_key=active_key,
             language=lang,
             research_dossier=research_dossier,
+            visual_notes=visual_notes,
+            story_kind=story_kind,
         )
         if ai_story is not None:
             ai_story.visual_style = eff_vstyle
@@ -2921,23 +3417,35 @@ def generate_story_from_rule(
             pass
         return custom_story
 
-    seed = _seed_from_text(clean_rule)
+    # Parse ALL user directives from 'What you want' (custom power, outfit, enemy, friend, feel, twist, ending) FIRST!
+    directives = _parse_what_you_want(clean_rule, visual_notes, story_kind=story_kind, language=lang)
+    seed = _seed_from_text(f"{clean_rule}|{visual_notes}")
     rng = random.Random(seed)
     used_leads, used_towns, used_biomes = _scan_existing_stories_usage(exclude_slug=story_slug)
 
-    # Pick a brand-new protagonist, contrasting friend, elder, kid, town & regional world setting!
-    # Honor explicit hero name & place from the user's prompt BEFORE writing narration!
+    # Pick a brand-new protagonist, contrasting friend, elder/enemy, kid, town & regional world setting!
+    # Honor explicit hero name, friend name, enemy & place from the user's Topic + 'What you want' BEFORE writing narration!
     lead_prof = dict(_pick_fresh(PROTAGONIST_ROSTER, used_leads, lambda x: x["name"], rng))
     explicit_lead, explicit_place = _extract_prompt_lead_and_place(clean_rule, visual_notes)
     if explicit_lead:
         lead_prof["name"] = explicit_lead
     contrasting_friends = [f for f in FRIEND_ROSTER if f["gender"] != lead_prof["gender"]]
-    friend_prof = rng.choice(contrasting_friends if contrasting_friends else FRIEND_ROSTER)
+    friend_prof = dict(rng.choice(contrasting_friends if contrasting_friends else FRIEND_ROSTER))
+    if directives.get("friend_name"):
+        friend_prof["name"] = directives["friend_name"]
     elder_prof = dict(rng.choice(ELDER_ROSTER))
     kid_prof = rng.choice(KID_ROSTER)
 
-    # For superhero/saviour epics, upgrade the rival into a menacing dark-aura villain instead of a friendly elder!
-    if _detect_story_superpower(clean_rule.lower())[0] != "none":
+    # For superhero/saviour epics OR when user explicitly specifies an enemy, upgrade rival cleanly!
+    is_hero_epic = bool(directives.get("custom_power_desc")) or (directives.get("power_visual_type") not in (None, "none"))
+    if directives.get("enemy_name"):
+        elder_prof["name"] = directives["enemy_name"]
+        elder_prof["gender"] = "male"
+        elder_prof["hair_style"] = "spiky"
+        elder_prof["outfit"] = "mage"
+        elder_prof["glasses"] = False
+        elder_prof["facial_hair"] = "none"
+    elif is_hero_epic:
         villain_names = ["Haring Drako", "Lord Vex", "Malik", "Kaelor", "Gorgon"] if lang != "en" else ["Lord Vex", "Malakor", "Draxen", "Kaelor", "Shadow King"]
         elder_prof["name"] = rng.choice(villain_names)
         elder_prof["gender"] = "male"
@@ -2971,6 +3479,7 @@ def generate_story_from_rule(
             friend=friend_prof["name"],
             elder=elder_prof["name"],
             kid=kid_prof["name"],
+            directives=directives,
         )
     else:
         arc = _build_archetype(
@@ -2982,6 +3491,7 @@ def generate_story_from_rule(
             elder=elder_prof["name"],
             kid=kid_prof["name"],
             world=world,
+            directives=directives,
         )
 
     cpack = _cinema_pack_for_kind(arc["kind"], town_name, lead_prof["name"], clean_rule)
