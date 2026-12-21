@@ -366,14 +366,13 @@ def _detect_text_language(text: str, requested_lang: str = "tl") -> str:
 
 
 def _is_full_custom_story(raw_text: str) -> bool:
-    """Detect when the user pasted a multi-sentence custom story/plot rather than a 1-line town rule."""
+    """Detect when the user pasted a multi-paragraph custom story/script rather than a 1-2 line topic idea."""
     txt = raw_text.strip()
     words = txt.split()
-    if len(words) >= 25:
+    if len(words) >= 34:
         return True
-    # Count distinct sentences (ignoring quotes)
-    sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n\s*\n+", txt) if len(s.strip().split()) >= 4]
-    return len(sents) >= 2
+    sents = [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n\s*\n+", txt) if len(s.strip().split()) >= 5]
+    return len(sents) >= 3
 
 
 def _is_topic_or_parody_prompt(raw_text: str) -> bool:
@@ -431,7 +430,7 @@ def _detect_story_superpower(text_lower: str) -> tuple[str, str]:
         (["time", "oras", "clock", "relo", "chrono", "rewind", "pause"], ("time_freeze", "shadow_aura")),
         (["shield", "barrier", "kalasag", "forcefield", "protect"], ("shield_dome", "energy_beam")),
         (["shadow", "anino", "void", "darkness", "dilim", "curse", "sumpa", "demon", "demonyo"], ("shadow_aura", "golden_aura")),
-        (["superpower", "super power", "superhero", "super hero", "kapangyarihan", "mahika", "magic", "wizard", "mage", "anime", "saiyan", "chosen", "god", "diyos", "hero", "bayani", "espada", "sword", "portal", "mutant", "power"], ("golden_aura", "lightning")),
+        (["saviour", "savior", "tagapagligtas", "protector", "defender", "champion", "legend", "warrior", "fighter", "superpower", "super power", "superhero", "super hero", "kapangyarihan", "mahika", "magic", "wizard", "mage", "anime", "saiyan", "chosen", "god", "diyos", "hero", "bayani", "espada", "sword", "portal", "mutant", "power", "monster", "giant", "dragon", "bisaya"], ("lightning", "shadow_aura")),
     ]
     for kws, pair in rules:
         if any(k in text_lower for k in kws):
@@ -439,8 +438,141 @@ def _detect_story_superpower(text_lower: str) -> tuple[str, str]:
     return ("none", "none")
 
 
-def _enforce_sa_bayang_ito_and_quality(story: StoryConfig) -> StoryConfig:
-    """Ensure clean opening, rich superpower staging, and dynamic cinema acting."""
+_POWER_DEFAULT_COLORS: dict[str, str] = {
+    "lightning": "#38bdf8",
+    "fire": "#f97316",
+    "ice": "#67e8f9",
+    "telekinesis": "#c084fc",
+    "energy_beam": "#22d3ee",
+    "flight": "#60a5fa",
+    "time_freeze": "#f59e0b",
+    "shield_dome": "#34d399",
+    "shadow_aura": "#a855f7",
+    "golden_aura": "#facc15",
+}
+
+
+def _extract_prompt_lead_and_place(rule_text: str, visual_notes: str = "") -> tuple[Optional[str], Optional[str]]:
+    """Extract an explicit protagonist name (e.g. 'Kerwin Noja') and place/homeland (e.g. 'Bisaya') from user prompt."""
+    stop_leads = {
+        "in this", "sa bayang", "the town", "one day", "this town", "a boy", "a girl", "a man",
+        "a woman", "make a", "create a", "write a", "generate a", "the boy", "the girl", "the man",
+        "the hero", "every day", "every night", "when the", "what if", "there was", "once upon",
+        "sa bayan", "ang bayan", "isang araw", "isang gabi", "sa isang", "bawal ang", "huwag kang",
+    }
+    stop_single = {
+        "The", "This", "That", "When", "Where", "What", "Who", "How", "Why", "One", "Two", "Three",
+        "Make", "Create", "Write", "Generate", "Story", "Short", "Video", "Super", "Hero", "Superhero",
+        "Saviour", "Savior", "Boy", "Girl", "Man", "Woman", "Kid", "Child", "Town", "City", "World",
+        "Bawal", "Huwag", "Isang", "Lahat", "Kapag", "Tuwing", "Ang", "Mga", "Sa", "Ng", "Si",
+    }
+    lead_name: Optional[str] = None
+    for src in (rule_text.strip(), visual_notes.strip()):
+        if not src or lead_name:
+            break
+        # Match "Kerwin Noja ..." or "Si Kerwin Noja ..." (allow mixed-case surname like "Kerwin noja")
+        m = re.match(
+            r"^(?:si\s+|meet\s+)?([A-Z][a-z]{2,}(?:\s+[A-Za-z][a-z]{2,})?)\b",
+            src,
+        )
+        if m:
+            raw_cand = m.group(1).strip()
+            parts = raw_cand.split()
+            # Drop trailing non-name glue words like "the", "has", "is", "who", "was", "with", "and", "ang", "na"
+            glue = {"the", "has", "have", "had", "is", "was", "are", "who", "with", "and", "or", "in", "of", "from", "ang", "na", "sa", "ng", "ay", "at", "can", "will", "gets"}
+            while len(parts) > 1 and parts[-1].lower() in glue:
+                parts.pop()
+            cand = " ".join(p.capitalize() for p in parts)
+            if cand.lower() not in stop_leads and parts[0].capitalize() not in stop_single:
+                lead_name = cand
+
+    place_name: Optional[str] = None
+    place_stop = {"the", "a", "an", "my", "our", "his", "her", "this", "that", "all", "time", "light", "dark", "darkness", "fire", "ice", "lightning", "power", "life", "death", "world", "universe", "earth", "destiny", "shadows", "chaos", "hope"}
+    pm = re.search(
+        r"\b(?:of|from|in|ng|sa)\s+(?:the\s+)?([A-Z][A-Za-z]{2,}(?:\s+[A-Z][A-Za-z]{2,})?)\b",
+        rule_text.strip(),
+    )
+    if pm:
+        raw_place = pm.group(1).strip()
+        p_parts = raw_place.split()
+        if p_parts and p_parts[0].lower() not in place_stop:
+            place_name = " ".join(p.capitalize() if p.isupper() else p for p in p_parts)
+    return lead_name, place_name
+
+
+def _apply_explicit_character_traits(story: StoryConfig, rule_text: str, visual_notes: str = "") -> None:
+    """Honor explicit user character appearance prompts (e.g. 'red hair', 'blue hoodie', 'glasses', 'cape', 'crown')."""
+    if not story.cast:
+        return
+    combined = f"{rule_text} {visual_notes}".strip()
+    if not combined:
+        return
+    low = combined.lower()
+    lead = next((c for c in story.cast if c.id == "lead"), story.cast[0])
+
+    # 1. Explicit Lead Name (extracted from rule_text / visual_notes — never polluted by 'Sa Bayang Ito')
+    explicit_lead, _ = _extract_prompt_lead_and_place(rule_text, visual_notes)
+    if explicit_lead:
+        lead.name = explicit_lead
+
+    # 2. Explicit Hair Color ("red hair", "pulang buhok", "blonde", "white hair", etc.)
+    hair_color_map = [
+        (["red hair", "pulang buhok", "crimson hair", "ginger hair", "fiery hair"], "#dc2626"),
+        (["blue hair", "asul na buhok", "cyan hair"], "#2563eb"),
+        (["blonde", "yellow hair", "gold hair", "golden hair", "dilaw na buhok"], "#facc15"),
+        (["white hair", "silver hair", "puting buhok", "gray hair", "grey hair"], "#f8fafc"),
+        (["green hair", "berdeng buhok"], "#16a34a"),
+        (["purple hair", "violet hair", "ubeng buhok"], "#9333ea"),
+        (["pink hair", "rosas na buhok"], "#ec4899"),
+        (["orange hair"], "#f97316"),
+        (["black hair", "itim na buhok"], "#111827"),
+    ]
+    explicit_hair_hex = None
+    for kws, hx in hair_color_map:
+        if any(k in low for k in kws):
+            lead.hair_color = hx
+            explicit_hair_hex = hx
+            break
+    # If user asked for red hair, ensure shirt color is vivid contrasting heroic royal blue + gold accent!
+    if explicit_hair_hex == "#dc2626":
+        if lead.shirt_color.lower() in ("#dc2626", "#ef4444", "#b91c1c", "#e11d48", "#be123c", "#db2777", "#ea580c", "#d97706"):
+            lead.shirt_color = "#1d4ed8"
+        lead.accent_color = "#facc15"
+        if lead.hair_style in ("none", "cap", "beanie", "straw_hat", "beret", "bandana"):
+            lead.hair_style = "spiky"  # Always show the requested hair color openly instead of hiding it under a hat!
+
+    # 3. Hair style & headwear
+    for kw, hs in [
+        ("long hair", "long"), ("mahabang buhok", "long"), ("curly", "curly"), ("kulot", "curly"),
+        ("spiky", "spiky"), ("ponytail", "ponytail"), ("beanie", "beanie"), ("crown", "crown"),
+        ("korona", "crown"), ("straw hat", "straw_hat"), ("cap", "cap"), ("beret", "beret"),
+        ("bandana", "bandana"), ("bald", "none"), ("kalbo", "none"),
+    ]:
+        if kw in low:
+            lead.hair_style = hs  # type: ignore[assignment]
+            break
+
+    # 4. Glasses, Cape, Outfit, Accessory
+    if any(k in low for k in ("glasses", "salamin", "eyeglasses")):
+        lead.glasses = True
+    if any(k in low for k in ("cape", "kapa", "cloak")):
+        lead.cape = True
+    if any(k in low for k in ("satchel", "sling bag")):
+        lead.accessory = "satchel"
+    for kw, of in [
+        ("superhero", "superhero"), ("armor", "superhero"), ("mage", "mage"), ("wizard", "mage"),
+        ("robe", "mage"), ("suit", "suit"), ("hoodie", "hoodie"), ("labcoat", "labcoat"), ("dress", "dress"),
+    ]:
+        if kw in low:
+            lead.outfit = of  # type: ignore[assignment]
+            break
+
+
+def _enforce_sa_bayang_ito_and_quality(story: StoryConfig, visual_notes: str = "") -> StoryConfig:
+    """Ensure vivid Creatory character traits, superpower choreography, clean spacing, and zero stiff idle scenes."""
+    prompt_text = f"{story.rule} {visual_notes}".strip()
+    _apply_explicit_character_traits(story, story.rule, visual_notes=visual_notes)
+
     if story.scenes:
         s0 = story.scenes[0]
         narr = s0.narration.strip()
@@ -455,59 +587,105 @@ def _enforce_sa_bayang_ito_and_quality(story: StoryConfig) -> StoryConfig:
                     narr = f"Sa bayang ito, {narr}"
             s0.narration = narr
 
-    # Auto-detect & equip epic 3D Superpowers, capes & action choreography!
-    all_text = f"{story.title} {story.rule} " + " ".join(sc.narration for sc in story.scenes[:6])
-    hero_pow, rival_pow = _detect_story_superpower(all_text.lower())
-    has_sword = any(k in all_text.lower() for k in ("sword", "espada", "blade", "knight", "katana"))
+    # Auto-detect superpower from USER PROMPT FIRST so generic words like 'dilim' in fallback narration never hijack it!
+    hero_pow, rival_pow = _detect_story_superpower(prompt_text.lower())
+    if hero_pow == "none":
+        narr_sample = " ".join(sc.narration for sc in story.scenes[:6]).lower()
+        hero_pow, rival_pow = _detect_story_superpower(narr_sample)
+    all_low = (prompt_text + " " + " ".join(sc.narration for sc in story.scenes[:6])).lower()
+    has_sword = any(k in all_low for k in ("sword", "espada", "blade", "knight", "katana"))
+    explicit_outfit_req = any(k in prompt_text.lower() for k in ("labcoat", "suit", "hoodie", "dress", "mage", "wizard", "robe"))
+
     if hero_pow != "none" and story.cast:
         lead = next((c for c in story.cast if c.id == "lead"), story.cast[0])
         if lead.superpower == "none":
             lead.superpower = hero_pow  # type: ignore[assignment]
+        if not lead.power_color:
+            lead.power_color = _POWER_DEFAULT_COLORS.get(lead.superpower, "#38bdf8")
         lead.cape = True
-        if hero_pow in ("golden_aura", "flight", "lightning", "energy_beam"):
-            lead.outfit = "superhero"
-        elif hero_pow in ("telekinesis", "time_freeze", "shadow_aura"):
-            lead.outfit = "mage"
+        if not explicit_outfit_req:
+            lead.outfit = "mage" if lead.superpower in ("telekinesis", "time_freeze", "shadow_aura") else "superhero"
+            if lead.outfit == "superhero":
+                # Show the hero chest emblem & clean superhero face unless user explicitly asked for glasses/scarf!
+                if not any(k in prompt_text.lower() for k in ("glasses", "salamin", "eyeglasses")):
+                    lead.glasses = False
+                if not any(k in prompt_text.lower() for k in ("scarf", "backpack", "bag", "satchel")):
+                    lead.accessory = "none"
         if len(story.cast) > 1:
-            rival = next((c for c in story.cast if c.id != lead.id), None)
+            # Prefer elder as main villain/rival if present, else second cast member
+            rival = next((c for c in story.cast if c.id == "elder"), None) or next((c for c in story.cast if c.id != lead.id), None)
             if rival and rival.superpower == "none" and rival_pow != "none":
                 rival.superpower = rival_pow  # type: ignore[assignment]
+                rival.power_color = _POWER_DEFAULT_COLORS.get(rival_pow, "#a855f7")
                 rival.cape = rival_pow in ("shadow_aura", "fire", "lightning", "ice")
+                if rival_pow == "shadow_aura":
+                    rival.outfit = "mage"
+                    rival.shirt_color = "#1e1b4b"
+                    rival.accent_color = "#a855f7"
 
-        pow_actions_by_beat = {
-            "hook": "power_charge" if hero_pow != "flight" else "hero_fly",
-            "temptation": "levitate_cast" if hero_pow in ("telekinesis", "time_freeze", "shadow_aura") else "power_charge",
-            "escalation": "sword_slash" if has_sword else ("summon_shield" if hero_pow == "shield_dome" else "ground_slam"),
-            "chase": "hero_fly" if hero_pow in ("flight", "golden_aura", "fire") else "teleport_blink",
-            "climax": "cast_beam" if hero_pow in ("energy_beam", "lightning", "fire", "golden_aura") else "levitate_cast",
-        }
+        pow_cycle = [
+            "power_charge",
+            "hero_fly" if lead.superpower in ("flight", "lightning", "golden_aura") else "levitate_cast",
+            "sword_slash" if has_sword else "ground_slam",
+            "summon_shield",
+            "teleport_blink",
+            "cast_beam",
+        ]
+        pow_actions = {"power_charge", "cast_beam", "levitate_cast", "hero_fly", "ground_slam", "sword_slash", "teleport_blink", "summon_shield"}
         for idx, sc in enumerate(story.scenes):
             for ch in sc.characters:
-                if ch.id == lead.id and sc.beat in pow_actions_by_beat:
-                    ch.action = pow_actions_by_beat[sc.beat]  # type: ignore[assignment]
+                if ch.id == lead.id:
+                    if sc.beat == "outro":
+                        if ch.action not in pow_actions:
+                            ch.action = "celebrate"
+                        ch.power_active = True
+                    elif ch.action in pow_actions:
+                        ch.power_active = True
+                    elif sc.beat in ("hook", "temptation", "escalation", "chase", "climax") or idx % 2 == 0:
+                        chosen_act = (
+                            "cast_beam" if sc.beat == "climax"
+                            else ("power_charge" if idx == 0 else pow_cycle[idx % len(pow_cycle)])
+                        )
+                        ch.action = chosen_act  # type: ignore[assignment]
+                        ch.power_active = True
+                    if ch.power_active:
+                        if sc.beat in ("climax", "escalation") and "vine_boom" not in sc.sfx:
+                            sc.sfx.append("vine_boom")
+                        if lead.superpower == "lightning" and "thunder" not in sc.sfx and sc.beat in ("hook", "climax"):
+                            sc.sfx.append("thunder")
+                elif rival and ch.id == rival.id and sc.beat in ("temptation", "escalation", "climax") and rival_pow != "none":
                     ch.power_active = True
-                    if sc.beat in ("climax", "escalation") and "vine_boom" not in sc.sfx:
-                        sc.sfx.append("vine_boom")
-                    if hero_pow == "lightning" and "thunder" not in sc.sfx and sc.beat in ("hook", "climax"):
-                        sc.sfx.append("thunder")
-                elif ch.id != lead.id and sc.beat in ("escalation", "climax") and rival_pow != "none":
-                    ch.power_active = True
+                    if ch.action not in pow_actions:
+                        ch.action = "power_charge" if sc.beat != "climax" else "cast_beam"
 
-    fallback_acts = ["talk", "head_turn", "inspect", "wave"]
+    # Zero flat back-of-head shots, zero stiff 'idle' poses, and clean diagonal left/right cast spacing!
+    fallback_acts = ["talk", "point_cheer", "wave", "inspect", "head_turn", "celebrate"]
+    cast_scales = {c.id: c.scale for c in story.cast}
     for idx, sc in enumerate(story.scenes):
+        if sc.camera.shot == "back_to_front_hero":
+            sc.camera.shot = "push_in"
+        if idx == 0 and sc.camera.shot == "drone_dive" and sc.characters:
+            # Never open on the back of the hero's head — face camera with heroic energy!
+            sc.characters[0].rotation_y = 0
+            sc.characters[0].look_at = "camera"
+            sc.characters[0].move_to = None
         for c_idx, ch in enumerate(sc.characters):
-            if ch.action == "idle" and sc.beat != "outro":
+            if ch.action == "idle":
                 if ch.speaking:
                     ch.action = "talk"
-                elif sc.beat in ("climax", "escalation"):
-                    ch.action = "head_turn" if c_idx == 0 else "point_cheer"
-                elif idx % 2 == 1:
+                elif sc.beat == "outro":
+                    ch.action = "celebrate" if c_idx == 0 else "point_cheer"
+                else:
                     ch.action = fallback_acts[(idx + c_idx) % len(fallback_acts)]
-        cast_scales = {c.id: c.scale for c in story.cast}
-        for ch in sc.characters:
             if cast_scales.get(ch.id, 1.0) >= 2.0:
                 px, py, pz = ch.position
                 ch.position = (2.25 if px >= 0 else -2.25, py, min(pz, -2.8))
+        # Ensure multi-character shots NEVER hide Character 2 directly behind Character 1 along Z!
+        if len(sc.characters) >= 2:
+            c0, c1 = sc.characters[0], sc.characters[1]
+            if abs(c0.position[0] - c1.position[0]) < 1.1:
+                c0.position = (-1.15, c0.position[1], c0.position[2])
+                c1.position = (1.25, c1.position[1], max(c1.position[2], c0.position[2] - 0.4))
     return story
 
 
@@ -2002,6 +2180,59 @@ def _build_archetype(
             "outro_cta": f"Isa-isang bumukas ang lahat ng pinto ng bunker sa buong {town_name}, at may bumulong sa dilim: 'Nagsimula na ang Phase 2.' Kung ikaw si {lead}, ililigtas mo pa ba sila? I-comment mo!",
         }
 
+    # 0c. SUPERHERO / SAVIOUR / SUPERPOWER EPIC (Vibrant Outdoor Creatory Hero Action!)
+    hero_pow_det, _ = _detect_story_superpower(r)
+    if hero_pow_det != "none" and not _has_word(r, ["bunker", "zombie", "apocalypse", "anino", "manika", "numero", "countdown"]):
+        pow_tl_map = {
+            "lightning": "kidlat",
+            "fire": "apoy",
+            "ice": "yelo",
+            "telekinesis": "lakas ng isip",
+            "energy_beam": "sinag ng enerhiya",
+            "flight": "lakas ng hangin at paglipad",
+            "time_freeze": "kapangyarihan sa oras",
+            "shield_dome": "kalasag ng liwanag",
+            "shadow_aura": "kapangyarihan ng anino",
+            "golden_aura": "gintong kapangyarihan",
+        }
+        pow_tl = pow_tl_map.get(hero_pow_det, "kidlat")
+        return {
+            "kind": "superhero_saviour",
+            "bgm_mood": "tense",
+            "hook_mood": "day",
+            "day_mood": "day",
+            "dusk_mood": "sunset",
+            "night_mood": "night",
+            "alert_mood": "storm",
+            "sky_anomaly": "purple_rift",
+            "prop_type": "warning_sign",
+            "prop_label": f"{town_name.upper()} HERO",
+            "secret_loc": "town_plaza",
+            "house_height_mode": "varied",
+            "streetlight_color": "#ffd98a",
+            "climax_light": "#38bdf8",
+            "cold_open": f"Sa bayang ito ng {town_name}, kilalanin si {lead}—isang ordinaryong kabataan na biglang nagising ang taglay na kapangyarihan ng {pow_tl} upang iligtas ang lahat!",
+            "hook_intro": f"Tahimik at masigla noon ang bawat kalye ng {town_name}, hanggang sa dumilim ang ulap at dumating ang mapanganib na banta na kayang dumurog sa buong bayan!",
+            "personal_stake": f"Mula sa tuktok ng bubong sa {town_name}, naramdaman ni {lead} ang nakakabulag na kislap ng {pow_tl} na dumadaloy sa kanyang mga palad!",
+            "home_dialogue": f"Nagbabala si {friend}: '{lead}, sinusugod ng maitim na kapangyarihan ang pamilihan—delikado!' Ngunit ngumiti si {lead}: 'Hindi ko hahayaang masaktan ang mga taga-{town_name}!'",
+            "elder_lore": f"Biglang lumitaw ang malupit na si {elder} na nababalot ng maitim na anino at tinangkang saktan si {kid}—ngunit agad humarang si {lead} gamit ang kalasag ng liwanag!",
+            "rooftop_clue": f"Sa isang malakas na pagtalon, lumipad si {lead} sa ibabaw ng tulay at mga gusali ng {town_name} habang nag-iiwan ng kumikislap na bakas ng {pow_tl} sa hangin!",
+            "bridge_clue": f"Bumagsak si {lead} sa gitna ng pangunahing kalsada nang may napakalakas na yanig—at napaurong ang lahat ng masasamang anino sa harap niya!",
+            "curfew_panic": f"Sa isang kisap-mata, naglaho si {lead} sa bilis ng kidlat at biglang sumulpot sa likuran ni {elder} sa gilid ng pantalan!",
+            "alley_sneak": f"Pinagsama ni {lead} ang buong lakas ng {pow_tl} sa kanyang dalawang kamay at nagpakawala ng dambuhalang sinag ng enerhiya na tumama nang direkta sa kalaban!",
+            "friend_warn": f"Nawasak ang maitim na sumpa at muling sumikat ang maliwanag na araw sa buong {town_name}! Naghiyawan sina {friend}, {kid}, at lahat ng mamamayan sa tagumpay ni {lead}!",
+            "kid_danger": f"Nakatayo ngayon si {lead} sa tuktok ng {town_name} habang kumikislap pa rin ang kanyang kapangyarihan—pero may mas malakas pang kalaban na parating! Ready ka na ba sa Part 2? I-comment mo!",
+            "eruption": "",
+            "rescue": "",
+            "violation": "",
+            "closeup_terror": "",
+            "loophole": "",
+            "chamber_reveal": "",
+            "confession": "",
+            "climax_sky": "",
+            "outro_cta": f"Nakatayo ngayon si {lead} sa tuktok ng {town_name} habang kumikislap pa rin ang kanyang kapangyarihan—pero may mas malakas pang kalaban na parating! Ready ka na ba sa Part 2? I-comment mo!",
+        }
+
     # 1. LIVING SHADOWS / MIDNIGHT DOPPELGANGERS
     if _has_word(r, ["anino", "shadow", "shadows", "hatinggabi", "midnight"]):
         return {
@@ -2403,6 +2634,58 @@ def _build_english_archetype(
             "outro_cta": f"Across {town_name}, every bunker door unlocked at once, and a voice whispered: Phase two has begun. Would you save them? Comment below!",
         }
 
+    hero_pow_en, _ = _detect_story_superpower(r)
+    if (not is_bunker) and hero_pow_en != "none":
+        pow_en_map = {
+            "lightning": "lightning",
+            "fire": "blazing fire",
+            "ice": "glacial ice",
+            "telekinesis": "telekinesis",
+            "energy_beam": "pure plasma energy",
+            "flight": "supersonic flight",
+            "time_freeze": "time control",
+            "shield_dome": "radiant shields",
+            "shadow_aura": "shadow magic",
+            "golden_aura": "golden aura",
+        }
+        pow_en = pow_en_map.get(hero_pow_en, "lightning")
+        return {
+            "kind": "superhero_saviour",
+            "bgm_mood": "tense",
+            "hook_mood": "day",
+            "day_mood": "day",
+            "dusk_mood": "sunset",
+            "night_mood": "night",
+            "alert_mood": "storm",
+            "sky_anomaly": "purple_rift",
+            "prop_type": "warning_sign",
+            "prop_label": f"{town_name.upper()} HERO",
+            "secret_loc": "town_plaza",
+            "house_height_mode": "varied",
+            "streetlight_color": "#ffd98a",
+            "climax_light": "#38bdf8",
+            "cold_open": f"In {town_name}, nobody expected {lead} to awaken unstoppable {pow_en} superpowers—until the day darkness came for the entire town!",
+            "hook_intro": f"Every cobblestone street of {town_name} had lived in peace, until violent dark energy cracked open above the rooftops!",
+            "personal_stake": f"High above the skyline, {lead} felt blinding {pow_en} surge through both palms as his eyes began to glow!",
+            "home_dialogue": f"{friend} warned desperately: '{lead}, the dark force is attacking the market!' {lead} stepped forward: 'Not while I am standing!'",
+            "elder_lore": f"Wrapped in shadow flames, {elder} cornered young {kid}—until {lead} dropped between them and summoned a blazing energy barrier!",
+            "rooftop_clue": f"Launching off the bridge, {lead} soared straight into the sky above {town_name}, leaving crackling trails of {pow_en} behind!",
+            "bridge_clue": f"{lead} crashed back down onto the cobblestone street with a thunderous shockwave that shattered the darkness!",
+            "curfew_panic": f"In a blinding flash, {lead} blinked across the waterfront and reappeared right behind {elder} before the villain could react!",
+            "alley_sneak": f"Channeling every ounce of {pow_en}, {lead} unleashed a colossal energy beam straight through the storm!",
+            "friend_warn": f"The dark clouds shattered and sunlight flooded {town_name} again as {friend}, {kid}, and the whole town cheered for their saviour, {lead}!",
+            "kid_danger": f"Standing watch atop {town_name}, {lead} felt a new signal pulsing on the horizon—because an even bigger threat is coming in Part 2! Comment below!",
+            "eruption": "",
+            "rescue": "",
+            "violation": "",
+            "closeup_terror": "",
+            "loophole": "",
+            "chamber_reveal": "",
+            "confession": "",
+            "climax_sky": "",
+            "outro_cta": f"Standing watch atop {town_name}, {lead} felt a new signal pulsing on the horizon—because an even bigger threat is coming in Part 2! Comment below!",
+        }
+
     return {
         "kind": kind,
         "bgm_mood": "eerie",
@@ -2535,6 +2818,7 @@ def generate_story_from_rule(
     visual_style: str = "cinematic_blocks",
     gemini_api_key: Optional[str] = None,
     enable_web_research: bool = True,
+    visual_notes: str = "",
 ) -> StoryConfig:
     """Turn ANY Tagalog/English premise OR full custom story plot into a storyboard."""
     valid_vstyles = (
@@ -2589,7 +2873,7 @@ def generate_story_from_rule(
         )
         if ai_story is not None:
             ai_story.visual_style = eff_vstyle
-            ai_story = _enforce_sa_bayang_ito_and_quality(ai_story)
+            ai_story = _enforce_sa_bayang_ito_and_quality(ai_story, visual_notes=visual_notes)
             try:
                 learn_from_story(ai_story.model_dump(mode="json"))
             except Exception:
@@ -2609,6 +2893,7 @@ def generate_story_from_rule(
             research_dossier=research_dossier,
         )
         topic_story.visual_style = eff_vstyle
+        topic_story = _enforce_sa_bayang_ito_and_quality(topic_story, visual_notes=visual_notes)
         try:
             learn_from_story(topic_story.model_dump(mode="json"))
         except Exception:
@@ -2629,7 +2914,7 @@ def generate_story_from_rule(
             research_dossier=research_dossier,
         )
         custom_story.visual_style = eff_vstyle
-        custom_story = _enforce_sa_bayang_ito_and_quality(custom_story)
+        custom_story = _enforce_sa_bayang_ito_and_quality(custom_story, visual_notes=visual_notes)
         try:
             learn_from_story(custom_story.model_dump(mode="json"))
         except Exception:
@@ -2641,13 +2926,27 @@ def generate_story_from_rule(
     used_leads, used_towns, used_biomes = _scan_existing_stories_usage(exclude_slug=story_slug)
 
     # Pick a brand-new protagonist, contrasting friend, elder, kid, town & regional world setting!
-    lead_prof = _pick_fresh(PROTAGONIST_ROSTER, used_leads, lambda x: x["name"], rng)
+    # Honor explicit hero name & place from the user's prompt BEFORE writing narration!
+    lead_prof = dict(_pick_fresh(PROTAGONIST_ROSTER, used_leads, lambda x: x["name"], rng))
+    explicit_lead, explicit_place = _extract_prompt_lead_and_place(clean_rule, visual_notes)
+    if explicit_lead:
+        lead_prof["name"] = explicit_lead
     contrasting_friends = [f for f in FRIEND_ROSTER if f["gender"] != lead_prof["gender"]]
     friend_prof = rng.choice(contrasting_friends if contrasting_friends else FRIEND_ROSTER)
-    elder_prof = rng.choice(ELDER_ROSTER)
+    elder_prof = dict(rng.choice(ELDER_ROSTER))
     kid_prof = rng.choice(KID_ROSTER)
 
-    town_name = _pick_fresh(TOWN_NAMES, used_towns, lambda x: x, rng)
+    # For superhero/saviour epics, upgrade the rival into a menacing dark-aura villain instead of a friendly elder!
+    if _detect_story_superpower(clean_rule.lower())[0] != "none":
+        villain_names = ["Haring Drako", "Lord Vex", "Malik", "Kaelor", "Gorgon"] if lang != "en" else ["Lord Vex", "Malakor", "Draxen", "Kaelor", "Shadow King"]
+        elder_prof["name"] = rng.choice(villain_names)
+        elder_prof["gender"] = "male"
+        elder_prof["hair_style"] = "spiky"
+        elder_prof["outfit"] = "mage"
+        elder_prof["glasses"] = False
+        elder_prof["facial_hair"] = "none"
+
+    town_name = explicit_place if explicit_place else _pick_fresh(TOWN_NAMES, used_towns, lambda x: x, rng)
     r_low = clean_rule.lower()
     if re.search(r"\b(manika|tindahan|ngiti|ngumiti|tawa|tumawa|palengke|doll|smile)\b", r_low):
         world = dict(WORLD_SETTINGS[2])  # heritage_market
@@ -2740,13 +3039,13 @@ def generate_story_from_rule(
             pants_color=rng.choice(PANTS_COLORS),
             accent_color=accents[2],
             skin_color=rng.choice(SKIN_TONES),
-            hair_color="#9ca3af",
+            hair_color="#111827" if arc["kind"] == "superhero_saviour" else "#9ca3af",
             hair_style=elder_prof["hair_style"],
             outfit="labcoat" if arc["kind"] == "bunker_apocalypse" else elder_prof["outfit"],
             accessory=elder_prof["accessory"],
             facial_hair=elder_prof["facial_hair"],
             glasses=elder_prof["glasses"],
-            scale=1.0,
+            scale=1.14 if arc["kind"] == "superhero_saviour" else 1.0,
         ),
         CharacterConfig(
             id="kid",
@@ -2778,415 +3077,614 @@ def generate_story_from_rule(
     )
     _apply_research_to_town(town, research_dossier, house_style_override)
 
-    # Ensure every short-rule story uses Roblox-Cinema camera choreography AND visuals that match its OWN plot!
-    is_bunker_visual = arc["kind"] == "bunker_apocalypse" or lang == "en"
-    outdoor_drone_loc = "main_street" if (is_bunker_visual or world["cold_open_loc"] in ("dark_alley", "school_classroom", "house_interior")) else world["cold_open_loc"]
-    showcase_a_loc = "underwater_dome" if is_bunker_visual else world["indoor_loc"]
-    showcase_b_loc = "luxury_mansion" if (is_bunker_visual or arc["kind"] == "timer") else world["hub_loc"]
-    is_dome_a = showcase_a_loc == "underwater_dome"
-    is_mansion_b = showcase_b_loc == "luxury_mansion"
-
-    scenes: list[SceneConfig] = [
-        # === ACT 1: DRONE CITY DIVE, BEHIND-TO-FRONT HERO REVEAL, CHAOS & CUTAWAY / CHASE ===
-        SceneConfig(
-            id="s01_drone_opening",
-            beat="hook",
-            location=outdoor_drone_loc,
-            duration=7.6,
-            mood=arc["hook_mood"],
-            fog_density=0.22,
-            narration=arc["cold_open"],
-            camera=CameraConfig(shot="drone_dive", target=(0.0, 2.2, -12.0), distance=18.0, height=16.0),
-            characters=[
-                SceneCharacterState(id="lead", position=(0.0, 0.0, 2.0), rotation_y=180, expression="neutral", action="walk", move_to=(0.0, 0.0, -4.0)),
-            ],
-            props=[],
-            sfx=["whoosh", "riser"],
-            transition="cut",
-        ),
-        SceneConfig(
-            id="s02_hero_reveal_and_chaos",
-            beat="hook",
-            location="main_street",
-            duration=8.2,
-            mood=arc["hook_mood"],
-            fog_density=0.14,
-            narration=arc["hook_intro"],
-            camera=CameraConfig(shot="back_to_front_hero", target_character="lead", distance=6.5, height=2.6),
-            characters=[
-                SceneCharacterState(id="lead", position=(0.0, 0.0, 2.5), rotation_y=0, start_expression="neutral", expression="curious", reaction_at=0.45, action="walk_and_stop", move_to=(0.0, 0.0, 0.0), look_at="camera"),
-                SceneCharacterState(id="friend", position=(-3.0, 0.0, -2.5), rotation_y=70, expression="scared", action="idle", look_at="lead"),
-            ],
-            props=[SceneProp(type=arc["prop_type"], position=(-3.6, 0.0, -7.5), scale=1.05, label=arc["prop_label"])],
-            sfx=["clock_toll"],
-            transition="cut",
-            crowd_mode="civilians_run",
-        ),
-        SceneConfig(
-            id="s03_underground_cutaway",
-            beat="normal_life",
-            location="cutaway_underground" if is_bunker_visual else world["stake_loc"],
-            duration=8.4,
-            mood=arc["hook_mood"],
-            fog_density=0.06,
-            narration=arc["personal_stake"],
-            camera=CameraConfig(
-                shot="elevator_descend" if is_bunker_visual else "dutch_overhead",
-                target=(0.0, -6.0, -4.0) if is_bunker_visual else (0.0, 2.0, -2.0),
-                target_character=None if is_bunker_visual else "lead",
-                distance=15.0 if is_bunker_visual else 10.5,
-                height=3.4 if is_bunker_visual else 5.0,
+    # Dedicated vibrant outdoor Creatory Superhero / Superpower Storyboard (zero dark bunker rooms!)
+    if arc["kind"] == "superhero_saviour":
+        hero_scenes: list[SceneConfig] = [
+            SceneConfig(
+                id="s01_hero_awakening",
+                beat="hook",
+                location="main_street",
+                duration=7.6,
+                mood="day",
+                fog_density=0.04,
+                narration=arc["cold_open"],
+                camera=CameraConfig(shot="push_in", target_character="lead", distance=6.2, height=2.5),
+                characters=[
+                    SceneCharacterState(id="lead", position=(0.0, 0.0, 1.2), rotation_y=0, start_expression="curious", expression="determined" if False else "happy", reaction_at=0.3, action="power_charge", look_at="camera", power_active=True),
+                ],
+                props=[],
+                sfx=["whoosh", "thunder"],
+                transition="cut",
+                crowd_mode="townsfolk_cheer",
             ),
-            characters=[
-                SceneCharacterState(id="lead", position=(-1.1, 0.0, 0.6), rotation_y=70, start_expression="neutral", expression="suspicious", reaction_at=0.28, action="idle", look_at="friend"),
-                SceneCharacterState(id="friend", position=(1.2, 0.0, 0.6), rotation_y=-70, start_expression="curious", expression="scared", reaction_at=0.35, action="idle", look_at="lead"),
-            ],
-            props=[],
-            sfx=["chime", "whoosh"],
-            transition="cross_dissolve",
-        ),
-
-        # === ACT 2: HIGH-CONCEPT WORLD MONTAGE (MATCHED TO THIS STORY'S PLOT!) ===
-        SceneConfig(
-            id="s04_world_showcase_a",
-            beat="normal_life",
-            location=showcase_a_loc,
-            duration=8.8,
-            mood="day" if is_dome_a else ("warm_indoor" if showcase_a_loc in ("house_interior", "school_classroom") else arc["day_mood"]),
-            fog_density=0.05,
-            narration=arc["home_dialogue"],
-            camera=CameraConfig(
-                shot="orbit" if is_dome_a else "two_shot_interaction",
-                target=(0.0, 3.6, -3.5) if is_dome_a else (0.0, 1.8, 0.0),
-                target_character=None if is_dome_a else "friend",
-                secondary_character=None if is_dome_a else "lead",
-                distance=22.0 if is_dome_a else 8.2,
-                height=7.2 if is_dome_a else 3.5,
+            SceneConfig(
+                id="s02_town_under_threat",
+                beat="hook",
+                location="town_plaza",
+                duration=7.4,
+                mood="sunset",
+                fog_density=0.05,
+                narration=arc["hook_intro"],
+                camera=CameraConfig(shot="two_shot_interaction", target_character="lead", secondary_character="friend", distance=7.8, height=3.0),
+                characters=[
+                    SceneCharacterState(id="lead", position=(-1.25, 0.0, 0.8), rotation_y=28, start_expression="curious", expression="shocked", reaction_at=0.35, action="look_up", look_at="camera"),
+                    SceneCharacterState(id="friend", position=(1.35, 0.0, 0.7), rotation_y=-35, start_expression="scared", expression="panic", reaction_at=0.25, action="warn", look_at="lead", speaking=True),
+                ],
+                props=[],
+                sfx=["riser"],
+                transition="cross_dissolve",
+                crowd_mode="civilians_run",
             ),
-            characters=[
-                SceneCharacterState(id="friend", position=(1.4, 0.9 if is_dome_a else 0.0, -2.8 if is_dome_a else 0.6), rotation_y=-75, start_expression="scared", expression="panic", reaction_at=0.25, action="warn", look_at="lead", speaking=True),
-                SceneCharacterState(id="lead", position=(-1.4, 0.9 if is_dome_a else 0.0, -2.8 if is_dome_a else 0.6), rotation_y=75, start_expression="curious", expression="angry", reaction_at=0.45, action="talk", look_at="friend", speaking=True),
-            ],
-            props=[],
-            sfx=["whoosh"],
-            transition="cross_dissolve",
-        ),
-        SceneConfig(
-            id="s05_world_showcase_b",
-            beat="lore",
-            location=showcase_b_loc,
-            duration=8.8,
-            mood="warm_indoor" if is_mansion_b else arc["dusk_mood"],
-            fog_density=0.06,
-            narration=arc["elder_lore"],
-            camera=CameraConfig(
-                shot="wide_establishing" if is_mansion_b else "two_shot_interaction",
-                target=(0.0, 3.6, -3.5) if is_mansion_b else (0.0, 2.0, -2.0),
-                target_character=None if is_mansion_b else "elder",
-                secondary_character=None if is_mansion_b else "lead",
-                distance=13.8 if is_mansion_b else 8.6,
-                height=5.2 if is_mansion_b else 3.6,
+            SceneConfig(
+                id="s03_rooftop_power_surge",
+                beat="normal_life",
+                location="rooftop",
+                duration=7.6,
+                mood="sunset",
+                fog_density=0.05,
+                narration=arc["personal_stake"],
+                camera=CameraConfig(shot="wide_establishing", auto_subcuts=False, target_character="lead", distance=8.0, height=3.6),
+                characters=[
+                    SceneCharacterState(id="lead", position=(0.0, 0.0, 0.5), rotation_y=0, start_expression="curious", expression="angry", reaction_at=0.3, action="levitate_cast", look_at="camera", power_active=True),
+                ],
+                props=[],
+                sfx=["whoosh", "riser"],
+                transition="cross_dissolve",
             ),
-            characters=[
-                SceneCharacterState(id="elder", position=(2.9 if is_mansion_b else 1.8, 0.0, -5.8 if is_mansion_b else 0.6), rotation_y=-35 if is_mansion_b else -65, start_expression="happy", expression="suspicious", reaction_at=0.35, action="talk", look_at="lead", speaking=True),
-                SceneCharacterState(id="lead", position=(-1.8 if is_mansion_b else -1.8, 0.0, -6.4 if is_mansion_b else 0.6), rotation_y=25 if is_mansion_b else 65, start_expression="curious", expression="shocked", reaction_at=0.4, action="idle", look_at="elder"),
-                SceneCharacterState(id="kid", position=(1.2 if is_mansion_b else 0.0, 0.0, -7.2 if is_mansion_b else -1.4), rotation_y=-15, expression="happy", action="idle", look_at="elder"),
-            ],
-            props=[],
-            sfx=["chime"],
-            transition="cut",
-        ),
-        SceneConfig(
-            id="s06_mystery_corridor_or_clue",
-            beat="lore",
-            location="vault_corridor" if is_bunker_visual else world["clue_loc"],
-            duration=8.4,
-            mood="night" if is_bunker_visual else arc["dusk_mood"],
-            fog_density=0.14,
-            narration=arc["rooftop_clue"],
-            camera=CameraConfig(shot="corridor_push" if is_bunker_visual else "dutch_overhead", target_character="lead", distance=8.8, height=3.5),
-            characters=[
-                SceneCharacterState(id="lead", position=(0.0, 0.0, 1.0), rotation_y=180, start_expression="curious", expression="shocked", reaction_at=0.32, action="walk_and_stop", move_to=(0.0, 0.0, -5.0)),
-            ],
-            props=[],
-            sfx=["riser"],
-            transition="cross_dissolve",
-            vault_label=cpack["vault_label"] if is_bunker_visual else None,
-        ),
-        SceneConfig(
-            id="s07_lonely_hideout",
-            beat="lore",
-            location="abandoned_station" if is_bunker_visual else world["kid_loc"],
-            duration=8.6,
-            mood="night" if is_bunker_visual else arc["dusk_mood"],
-            fog_density=0.18,
-            narration=arc["bridge_clue"],
-            camera=CameraConfig(
-                shot="high_angle_town" if is_bunker_visual else "two_shot_interaction",
-                target_character="lead" if is_bunker_visual else "kid",
-                secondary_character=None if is_bunker_visual else "lead",
-                distance=7.2 if is_bunker_visual else 8.0,
-                height=4.8 if is_bunker_visual else 3.4,
+            SceneConfig(
+                id="s04_friend_warning",
+                beat="lore",
+                location="night_market",
+                duration=7.8,
+                mood="sunset",
+                fog_density=0.05,
+                narration=arc["home_dialogue"],
+                camera=CameraConfig(shot="two_shot_interaction", target_character="lead", secondary_character="friend", distance=7.6, height=2.9),
+                characters=[
+                    SceneCharacterState(id="lead", position=(-1.3, 0.0, 0.7), rotation_y=36, start_expression="curious", expression="angry", reaction_at=0.32, action="power_charge", look_at="friend", speaking=True, power_active=True),
+                    SceneCharacterState(id="friend", position=(1.35, 0.0, 0.7), rotation_y=-42, start_expression="scared", expression="panic", reaction_at=0.25, action="warn", look_at="lead", speaking=True),
+                ],
+                props=[],
+                sfx=["whoosh"],
+                transition="cross_dissolve",
             ),
-            characters=[
-                SceneCharacterState(id="lead", position=(0.0, 0.0, 0.4), rotation_y=0, expression="scared", action="lie_down"),
-            ] if is_bunker_visual else [
-                SceneCharacterState(id="kid", position=(-1.4, 0.0, 0.8), rotation_y=70, expression="scared", action="talk", look_at="lead", speaking=True),
-                SceneCharacterState(id="lead", position=(1.4, 0.0, 0.8), rotation_y=-70, expression="curious", action="kneel", look_at="kid"),
-            ],
-            props=[],
-            sfx=["heartbeat"],
-            transition="cross_dissolve",
-        ),
+            SceneConfig(
+                id="s05_shield_rescue",
+                beat="temptation",
+                location="town_plaza",
+                duration=8.0,
+                mood="night",
+                fog_density=0.06,
+                narration=arc["elder_lore"],
+                camera=CameraConfig(shot="two_shot_interaction", target_character="lead", secondary_character="elder", distance=8.2, height=3.1),
+                characters=[
+                    SceneCharacterState(id="lead", position=(-1.35, 0.0, 0.8), rotation_y=40, start_expression="angry", expression="angry", reaction_at=0.2, action="summon_shield", look_at="elder", power_active=True),
+                    SceneCharacterState(id="elder", position=(1.55, 0.0, 0.6), rotation_y=-45, start_expression="angry", expression="angry", reaction_at=0.25, action="power_charge", look_at="lead", power_active=True),
+                    SceneCharacterState(id="kid", position=(-2.55, 0.0, -0.3), rotation_y=25, expression="scared", action="crouch_hide", look_at="lead"),
+                ],
+                props=[],
+                sfx=["vine_boom", "whoosh"],
+                transition="flash",
+            ),
+            SceneConfig(
+                id="s06_aerial_flight",
+                beat="escalation",
+                location="park_bridge",
+                duration=7.4,
+                mood="sunset",
+                fog_density=0.05,
+                narration=arc["rooftop_clue"],
+                camera=CameraConfig(shot="orbit", auto_subcuts=False, target_character="lead", distance=8.2, height=3.8),
+                characters=[
+                    SceneCharacterState(id="lead", position=(0.0, 0.0, 0.5), rotation_y=0, expression="angry", action="hero_fly", look_at="camera", power_active=True),
+                ],
+                props=[],
+                sfx=["whoosh", "thunder"],
+                transition="cross_dissolve",
+            ),
+            SceneConfig(
+                id="s07_ground_slam_impact",
+                beat="escalation",
+                location="main_street",
+                duration=7.6,
+                mood="night",
+                fog_density=0.06,
+                narration=arc["bridge_clue"],
+                camera=CameraConfig(shot="dutch_overhead", target_character="lead", distance=7.0, height=3.4, shake=0.24),
+                characters=[
+                    SceneCharacterState(id="lead", position=(0.0, 0.0, 0.6), rotation_y=0, expression="angry", action="ground_slam", look_at="camera", power_active=True),
+                ],
+                props=[],
+                sfx=["vine_boom", "thunder"],
+                transition="flash",
+                crowd_mode="civilians_run",
+            ),
+            SceneConfig(
+                id="s08_teleport_ambush",
+                beat="chase",
+                location="harbor_pier",
+                duration=7.4,
+                mood="night",
+                fog_density=0.06,
+                narration=arc["curfew_panic"],
+                camera=CameraConfig(shot="push_in", target_character="lead", distance=6.4, height=2.6),
+                characters=[
+                    SceneCharacterState(id="lead", position=(-1.25, 0.0, 0.7), rotation_y=32, expression="angry", action="teleport_blink", look_at="elder", power_active=True),
+                    SceneCharacterState(id="elder", position=(1.45, 0.0, 0.4), rotation_y=-40, start_expression="suspicious", expression="shocked", reaction_at=0.35, action="step_back", look_at="lead", power_active=True),
+                ],
+                props=[],
+                sfx=["whoosh", "gasp_sting"],
+                transition="cut",
+            ),
+            SceneConfig(
+                id="s09_ultimate_beam_climax",
+                beat="climax",
+                location="town_plaza",
+                duration=8.2,
+                mood="storm",
+                fog_density=0.06,
+                narration=arc["alley_sneak"],
+                camera=CameraConfig(shot="two_shot_interaction", auto_subcuts=False, target_character="lead", secondary_character="elder", distance=8.6, height=3.0, shake=0.24),
+                characters=[
+                    SceneCharacterState(id="lead", position=(-1.75, 0.0, 0.7), rotation_y=64, start_expression="angry", expression="angry", reaction_at=0.2, action="cast_beam", look_at="elder", power_active=True),
+                    SceneCharacterState(id="elder", position=(1.85, 0.0, 0.4), rotation_y=-64, expression="panic", action="power_charge", look_at="lead", power_active=True),
+                ],
+                props=[],
+                sfx=["thunder", "vine_boom"],
+                transition="flash",
+            ),
+            SceneConfig(
+                id="s10_town_victory_and_tease",
+                beat="outro",
+                location="main_street",
+                duration=8.4,
+                mood="day",
+                fog_density=0.04,
+                narration=arc["friend_warn"],
+                camera=CameraConfig(shot="wide_establishing", auto_subcuts=False, target_character="lead", distance=7.6, height=2.9),
+                characters=[
+                    SceneCharacterState(id="lead", position=(0.0, 0.0, 0.9), rotation_y=0, expression="happy", action="celebrate", look_at="camera", power_active=True),
+                    SceneCharacterState(id="friend", position=(-1.65, 0.0, 0.3), rotation_y=24, expression="laugh", action="point_cheer", look_at="lead"),
+                    SceneCharacterState(id="kid", position=(1.6, 0.0, 0.4), rotation_y=-24, expression="happy", action="wave", look_at="lead"),
+                ],
+                props=[],
+                sfx=["chime", "whoosh"],
+                transition="cross_dissolve",
+                crowd_mode="townsfolk_cheer",
+            ),
+            SceneConfig(
+                id="s11_rooftop_part2_cliffhanger",
+                beat="outro",
+                location="rooftop",
+                duration=8.2,
+                mood="sunset",
+                fog_density=0.05,
+                narration=arc["kid_danger"],
+                camera=CameraConfig(shot="closeup_reaction", target_character="lead", distance=5.4, height=2.5),
+                characters=[
+                    SceneCharacterState(id="lead", position=(0.0, 0.0, 0.5), rotation_y=0, start_expression="happy", expression="suspicious", reaction_at=0.45, action="power_charge", look_at="camera", power_active=True),
+                ],
+                props=[],
+                sfx=["riser", "thunder"],
+                transition="fade",
+            ),
+        ]
+        if 0 < target_duration <= 45:
+            scenes = [hero_scenes[0], hero_scenes[4], hero_scenes[8], hero_scenes[9]]
+        elif 45 < target_duration <= 105:
+            scenes = [hero_scenes[0], hero_scenes[2], hero_scenes[4], hero_scenes[5], hero_scenes[6], hero_scenes[8], hero_scenes[9], hero_scenes[10]]
+        else:
+            scenes = hero_scenes
+    else:
+        # Ensure every short-rule story uses Roblox-Cinema camera choreography AND visuals that match its OWN plot!
+        is_bunker_visual = arc["kind"] == "bunker_apocalypse" or lang == "en"
+        outdoor_drone_loc = "main_street" if (is_bunker_visual or world["cold_open_loc"] in ("dark_alley", "school_classroom", "house_interior")) else world["cold_open_loc"]
+        showcase_a_loc = "underwater_dome" if is_bunker_visual else world["indoor_loc"]
+        showcase_b_loc = "luxury_mansion" if (is_bunker_visual or arc["kind"] == "timer") else world["hub_loc"]
+        is_dome_a = showcase_a_loc == "underwater_dome"
+        is_mansion_b = showcase_b_loc == "luxury_mansion"
 
-        # === ACT 3: WINDOW DISCOVERY / CURFEW PANIC, CROWD CHASE & EERIE FREEZE-STARE ===
-        SceneConfig(
-            id="s08_window_discovery",
-            beat="temptation",
-            location="abandoned_station" if is_bunker_visual else world["rush_loc"],
-            duration=8.4,
-            mood="night" if is_bunker_visual else arc["dusk_mood"],
-            fog_density=0.22,
-            narration=arc["curfew_panic"],
-            camera=CameraConfig(shot="over_shoulder" if is_bunker_visual else "front_chase_pullback", target_character="lead", distance=6.5, height=2.6),
-            characters=[
-                SceneCharacterState(id="lead", position=(0.0, 0.0, -1.2 if is_bunker_visual else 0.0), rotation_y=180 if is_bunker_visual else 0, start_expression="scared", expression="shocked", reaction_at=0.35, action="peek_counter" if is_bunker_visual else "sprint_camera"),
-            ],
-            props=[],
-            sfx=["footsteps", "clock_toll"],
-            transition="cut",
-            crowd_mode="none" if is_bunker_visual else "civilians_run",
-        ),
-        SceneConfig(
-            id="s09_crowd_chase_anomaly",
-            beat="temptation",
-            location="main_street",
-            duration=8.6,
-            mood=arc["hook_mood"] if arc["kind"] == "bunker_apocalypse" else arc["night_mood"],
-            fog_density=0.26,
-            narration=arc["alley_sneak"],
-            camera=CameraConfig(shot="crowd_part_track", target_character="lead", distance=7.8, height=2.8),
-            characters=[
-                SceneCharacterState(id="lead", position=(0.0, 0.0, -2.5), rotation_y=0, start_expression="scared", expression="shocked", reaction_at=0.35, action="sprint_camera", move_to=(0.0, 0.0, 3.8)),
-            ],
-            props=[],
-            sfx=["footsteps", "heartbeat"],
-            transition="cross_dissolve",
-            crowd_mode=cpack["crowd_chase"],
-        ),
-        SceneConfig(
-            id="s10_they_freeze_and_stare",
-            beat="temptation",
-            location="main_street",
-            duration=8.8,
-            mood=arc["hook_mood"] if arc["kind"] == "bunker_apocalypse" else arc["night_mood"],
-            fog_density=0.28,
-            narration=arc["friend_warn"],
-            camera=CameraConfig(shot="closeup_reaction" if is_bunker_visual else "two_shot_interaction", target_character="lead", secondary_character=None if is_bunker_visual else "friend", distance=5.6 if is_bunker_visual else 7.6, height=2.6 if is_bunker_visual else 3.2),
-            characters=[
-                SceneCharacterState(id="lead", position=(0.0, 0.0, 0.6), rotation_y=0, start_expression="curious", expression="shocked", reaction_at=0.28, action="stare_freeze", look_at="camera"),
-            ] if is_bunker_visual else [
-                SceneCharacterState(id="friend", position=(-1.4, 0.0, 0.8), rotation_y=75, start_expression="scared", expression="panic", reaction_at=0.2, action="warn", look_at="lead", speaking=True),
-                SceneCharacterState(id="lead", position=(1.4, 0.0, 0.8), rotation_y=-75, start_expression="shocked", expression="angry", reaction_at=0.45, action="talk", look_at="friend", speaking=True),
-            ],
-            props=[],
-            sfx=["gasp_sting", "heartbeat"],
-            transition="cut",
-            crowd_mode=cpack["crowd_stare"],
-        ),
+        scenes = [
+            # === ACT 1: DRONE CITY DIVE, BEHIND-TO-FRONT HERO REVEAL, CHAOS & CUTAWAY / CHASE ===
+            SceneConfig(
+                id="s01_drone_opening",
+                beat="hook",
+                location=outdoor_drone_loc,
+                duration=7.6,
+                mood=arc["hook_mood"],
+                fog_density=0.22,
+                narration=arc["cold_open"],
+                camera=CameraConfig(shot="drone_dive", target=(0.0, 2.2, -12.0), distance=18.0, height=16.0),
+                characters=[
+                    SceneCharacterState(id="lead", position=(0.0, 0.0, 2.0), rotation_y=180, expression="neutral", action="walk", move_to=(0.0, 0.0, -4.0)),
+                ],
+                props=[],
+                sfx=["whoosh", "riser"],
+                transition="cut",
+            ),
+            SceneConfig(
+                id="s02_hero_reveal_and_chaos",
+                beat="hook",
+                location="main_street",
+                duration=8.2,
+                mood=arc["hook_mood"],
+                fog_density=0.14,
+                narration=arc["hook_intro"],
+                camera=CameraConfig(shot="back_to_front_hero", target_character="lead", distance=6.5, height=2.6),
+                characters=[
+                    SceneCharacterState(id="lead", position=(0.0, 0.0, 2.5), rotation_y=0, start_expression="neutral", expression="curious", reaction_at=0.45, action="walk_and_stop", move_to=(0.0, 0.0, 0.0), look_at="camera"),
+                    SceneCharacterState(id="friend", position=(-3.0, 0.0, -2.5), rotation_y=70, expression="scared", action="idle", look_at="lead"),
+                ],
+                props=[SceneProp(type=arc["prop_type"], position=(-3.6, 0.0, -7.5), scale=1.05, label=arc["prop_label"])],
+                sfx=["clock_toll"],
+                transition="cut",
+                crowd_mode="civilians_run",
+            ),
+            SceneConfig(
+                id="s03_underground_cutaway",
+                beat="normal_life",
+                location="cutaway_underground" if is_bunker_visual else world["stake_loc"],
+                duration=8.4,
+                mood=arc["hook_mood"],
+                fog_density=0.06,
+                narration=arc["personal_stake"],
+                camera=CameraConfig(
+                    shot="elevator_descend" if is_bunker_visual else "dutch_overhead",
+                    target=(0.0, -6.0, -4.0) if is_bunker_visual else (0.0, 2.0, -2.0),
+                    target_character=None if is_bunker_visual else "lead",
+                    distance=15.0 if is_bunker_visual else 10.5,
+                    height=3.4 if is_bunker_visual else 5.0,
+                ),
+                characters=[
+                    SceneCharacterState(id="lead", position=(-1.1, 0.0, 0.6), rotation_y=70, start_expression="neutral", expression="suspicious", reaction_at=0.28, action="idle", look_at="friend"),
+                    SceneCharacterState(id="friend", position=(1.2, 0.0, 0.6), rotation_y=-70, start_expression="curious", expression="scared", reaction_at=0.35, action="idle", look_at="lead"),
+                ],
+                props=[],
+                sfx=["chime", "whoosh"],
+                transition="cross_dissolve",
+            ),
 
-        # === ACT 4: GIANT VAULT DOOR OPENING IN BLINDING WHITE LIGHT ===
-        SceneConfig(
-            id="s11_leading_to_vault",
-            beat="temptation",
-            location="vault_corridor",
-            duration=8.6,
-            mood="night",
-            fog_density=0.22,
-            narration=arc["kid_danger"],
-            camera=CameraConfig(shot="corridor_push", target_character="lead", distance=8.0, height=2.9),
-            characters=[
-                SceneCharacterState(id="lead", position=(0.0, 0.0, 2.0), rotation_y=180, expression="curious", action="walk", move_to=(0.0, 0.0, -7.5)),
-            ],
-            props=[],
-            sfx=["footsteps", "riser"],
-            transition="cross_dissolve",
-            vault_label=cpack["vault_label"],
-        ),
-        SceneConfig(
-            id="s12_vault_door_opens",
-            beat="escalation",
-            location="vault_corridor",
-            duration=8.6,
-            mood="night",
-            fog_density=0.18,
-            narration=arc["eruption"],
-            camera=CameraConfig(shot="corridor_push", target_character="lead", distance=6.5, height=2.8, shake=0.22),
-            characters=[
-                SceneCharacterState(id="lead", position=(0.0, 0.0, -9.2), rotation_y=180, start_expression="curious", expression="shocked", reaction_at=0.4, action="touch_door"),
-            ],
-            props=[],
-            sfx=["vault_open", "riser"],
-            transition="cut",
-            door_open=True,
-            vault_label=cpack["vault_label"],
-        ),
+            # === ACT 2: HIGH-CONCEPT WORLD MONTAGE (MATCHED TO THIS STORY'S PLOT!) ===
+            SceneConfig(
+                id="s04_world_showcase_a",
+                beat="normal_life",
+                location=showcase_a_loc,
+                duration=8.8,
+                mood="day" if is_dome_a else ("warm_indoor" if showcase_a_loc in ("house_interior", "school_classroom") else arc["day_mood"]),
+                fog_density=0.05,
+                narration=arc["home_dialogue"],
+                camera=CameraConfig(
+                    shot="orbit" if is_dome_a else "two_shot_interaction",
+                    target=(0.0, 3.6, -3.5) if is_dome_a else (0.0, 1.8, 0.0),
+                    target_character=None if is_dome_a else "friend",
+                    secondary_character=None if is_dome_a else "lead",
+                    distance=22.0 if is_dome_a else 8.2,
+                    height=7.2 if is_dome_a else 3.5,
+                ),
+                characters=[
+                    SceneCharacterState(id="friend", position=(1.4, 0.9 if is_dome_a else 0.0, -2.8 if is_dome_a else 0.6), rotation_y=-75, start_expression="scared", expression="panic", reaction_at=0.25, action="warn", look_at="lead", speaking=True),
+                    SceneCharacterState(id="lead", position=(-1.4, 0.9 if is_dome_a else 0.0, -2.8 if is_dome_a else 0.6), rotation_y=75, start_expression="curious", expression="angry", reaction_at=0.45, action="talk", look_at="friend", speaking=True),
+                ],
+                props=[],
+                sfx=["whoosh"],
+                transition="cross_dissolve",
+            ),
+            SceneConfig(
+                id="s05_world_showcase_b",
+                beat="lore",
+                location=showcase_b_loc,
+                duration=8.8,
+                mood="warm_indoor" if is_mansion_b else arc["dusk_mood"],
+                fog_density=0.06,
+                narration=arc["elder_lore"],
+                camera=CameraConfig(
+                    shot="wide_establishing" if is_mansion_b else "two_shot_interaction",
+                    target=(0.0, 3.6, -3.5) if is_mansion_b else (0.0, 2.0, -2.0),
+                    target_character=None if is_mansion_b else "elder",
+                    secondary_character=None if is_mansion_b else "lead",
+                    distance=13.8 if is_mansion_b else 8.6,
+                    height=5.2 if is_mansion_b else 3.6,
+                ),
+                characters=[
+                    SceneCharacterState(id="elder", position=(2.9 if is_mansion_b else 1.8, 0.0, -5.8 if is_mansion_b else 0.6), rotation_y=-35 if is_mansion_b else -65, start_expression="happy", expression="suspicious", reaction_at=0.35, action="talk", look_at="lead", speaking=True),
+                    SceneCharacterState(id="lead", position=(-1.8 if is_mansion_b else -1.8, 0.0, -6.4 if is_mansion_b else 0.6), rotation_y=25 if is_mansion_b else 65, start_expression="curious", expression="shocked", reaction_at=0.4, action="idle", look_at="elder"),
+                    SceneCharacterState(id="kid", position=(1.2 if is_mansion_b else 0.0, 0.0, -7.2 if is_mansion_b else -1.4), rotation_y=-15, expression="happy", action="idle", look_at="elder"),
+                ],
+                props=[],
+                sfx=["chime"],
+                transition="cut",
+            ),
+            SceneConfig(
+                id="s06_mystery_corridor_or_clue",
+                beat="lore",
+                location="vault_corridor" if is_bunker_visual else world["clue_loc"],
+                duration=8.4,
+                mood="night" if is_bunker_visual else arc["dusk_mood"],
+                fog_density=0.14,
+                narration=arc["rooftop_clue"],
+                camera=CameraConfig(shot="corridor_push" if is_bunker_visual else "dutch_overhead", target_character="lead", distance=8.8, height=3.5),
+                characters=[
+                    SceneCharacterState(id="lead", position=(0.0, 0.0, 1.0), rotation_y=180, start_expression="curious", expression="shocked", reaction_at=0.32, action="walk_and_stop", move_to=(0.0, 0.0, -5.0)),
+                ],
+                props=[],
+                sfx=["riser"],
+                transition="cross_dissolve",
+                vault_label=cpack["vault_label"] if is_bunker_visual else None,
+            ),
+            SceneConfig(
+                id="s07_lonely_hideout",
+                beat="lore",
+                location="abandoned_station" if is_bunker_visual else world["kid_loc"],
+                duration=8.6,
+                mood="night" if is_bunker_visual else arc["dusk_mood"],
+                fog_density=0.18,
+                narration=arc["bridge_clue"],
+                camera=CameraConfig(
+                    shot="high_angle_town" if is_bunker_visual else "two_shot_interaction",
+                    target_character="lead" if is_bunker_visual else "kid",
+                    secondary_character=None if is_bunker_visual else "lead",
+                    distance=7.2 if is_bunker_visual else 8.0,
+                    height=4.8 if is_bunker_visual else 3.4,
+                ),
+                characters=[
+                    SceneCharacterState(id="lead", position=(0.0, 0.0, 0.4), rotation_y=0, expression="scared", action="lie_down"),
+                ] if is_bunker_visual else [
+                    SceneCharacterState(id="kid", position=(-1.4, 0.0, 0.8), rotation_y=70, expression="scared", action="talk", look_at="lead", speaking=True),
+                    SceneCharacterState(id="lead", position=(1.4, 0.0, 0.8), rotation_y=-70, expression="curious", action="kneel", look_at="kid"),
+                ],
+                props=[],
+                sfx=["heartbeat"],
+                transition="cross_dissolve",
+            ),
 
-        # === ACT 5: CIRCULAR 48-SCREEN COMMAND CENTER -> LIVE NAME SEARCH -> RED ALERT LOCKDOWN! ===
-        SceneConfig(
-            id="s13_enter_monitor_room",
-            beat="escalation",
-            location="monitor_command",
-            duration=8.6,
-            mood="night",
-            fog_density=0.12,
-            narration=arc["rescue"],
-            camera=CameraConfig(shot="screen_tilt_reveal", target_character="lead", distance=8.0, height=3.0),
-            characters=[
-                SceneCharacterState(id="lead", position=(0.0, 0.0, 1.8), rotation_y=180, expression="shocked", action="walk_and_stop", move_to=(0.0, 0.0, -0.5)),
-            ],
-            props=[],
-            sfx=["chime", "whoosh"],
-            transition="flash",
-            screen_text=cpack["scr_live"],
-            screen_alert=False,
-        ),
-        SceneConfig(
-            id="s14_search_name_terminal",
-            beat="escalation",
-            location="monitor_command",
-            duration=8.8,
-            mood="night",
-            fog_density=0.12,
-            narration=arc["violation"],
-            camera=CameraConfig(shot="screen_tilt_reveal", target_character="lead", distance=6.4, height=2.8),
-            characters=[
-                SceneCharacterState(id="lead", position=(0.0, 0.0, -0.8), rotation_y=180, expression="suspicious", action="type_console"),
-            ],
-            props=[],
-            sfx=["typing_clicks", "riser"],
-            transition="cut",
-            screen_text=cpack["scr_search"],
-            screen_alert=False,
-        ),
-        SceneConfig(
-            id="s15_red_alert_twist",
-            beat="escalation",
-            location="monitor_command",
-            duration=8.8,
-            mood="red_alert",
-            fog_density=0.18,
-            narration=arc["closeup_terror"],
-            camera=CameraConfig(shot="screen_tilt_reveal", target_character="lead", distance=5.8, height=2.6, shake=0.35),
-            characters=[
-                SceneCharacterState(id="lead", position=(0.0, 0.0, 0.0), rotation_y=0, start_expression="shocked", expression="panic", reaction_at=0.22, action="step_back", look_at="camera"),
-            ],
-            props=[],
-            sfx=["red_klaxon", "vine_boom"],
-            transition="flash",
-            screen_text=cpack["scr_alert"],
-            screen_alert=True,
-        ),
+            # === ACT 3: WINDOW DISCOVERY / CURFEW PANIC, CROWD CHASE & EERIE FREEZE-STARE ===
+            SceneConfig(
+                id="s08_window_discovery",
+                beat="temptation",
+                location="abandoned_station" if is_bunker_visual else world["rush_loc"],
+                duration=8.4,
+                mood="night" if is_bunker_visual else arc["dusk_mood"],
+                fog_density=0.22,
+                narration=arc["curfew_panic"],
+                camera=CameraConfig(shot="over_shoulder" if is_bunker_visual else "front_chase_pullback", target_character="lead", distance=6.5, height=2.6),
+                characters=[
+                    SceneCharacterState(id="lead", position=(0.0, 0.0, -1.2 if is_bunker_visual else 0.0), rotation_y=180 if is_bunker_visual else 0, start_expression="scared", expression="shocked", reaction_at=0.35, action="peek_counter" if is_bunker_visual else "sprint_camera"),
+                ],
+                props=[],
+                sfx=["footsteps", "clock_toll"],
+                transition="cut",
+                crowd_mode="none" if is_bunker_visual else "civilians_run",
+            ),
+            SceneConfig(
+                id="s09_crowd_chase_anomaly",
+                beat="temptation",
+                location="main_street",
+                duration=8.6,
+                mood=arc["hook_mood"] if arc["kind"] == "bunker_apocalypse" else arc["night_mood"],
+                fog_density=0.26,
+                narration=arc["alley_sneak"],
+                camera=CameraConfig(shot="crowd_part_track", target_character="lead", distance=7.8, height=2.8),
+                characters=[
+                    SceneCharacterState(id="lead", position=(0.0, 0.0, -2.5), rotation_y=0, start_expression="scared", expression="shocked", reaction_at=0.35, action="sprint_camera", move_to=(0.0, 0.0, 3.8)),
+                ],
+                props=[],
+                sfx=["footsteps", "heartbeat"],
+                transition="cross_dissolve",
+                crowd_mode=cpack["crowd_chase"],
+            ),
+            SceneConfig(
+                id="s10_they_freeze_and_stare",
+                beat="temptation",
+                location="main_street",
+                duration=8.8,
+                mood=arc["hook_mood"] if arc["kind"] == "bunker_apocalypse" else arc["night_mood"],
+                fog_density=0.28,
+                narration=arc["friend_warn"],
+                camera=CameraConfig(shot="closeup_reaction" if is_bunker_visual else "two_shot_interaction", target_character="lead", secondary_character=None if is_bunker_visual else "friend", distance=5.6 if is_bunker_visual else 7.6, height=2.6 if is_bunker_visual else 3.2),
+                characters=[
+                    SceneCharacterState(id="lead", position=(0.0, 0.0, 0.6), rotation_y=0, start_expression="curious", expression="shocked", reaction_at=0.28, action="stare_freeze", look_at="camera"),
+                ] if is_bunker_visual else [
+                    SceneCharacterState(id="friend", position=(-1.4, 0.0, 0.8), rotation_y=75, start_expression="scared", expression="panic", reaction_at=0.2, action="warn", look_at="lead", speaking=True),
+                    SceneCharacterState(id="lead", position=(1.4, 0.0, 0.8), rotation_y=-75, start_expression="shocked", expression="angry", reaction_at=0.45, action="talk", look_at="friend", speaking=True),
+                ],
+                props=[],
+                sfx=["gasp_sting", "heartbeat"],
+                transition="cut",
+                crowd_mode=cpack["crowd_stare"],
+            ),
 
-        # === ACT 6: SURROUNDED, RECORDING FLASHBACK, BOWING CROWD & COUNTDOWN CLIFFHANGER ===
-        SceneConfig(
-            id="s16_surrounded_waiting",
-            beat="chase",
-            location="monitor_command",
-            duration=9.0,
-            mood="red_alert",
-            fog_density=0.18,
-            narration=arc["loophole"],
-            camera=CameraConfig(shot="crowd_part_track", target_character="lead", distance=7.2, height=2.8),
-            characters=[
-                SceneCharacterState(id="lead", position=(0.0, 0.0, -0.4), rotation_y=0, expression="panic", action="head_turn", look_at="camera"),
-            ],
-            props=[],
-            sfx=["heartbeat", "riser"],
-            transition="cut",
-            screen_text=cpack["scr_lock"],
-            screen_alert=True,
-            crowd_mode=cpack["crowd_stare"],
-        ),
-        SceneConfig(
-            id="s17_recording_flashback",
-            beat="chase",
-            location="school_classroom",
-            duration=9.0,
-            mood="warm_indoor",
-            fog_density=0.1,
-            narration=arc["chamber_reveal"],
-            camera=CameraConfig(shot="closeup_reaction", target_character="elder", distance=5.4, height=2.6),
-            characters=[
-                SceneCharacterState(id="elder", position=(0.0, 0.0, 0.6), rotation_y=0, start_expression="scared", expression="shocked", reaction_at=0.3, action="talk", look_at="camera", speaking=True),
-            ],
-            props=[],
-            sfx=["vine_boom", "gasp_sting"],
-            transition="flash",
-        ),
-        SceneConfig(
-            id="s18_truth_realization",
-            beat="chase",
-            location="monitor_command",
-            duration=9.2,
-            mood="red_alert",
-            fog_density=0.18,
-            narration=arc["confession"],
-            camera=CameraConfig(shot="closeup_reaction", target_character="lead", distance=4.9, height=2.5),
-            characters=[
-                SceneCharacterState(id="lead", position=(0.0, 0.0, 0.2), rotation_y=0, start_expression="shocked", expression="scared", reaction_at=0.25, action="idle", look_at="camera"),
-            ],
-            props=[],
-            sfx=["riser", "heartbeat"],
-            transition="cross_dissolve",
-            screen_text=cpack["scr_truth"],
-            screen_alert=True,
-            crowd_mode=cpack["crowd_stare"],
-        ),
-        SceneConfig(
-            id="s19_bow_and_countdown",
-            beat="climax",
-            location="monitor_command",
-            duration=9.2,
-            mood="red_alert",
-            fog_density=0.2,
-            narration=arc["climax_sky"],
-            camera=CameraConfig(shot="screen_tilt_reveal", target_character="lead", distance=7.5, height=3.0, shake=0.28),
-            characters=[
-                SceneCharacterState(id="lead", position=(0.0, 0.0, -0.4), rotation_y=0, expression="shocked", action="idle", look_at="camera"),
-            ],
-            props=[],
-            sfx=["countdown_beep", "vine_boom"],
-            transition="cut",
-            screen_text=cpack["scr_count"],
-            screen_alert=True,
-            crowd_mode=cpack["crowd_bow"],
-        ),
-        SceneConfig(
-            id="s20_phase_two_cliffhanger",
-            beat="outro",
-            location="monitor_command",
-            duration=9.4,
-            mood="red_alert",
-            fog_density=0.22,
-            narration=arc["outro_cta"],
-            camera=CameraConfig(shot="closeup_reaction", target_character="lead", distance=4.8, height=2.5, shake=0.0),
-            characters=[
-                SceneCharacterState(id="lead", position=(0.0, 0.0, 0.4), rotation_y=0, start_expression="shocked", expression="suspicious", reaction_at=0.35, action="idle", look_at="camera"),
-            ],
-            props=[],
-            sfx=["gasp_sting", "red_klaxon"],
-            transition="fade",
-            screen_text=cpack["scr_outro"],
-            screen_alert=True,
-            crowd_mode=cpack["crowd_bow"],
-        ),
-    ]
+            # === ACT 4: GIANT VAULT DOOR OPENING IN BLINDING WHITE LIGHT ===
+            SceneConfig(
+                id="s11_leading_to_vault",
+                beat="temptation",
+                location="vault_corridor",
+                duration=8.6,
+                mood="night",
+                fog_density=0.22,
+                narration=arc["kid_danger"],
+                camera=CameraConfig(shot="corridor_push", target_character="lead", distance=8.0, height=2.9),
+                characters=[
+                    SceneCharacterState(id="lead", position=(0.0, 0.0, 2.0), rotation_y=180, expression="curious", action="walk", move_to=(0.0, 0.0, -7.5)),
+                ],
+                props=[],
+                sfx=["footsteps", "riser"],
+                transition="cross_dissolve",
+                vault_label=cpack["vault_label"],
+            ),
+            SceneConfig(
+                id="s12_vault_door_opens",
+                beat="escalation",
+                location="vault_corridor",
+                duration=8.6,
+                mood="night",
+                fog_density=0.18,
+                narration=arc["eruption"],
+                camera=CameraConfig(shot="corridor_push", target_character="lead", distance=6.5, height=2.8, shake=0.22),
+                characters=[
+                    SceneCharacterState(id="lead", position=(0.0, 0.0, -9.2), rotation_y=180, start_expression="curious", expression="shocked", reaction_at=0.4, action="touch_door"),
+                ],
+                props=[],
+                sfx=["vault_open", "riser"],
+                transition="cut",
+                door_open=True,
+                vault_label=cpack["vault_label"],
+            ),
 
-    if 0 < target_duration <= 45:
-        scenes = [scenes[0], scenes[3], scenes[15], scenes[19]]
-    elif 45 < target_duration <= 105:
-        scenes = [scenes[0], scenes[2], scenes[3], scenes[6], scenes[11], scenes[15], scenes[17], scenes[19]]
+            # === ACT 5: CIRCULAR 48-SCREEN COMMAND CENTER -> LIVE NAME SEARCH -> RED ALERT LOCKDOWN! ===
+            SceneConfig(
+                id="s13_enter_monitor_room",
+                beat="escalation",
+                location="monitor_command",
+                duration=8.6,
+                mood="night",
+                fog_density=0.12,
+                narration=arc["rescue"],
+                camera=CameraConfig(shot="screen_tilt_reveal", target_character="lead", distance=8.0, height=3.0),
+                characters=[
+                    SceneCharacterState(id="lead", position=(0.0, 0.0, 1.8), rotation_y=180, expression="shocked", action="walk_and_stop", move_to=(0.0, 0.0, -0.5)),
+                ],
+                props=[],
+                sfx=["chime", "whoosh"],
+                transition="flash",
+                screen_text=cpack["scr_live"],
+                screen_alert=False,
+            ),
+            SceneConfig(
+                id="s14_search_name_terminal",
+                beat="escalation",
+                location="monitor_command",
+                duration=8.8,
+                mood="night",
+                fog_density=0.12,
+                narration=arc["violation"],
+                camera=CameraConfig(shot="screen_tilt_reveal", target_character="lead", distance=6.4, height=2.8),
+                characters=[
+                    SceneCharacterState(id="lead", position=(0.0, 0.0, -0.8), rotation_y=180, expression="suspicious", action="type_console"),
+                ],
+                props=[],
+                sfx=["typing_clicks", "riser"],
+                transition="cut",
+                screen_text=cpack["scr_search"],
+                screen_alert=False,
+            ),
+            SceneConfig(
+                id="s15_red_alert_twist",
+                beat="escalation",
+                location="monitor_command",
+                duration=8.8,
+                mood="red_alert",
+                fog_density=0.18,
+                narration=arc["closeup_terror"],
+                camera=CameraConfig(shot="screen_tilt_reveal", target_character="lead", distance=5.8, height=2.6, shake=0.35),
+                characters=[
+                    SceneCharacterState(id="lead", position=(0.0, 0.0, 0.0), rotation_y=0, start_expression="shocked", expression="panic", reaction_at=0.22, action="step_back", look_at="camera"),
+                ],
+                props=[],
+                sfx=["red_klaxon", "vine_boom"],
+                transition="flash",
+                screen_text=cpack["scr_alert"],
+                screen_alert=True,
+            ),
+
+            # === ACT 6: SURROUNDED, RECORDING FLASHBACK, BOWING CROWD & COUNTDOWN CLIFFHANGER ===
+            SceneConfig(
+                id="s16_surrounded_waiting",
+                beat="chase",
+                location="monitor_command",
+                duration=9.0,
+                mood="red_alert",
+                fog_density=0.18,
+                narration=arc["loophole"],
+                camera=CameraConfig(shot="crowd_part_track", target_character="lead", distance=7.2, height=2.8),
+                characters=[
+                    SceneCharacterState(id="lead", position=(0.0, 0.0, -0.4), rotation_y=0, expression="panic", action="head_turn", look_at="camera"),
+                ],
+                props=[],
+                sfx=["heartbeat", "riser"],
+                transition="cut",
+                screen_text=cpack["scr_lock"],
+                screen_alert=True,
+                crowd_mode=cpack["crowd_stare"],
+            ),
+            SceneConfig(
+                id="s17_recording_flashback",
+                beat="chase",
+                location="school_classroom",
+                duration=9.0,
+                mood="warm_indoor",
+                fog_density=0.1,
+                narration=arc["chamber_reveal"],
+                camera=CameraConfig(shot="closeup_reaction", target_character="elder", distance=5.4, height=2.6),
+                characters=[
+                    SceneCharacterState(id="elder", position=(0.0, 0.0, 0.6), rotation_y=0, start_expression="scared", expression="shocked", reaction_at=0.3, action="talk", look_at="camera", speaking=True),
+                ],
+                props=[],
+                sfx=["vine_boom", "gasp_sting"],
+                transition="flash",
+            ),
+            SceneConfig(
+                id="s18_truth_realization",
+                beat="chase",
+                location="monitor_command",
+                duration=9.2,
+                mood="red_alert",
+                fog_density=0.18,
+                narration=arc["confession"],
+                camera=CameraConfig(shot="closeup_reaction", target_character="lead", distance=4.9, height=2.5),
+                characters=[
+                    SceneCharacterState(id="lead", position=(0.0, 0.0, 0.2), rotation_y=0, start_expression="shocked", expression="scared", reaction_at=0.25, action="idle", look_at="camera"),
+                ],
+                props=[],
+                sfx=["riser", "heartbeat"],
+                transition="cross_dissolve",
+                screen_text=cpack["scr_truth"],
+                screen_alert=True,
+                crowd_mode=cpack["crowd_stare"],
+            ),
+            SceneConfig(
+                id="s19_bow_and_countdown",
+                beat="climax",
+                location="monitor_command",
+                duration=9.2,
+                mood="red_alert",
+                fog_density=0.2,
+                narration=arc["climax_sky"],
+                camera=CameraConfig(shot="screen_tilt_reveal", target_character="lead", distance=7.5, height=3.0, shake=0.28),
+                characters=[
+                    SceneCharacterState(id="lead", position=(0.0, 0.0, -0.4), rotation_y=0, expression="shocked", action="idle", look_at="camera"),
+                ],
+                props=[],
+                sfx=["countdown_beep", "vine_boom"],
+                transition="cut",
+                screen_text=cpack["scr_count"],
+                screen_alert=True,
+                crowd_mode=cpack["crowd_bow"],
+            ),
+            SceneConfig(
+                id="s20_phase_two_cliffhanger",
+                beat="outro",
+                location="monitor_command",
+                duration=9.4,
+                mood="red_alert",
+                fog_density=0.22,
+                narration=arc["outro_cta"],
+                camera=CameraConfig(shot="closeup_reaction", target_character="lead", distance=4.8, height=2.5, shake=0.0),
+                characters=[
+                    SceneCharacterState(id="lead", position=(0.0, 0.0, 0.4), rotation_y=0, start_expression="shocked", expression="suspicious", reaction_at=0.35, action="idle", look_at="camera"),
+                ],
+                props=[],
+                sfx=["gasp_sting", "red_klaxon"],
+                transition="fade",
+                screen_text=cpack["scr_outro"],
+                screen_alert=True,
+                crowd_mode=cpack["crowd_bow"],
+            ),
+        ]
+
+        if 0 < target_duration <= 45:
+            scenes = [scenes[0], scenes[3], scenes[15], scenes[19]]
+        elif 45 < target_duration <= 105:
+            scenes = [scenes[0], scenes[2], scenes[3], scenes[6], scenes[11], scenes[15], scenes[17], scenes[19]]
 
     # Intelligent film-direction pass
     prev_loc = None
@@ -3207,9 +3705,10 @@ def generate_story_from_rule(
         prev_loc = sc.location
 
     title_prefix = "In This Town" if lang == "en" else "Sa Bayang Ito"
+    story_title = clean_rule[:58] if (arc["kind"] == "superhero_saviour" and lead_prof["name"].lower() in clean_rule.lower()) else f"{title_prefix} ({town_name}): {clean_rule[:44]}"
     built_story = StoryConfig(
         slug=story_slug,
-        title=f"{title_prefix} ({town_name}): {clean_rule[:44]}",
+        title=story_title,
         rule=clean_rule,
         language=lang,
         voice=voice,
@@ -3222,7 +3721,7 @@ def generate_story_from_rule(
         scenes=scenes,
         research_brief=_compact_research_brief(research_dossier),
     )
-    built_story = _enforce_sa_bayang_ito_and_quality(built_story)
+    built_story = _enforce_sa_bayang_ito_and_quality(built_story, visual_notes=visual_notes)
     try:
         learn_from_story(built_story.model_dump(mode="json"))
     except Exception:

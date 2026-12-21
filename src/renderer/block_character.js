@@ -316,10 +316,10 @@
     return tex;
   }
 
-  function addInkOutline(mesh, scalePad = 1.06, colorHex = "#0b0f19") {
+  function addInkOutline(mesh, scalePad = 1.05, colorHex = "#060608") {
     const out = new THREE.Mesh(
       mesh.geometry,
-      new THREE.MeshBasicMaterial({ color: colorHex, side: THREE.BackSide })
+      new THREE.MeshBasicMaterial({ color: colorHex, side: THREE.BackSide, fog: false })
     );
     out.scale.setScalar(scalePad);
     mesh.add(out);
@@ -757,26 +757,6 @@
       ctx.beginPath();
       ctx.arc(256, mouthY + 26, 28, Math.PI * 1.18, Math.PI * 1.82);
       ctx.stroke();
-    } else if (powerGlowHex && !isZombie) {
-      // Blazing Supernatural Glowing Power Eyes (Creatory / Anime Hero Surge!)
-      for (const ex of [leftX, rightX]) {
-        const gGlow = ctx.createRadialGradient(ex, eyeY, 6, ex, eyeY, 64);
-        gGlow.addColorStop(0, "#ffffff");
-        gGlow.addColorStop(0.38, powerGlowHex);
-        gGlow.addColorStop(1, "rgba(0,0,0,0)");
-        ctx.fillStyle = gGlow;
-        ctx.beginPath();
-        ctx.arc(ex, eyeY, 64, 0, Math.PI * 2);
-        ctx.fill();
-
-        ctx.fillStyle = "#ffffff";
-        ctx.beginPath();
-        ctx.ellipse(ex + px * 0.4, eyeY + py * 0.3, 24, 16, 0, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = powerGlowHex;
-        ctx.lineWidth = 6;
-        ctx.stroke();
-      }
     } else if (expr === "happy" || expr === "laugh") {
       ctx.beginPath();
       ctx.arc(256, mouthY - 10, 32, 0.15 * Math.PI, 0.85 * Math.PI);
@@ -802,7 +782,7 @@
     const isNoir = visualStyle === "amber_noir_2d";
     const isBlocks = visualStyle === "cinematic_blocks";
     const isInked = isStickman || isNoir || isBlocks;
-    const outlineThick = isStickman ? 1.08 : isNoir ? 1.06 : 1.036;
+    const outlineThick = isStickman ? 1.072 : isNoir ? 1.055 : 1.024;
 
     const root = new THREE.Group();
     const scale = config.scale || 1.0;
@@ -974,17 +954,17 @@
         const thigh = new THREE.Mesh(makeStyledBox(0.44, 0.49, 0.46, 0.05, 3), pantsMat);
         thigh.position.y = -0.24;
         thigh.castShadow = true;
-        if ((isNoir || isBlocks) && !isGhost) addInkOutline(thigh, isNoir ? 1.07 : 1.045);
+        if ((isNoir || isBlocks) && !isGhost) addInkOutline(thigh, isNoir ? 1.065 : 1.028);
         hip.add(thigh);
 
         const shin = new THREE.Mesh(makeStyledBox(0.43, 0.42, 0.45, 0.05, 3), pantsMat);
         shin.position.y = -0.2;
         shin.castShadow = true;
-        if ((isNoir || isBlocks) && !isGhost) addInkOutline(shin, isNoir ? 1.07 : 1.045);
+        if ((isNoir || isBlocks) && !isGhost) addInkOutline(shin, isNoir ? 1.065 : 1.028);
         const shoe = new THREE.Mesh(makeStyledBox(0.45, 0.16, 0.5, 0.04, 3), shoeMat);
         shoe.position.set(0, -0.43, 0.02);
         shoe.castShadow = true;
-        if ((isNoir || isBlocks) && !isGhost) addInkOutline(shoe, isNoir ? 1.08 : 1.05);
+        if ((isNoir || isBlocks) && !isGhost) addInkOutline(shoe, isNoir ? 1.07 : 1.03);
         knee.add(shin, shoe);
       }
       return { hip, knee };
@@ -1161,7 +1141,7 @@
         const upper = new THREE.Mesh(makeStyledBox(0.4, 0.49, 0.42, 0.05, 3), shirtMat);
         upper.position.y = -0.22;
         upper.castShadow = true;
-        if ((isNoir || isBlocks) && !isGhost) addInkOutline(upper, isNoir ? 1.08 : 1.048);
+        if ((isNoir || isBlocks) && !isGhost) addInkOutline(upper, isNoir ? 1.07 : 1.028);
         shoulder.add(upper);
 
         const forearm = new THREE.Mesh(
@@ -1170,11 +1150,11 @@
         );
         forearm.position.y = -0.17;
         forearm.castShadow = true;
-        if ((isNoir || isBlocks) && !isGhost) addInkOutline(forearm, isNoir ? 1.08 : 1.048);
+        if ((isNoir || isBlocks) && !isGhost) addInkOutline(forearm, isNoir ? 1.07 : 1.028);
         const hand = new THREE.Mesh(makeStyledBox(0.36, 0.18, 0.36, 0.045, 3), skinMat);
         hand.position.y = -0.41;
         hand.castShadow = true;
-        if ((isNoir || isBlocks) && !isGhost) addInkOutline(hand, isNoir ? 1.09 : 1.055);
+        if ((isNoir || isBlocks) && !isGhost) addInkOutline(hand, isNoir ? 1.075 : 1.032);
         elbow.add(forearm, hand);
       }
       return { shoulder, elbow };
@@ -1279,7 +1259,7 @@
     const headMesh = new THREE.Mesh(headGeo, headMaterials);
     headMesh.position.y = isStickman ? 0.51 : 0.45;
     headMesh.castShadow = true;
-    if (isInked && !isGhost) addInkOutline(headMesh, isStickman ? 1.072 : isNoir ? 1.055 : 1.038);
+    if (isInked && !isGhost) addInkOutline(headMesh, isStickman ? 1.068 : isNoir ? 1.05 : 1.024);
     headPivot.add(headMesh);
 
     if (config.glasses) {
@@ -1450,7 +1430,7 @@
       if (isInked && !isGhost) {
         const hairMeshes = hairGroup.children.slice();
         for (const hm of hairMeshes) {
-          if (hm.isMesh) addInkOutline(hm, 1.08);
+          if (hm.isMesh) addInkOutline(hm, isStickman ? 1.07 : isNoir ? 1.06 : 1.028);
         }
       }
     }
@@ -1807,28 +1787,28 @@
     beamGroup.position.set(0, 0.82, 0.95);
     beamGroup.visible = false;
     const chargeOrb = new THREE.Mesh(
-      new THREE.SphereGeometry(0.42, 16, 12),
-      new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false })
+      new THREE.SphereGeometry(0.34, 16, 12),
+      new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, depthWrite: false })
     );
     const beamCore = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.24, 0.34, 14.0, 14, 1, true),
-      new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
+      new THREE.CylinderGeometry(0.14, 0.22, 12.5, 14, 1, true),
+      new THREE.MeshBasicMaterial({ color: "#ffffff", transparent: true, opacity: 0.88, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })
     );
     beamCore.rotation.x = Math.PI / 2;
-    beamCore.position.z = 7.0;
+    beamCore.position.z = 6.25;
     const beamOuterMat = new THREE.MeshBasicMaterial({
-      color: "#22d3ee", transparent: true, opacity: 0.52, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
+      color: "#22d3ee", transparent: true, opacity: 0.40, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide,
     });
-    const beamOuter = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.78, 14.0, 16, 1, true), beamOuterMat);
+    const beamOuter = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.48, 12.5, 16, 1, true), beamOuterMat);
     beamOuter.rotation.x = Math.PI / 2;
-    beamOuter.position.z = 7.0;
+    beamOuter.position.z = 6.25;
     const beamRings = [];
     for (let bri = 0; bri < 4; bri++) {
       const br = new THREE.Mesh(
-        new THREE.TorusGeometry(0.75 + bri * 0.14, 0.05, 8, 22),
-        new THREE.MeshBasicMaterial({ color: "#e0f2fe", transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false })
+        new THREE.TorusGeometry(0.46 + bri * 0.1, 0.04, 8, 22),
+        new THREE.MeshBasicMaterial({ color: "#e0f2fe", transparent: true, opacity: 0.68, blending: THREE.AdditiveBlending, depthWrite: false })
       );
-      br.position.z = 0.7 + bri * 2.2;
+      br.position.z = 0.65 + bri * 1.9;
       beamGroup.add(br);
       beamRings.push(br);
     }
@@ -2456,20 +2436,23 @@
         waistPivot.rotation.y = turnS * 0.25;
         bodyGroup.position.y = breath;
       } else {
-        // Alive natural idle: subtle weight shift, gentle hip counter-tilt, relaxed breathing arms & micro head life!
-        const idleShift = Math.sin(t * 1.15 + idSeed * 6);
-        bodyGroup.position.y = breath;
-        bodyGroup.position.x = idleShift * 0.032;
-        waistPivot.rotation.y = gazeYaw * 0.28 + idleShift * 0.03;
-        waistPivot.rotation.z = idleShift * 0.025;
-        leftArm.shoulder.rotation.z = 0.08 + Math.sin(t * 2.1 + idSeed * 6) * 0.025;
-        rightArm.shoulder.rotation.z = -0.08 - Math.sin(t * 2.1 + idSeed * 6) * 0.025;
-        leftArm.elbow.rotation.x = -0.18 + Math.sin(t * 1.6 + 0.5) * 0.04;
-        rightArm.elbow.rotation.x = -0.18 + Math.cos(t * 1.6 + 0.5) * 0.04;
-        headPivot.rotation.y = gazeYaw * 0.78 + Math.sin(t * 0.9 + idSeed * 4) * 0.04;
-        headPivot.rotation.x = gazePitch * 0.65 + Math.sin(t * 1.4) * 0.02;
-        headPivot.rotation.z = -idleShift * 0.025;
-        stretchY = 1.0 + breath * 0.6;
+        // Dynamic expressive idle (never rigid stiff straight-armed soldier posture!)
+        const idleShift = Math.sin(t * 1.45 + idSeed * 6);
+        const gesture = Math.sin(t * 2.2 + idSeed * 3);
+        bodyGroup.position.y = breath + Math.abs(idleShift) * 0.022;
+        bodyGroup.position.x = idleShift * 0.04;
+        waistPivot.rotation.y = gazeYaw * 0.32 + 0.12 + idleShift * 0.06;
+        waistPivot.rotation.z = idleShift * 0.032;
+        leftArm.shoulder.rotation.x = -0.22 + gesture * 0.12;
+        leftArm.shoulder.rotation.z = -0.14 - Math.abs(idleShift) * 0.06;
+        leftArm.elbow.rotation.x = -0.42 + gesture * 0.1;
+        rightArm.shoulder.rotation.x = -0.36 - gesture * 0.14;
+        rightArm.shoulder.rotation.z = 0.16 + Math.abs(idleShift) * 0.06;
+        rightArm.elbow.rotation.x = -0.52 - gesture * 0.12;
+        headPivot.rotation.y = gazeYaw * 0.78 + Math.sin(t * 1.1 + idSeed * 4) * 0.06;
+        headPivot.rotation.x = gazePitch * 0.65 + Math.sin(t * 1.6) * 0.035;
+        headPivot.rotation.z = -idleShift * 0.035;
+        stretchY = 1.0 + breath * 0.7;
         if (isZombie) {
           leftArm.shoulder.rotation.x = -1.28 + Math.sin(t * 2.5 + idSeed * 5) * 0.08;
           rightArm.shoulder.rotation.x = -1.22 + Math.cos(t * 2.3 + idSeed * 5) * 0.08;
@@ -2701,10 +2684,11 @@
       root,
       updateAnimation,
       getFocusPoint() {
-        // Stable anchor excluding fast vertical bounce jitter so camera stays Pixar-steady when characters cheer/jump!
+        // Stable anchor excluding fast walk-bounce jitter (<0.45) while smoothly tracking full levitation & flight!
+        const flightLift = bodyGroup.position.y > 0.45 ? bodyGroup.position.y : 0;
         return new THREE.Vector3(
           root.position.x,
-          root.position.y + 2.15 * scale,
+          root.position.y + (2.15 + flightLift) * scale,
           root.position.z
         );
       },

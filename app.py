@@ -473,14 +473,15 @@ def create_storyboard(req: CreateStoryboardRequest) -> dict[str, Any]:
     if req.start_mode == "own_audio" and req.custom_voice_audio:
         eff_voice = "creatory-own-audio"
 
-    # Build source premise/script depending on Creatory's 3 start modes
+    # Build source premise/script cleanly WITHOUT mixing appearance notes ("red hair") into spoken sentences!
+    visual_notes = ""
     if req.start_mode == "have_script" and req.script_text.strip():
         source_prompt = req.script_text.strip()
     elif req.start_mode == "own_audio":
         source_prompt = req.script_text.strip() or req.topic.strip() or req.title or "A quiet story told in my own voice"
     else:
-        pieces = [req.topic.strip(), req.what_you_want.strip()]
-        source_prompt = ". ".join(x for x in pieces if x)
+        source_prompt = req.topic.strip() or req.what_you_want.strip()
+        visual_notes = req.what_you_want.strip()
         if len(source_prompt) < 4:
             raise HTTPException(status_code=400, detail="Enter a topic or story idea first.")
 
@@ -500,6 +501,7 @@ def create_storyboard(req: CreateStoryboardRequest) -> dict[str, Any]:
         visual_style=eff_style,
         gemini_api_key=settings.get("gemini_api_key") or None,
         enable_web_research=False,
+        visual_notes=visual_notes,
     )
 
     if req.title and req.title.strip() and req.title.strip().lower() != "untitled short":

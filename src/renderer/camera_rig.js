@@ -296,9 +296,13 @@
 
     const focusChar = sub.focusCharId && charactersMap[sub.focusCharId];
     const focusScale = focusChar && focusChar.root ? Math.max(1.0, focusChar.root.scale.y || 1.0) : 1.0;
+    const flightLift = Math.max(0, target.y - 2.35 * focusScale);
     const scaleDistMult = focusScale > 1.45 ? 0.65 + focusScale * 0.42 : 1.0;
-    const rawDist = (camCfg.distance || 15.0) * sub.distScale * scaleDistMult;
-    const rawHeight = (camCfg.height || 6.6) * (focusScale > 1.45 ? 0.6 + focusScale * 0.45 : 1.0);
+    const rawDist = ((camCfg.distance || 15.0) * sub.distScale * scaleDistMult) + flightLift * 1.15;
+    const rawHeight = Math.max(
+      (camCfg.height || 6.6) * (focusScale > 1.45 ? 0.6 + focusScale * 0.45 : 1.0),
+      target.y + 0.25
+    );
     const isGrandRoom = sceneObj && sceneObj.location === "luxury_mansion";
     const dist = isIndoor ? Math.min(rawDist, isGrandRoom ? 15.5 : 11.5) : rawDist;
     const height = isIndoor ? Math.min(rawHeight, isGrandRoom ? 7.5 : 5.4) : rawHeight;
