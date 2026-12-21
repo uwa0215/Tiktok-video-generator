@@ -54,7 +54,7 @@
   }
 
   // Paint rich layered 512px Roblox-Blender clothing texture (zippers, collars, lapels, badges, stains)
-  function makeTorsoTexture(config) {
+  function makeTorsoTexture(config, visualStyle) {
     const c = document.createElement("canvas");
     c.width = 512;
     c.height = 512;
@@ -63,17 +63,31 @@
     const base = config.shirt_color || "#5f7139";
     const accent = config.accent_color || "#e2e8f0";
     const outfit = config.outfit || "jacket";
+    const isCraft = visualStyle === "cinematic_craft";
+    const isInked = visualStyle === "stickman_v3" || visualStyle === "amber_noir_2d";
 
     ctx.fillStyle = base;
     ctx.fillRect(0, 0, 512, 512);
 
-    // Subtle fabric shading gradient
-    const g = ctx.createLinearGradient(0, 0, 0, 512);
-    g.addColorStop(0, "rgba(255,255,255,0.08)");
-    g.addColorStop(0.55, "rgba(0,0,0,0)");
-    g.addColorStop(1, "rgba(0,0,0,0.16)");
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 512, 512);
+    if (isCraft) {
+      // Crisp 16x16 voxel pixel-art weave mosaic (Minecraft / Cinematic Craft look!)
+      const cell = 32;
+      for (let py = 0; py < 16; py++) {
+        for (let px = 0; px < 16; px++) {
+          const n = ((px * 37 + py * 73) % 11) - 5;
+          ctx.fillStyle = n > 0 ? `rgba(255,255,255,${n * 0.022})` : `rgba(0,0,0,${-n * 0.026})`;
+          ctx.fillRect(px * cell, py * cell, cell, cell);
+        }
+      }
+    } else {
+      // Subtle studio fabric shading gradient
+      const g = ctx.createLinearGradient(0, 0, 0, 512);
+      g.addColorStop(0, "rgba(255,255,255,0.11)");
+      g.addColorStop(0.55, "rgba(0,0,0,0)");
+      g.addColorStop(1, "rgba(0,0,0,0.18)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 512, 512);
+    }
 
     if (outfit === "jacket" || outfit === "vest") {
       // Inner shirt center panel + vertical jacket zipper + two front flap pockets
@@ -198,21 +212,102 @@
     ctx.fillStyle = "#94a3b8";
     ctx.fillRect(222, 472, 68, 34);
 
+    if (isInked) {
+      // Bold hand-drawn comic ink outline frame & crisp seam lines (Stickman v3 / Amber Noir 2D!)
+      ctx.strokeStyle = "#0b0f19";
+      ctx.lineWidth = 18;
+      ctx.strokeRect(9, 9, 494, 494);
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(0, 466);
+      ctx.lineTo(512, 466);
+      ctx.stroke();
+    }
+
     const tex = new THREE.CanvasTexture(c);
     tex.encoding = THREE.sRGBEncoding;
+    if (isCraft) {
+      tex.magFilter = THREE.NearestFilter;
+      tex.minFilter = THREE.NearestFilter;
+    }
     return tex;
+  }
+
+  let _cachedToonGrad = null;
+  function getToonGradient() {
+    if (_cachedToonGrad) return _cachedToonGrad;
+    // Crisp 3-band cel-shading gradient for Amber Noir 2D & Stickman v3!
+    const data = new Uint8Array([92, 92, 92, 255, 178, 178, 178, 255, 255, 255, 255, 255]);
+    const tex = new THREE.DataTexture(data, 3, 1, THREE.RGBAFormat);
+    tex.minFilter = THREE.NearestFilter;
+    tex.magFilter = THREE.NearestFilter;
+    tex.needsUpdate = true;
+    _cachedToonGrad = tex;
+    return tex;
+  }
+
+  function makePixelSwatchTex(hex, seed) {
+    const c = document.createElement("canvas");
+    c.width = 64;
+    c.height = 64;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = hex;
+    ctx.fillRect(0, 0, 64, 64);
+    for (let y = 0; y < 8; y++) {
+      for (let x = 0; x < 8; x++) {
+        const h = ((x * 29 + y * 53 + Math.floor((seed || 0) * 97)) % 9) - 4;
+        ctx.fillStyle = h > 0 ? `rgba(255,255,255,${h * 0.025})` : `rgba(0,0,0,${-h * 0.03})`;
+        ctx.fillRect(x * 8, y * 8, 8, 8);
+      }
+    }
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    tex.magFilter = THREE.NearestFilter;
+    tex.minFilter = THREE.NearestFilter;
+    return tex;
+  }
+
+  function addInkOutline(mesh, scalePad = 1.06, colorHex = "#0b0f19") {
+    const out = new THREE.Mesh(
+      mesh.geometry,
+      new THREE.MeshBasicMaterial({ color: colorHex, side: THREE.BackSide })
+    );
+    out.scale.setScalar(scalePad);
+    mesh.add(out);
+    return out;
   }
 
   // Minimalist Roblox-Blender Anime Face + Specialized Faces for Robot, Monster, Giant, Alien, Ghost, Shadow, Demon, Knight!
   function drawLiveFace(ctx, skinColor, params) {
     const W = 512;
     const H = 512;
-    const { expr, t, blink, pupilX, pupilY, talkOpen, isZombie, isFemale, species, accentHex } = params;
+    const { expr, t, blink, pupilX, pupilY, talkOpen, isZombie, isFemale, species, accentHex, visualStyle } = params;
     const sp = species || (isZombie ? "zombie" : "human");
+    const isStickman = visualStyle === "stickman_v3";
+    const isCraft = visualStyle === "cinematic_craft";
+    const isNoir = visualStyle === "amber_noir_2d";
 
     ctx.clearRect(0, 0, W, H);
     ctx.fillStyle = skinColor;
     ctx.fillRect(0, 0, W, H);
+    if (isCraft && sp === "human") {
+      // Subtle pixel-art shading blocks across forehead & cheeks
+      for (let py = 0; py < 8; py++) {
+        for (let px2 = 0; px2 < 8; px2++) {
+          const n = ((px2 * 19 + py * 37) % 7) - 3;
+          ctx.fillStyle = n > 0 ? "rgba(255,255,255,0.04)" : "rgba(0,0,0,0.04)";
+          ctx.fillRect(px2 * 64, py * 64, 64, 64);
+        }
+      }
+    }
+    if (isStickman && (sp === "human" || sp === "angel")) {
+      // Cute hand-drawn comic rosy blush spots on paper-white stickman cheeks!
+      ctx.fillStyle = "rgba(251, 113, 133, 0.34)";
+      ctx.beginPath();
+      ctx.ellipse(126, 308, 34, 18, 0, 0, Math.PI * 2);
+      ctx.ellipse(386, 308, 34, 18, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
 
     const px = clamp(pupilX, -1, 1) * 14;
     const py = clamp(pupilY, -1, 1) * 10;
@@ -468,28 +563,47 @@
         ctx.fill();
       }
     } else {
-      // Exact reference Jake neutral/curious/talking eyes (00:04, 00:34): sleek dark vertical ovals + tiny white gleam!
+      // Crisp expressive eyes: Voxel pixel-squares in Cinematic Craft | Bold comic ink in Stickman v3 / Noir | Sleek anime-Roblox in Blocks!
       const openScale = clamp(1 - blink, 0.15, 1);
       for (const ex of [leftX, rightX]) {
-        ctx.fillStyle = "#1e1b18";
-        ctx.beginPath();
-        ctx.ellipse(ex + px * 0.65, eyeY + py * 0.65, 17, 27 * openScale, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        if (openScale > 0.45) {
-          ctx.fillStyle = "#ffffff";
+        if (isCraft) {
+          const eh = Math.max(12, Math.round(52 * openScale));
+          ctx.fillStyle = "#f8fafc";
+          ctx.fillRect(ex - 36, eyeY - eh / 2, 72, eh);
+          ctx.fillStyle = "#1e293b";
+          ctx.fillRect(ex - 20 + px * 0.5, eyeY - eh / 2, 40, eh);
+          if (openScale > 0.45) {
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(ex - 16 + px * 0.5, eyeY - eh / 2 + 6, 14, 14);
+          }
+        } else {
+          const rx = isStickman ? 22 : 17;
+          const ry = (isStickman ? 32 : 27) * openScale;
+          ctx.fillStyle = "#111827";
           ctx.beginPath();
-          ctx.arc(ex - 5 + px * 0.65, eyeY - 9 + py * 0.65, 5.5, 0, Math.PI * 2);
+          ctx.ellipse(ex + px * 0.65, eyeY + py * 0.65, rx, ry, 0, 0, Math.PI * 2);
           ctx.fill();
-        }
-        if (isFemale && openScale > 0.5) {
-          ctx.strokeStyle = "#1e1b18";
-          ctx.lineWidth = 5;
-          const dir = ex === leftX ? -1 : 1;
-          ctx.beginPath();
-          ctx.moveTo(ex + dir * 15, eyeY - 12);
-          ctx.lineTo(ex + dir * 26, eyeY - 19);
-          ctx.stroke();
+
+          if (openScale > 0.45) {
+            ctx.fillStyle = "#ffffff";
+            ctx.beginPath();
+            ctx.arc(ex - 6 + px * 0.65, eyeY - 10 + py * 0.65, isStickman ? 7.5 : 5.5, 0, Math.PI * 2);
+            ctx.fill();
+            if (isStickman) {
+              ctx.beginPath();
+              ctx.arc(ex + 6 + px * 0.65, eyeY + 8 + py * 0.65, 3.8, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+          if (isFemale && openScale > 0.5) {
+            ctx.strokeStyle = "#111827";
+            ctx.lineWidth = isStickman ? 7 : 5;
+            const dir = ex === leftX ? -1 : 1;
+            ctx.beginPath();
+            ctx.moveTo(ex + dir * (rx - 2), eyeY - 12);
+            ctx.lineTo(ex + dir * (rx + 12), eyeY - 21);
+            ctx.stroke();
+          }
         }
       }
     }
@@ -584,7 +698,13 @@
     }
   }
 
-  function createBlockCharacter(config) {
+  function createBlockCharacter(config, visualStyleArg) {
+    const visualStyle = visualStyleArg || config.visual_style || "cinematic_blocks";
+    const isStickman = visualStyle === "stickman_v3";
+    const isCraft = visualStyle === "cinematic_craft";
+    const isNoir = visualStyle === "amber_noir_2d";
+    const isInked = isStickman || isNoir;
+
     const root = new THREE.Group();
     const scale = config.scale || 1.0;
     root.scale.setScalar(scale);
@@ -597,6 +717,31 @@
     const isZombie = species === "zombie" || !!config.is_zombie;
     const isFemale = config.gender === "female";
 
+    function makeStyledBox(w, h, d, r = 0.06, seg = 3) {
+      if (isCraft) return new THREE.BoxGeometry(w, h, d);
+      return makeChamferBox(w, h, d, r, seg);
+    }
+
+    function makeCharMaterial(opts) {
+      if (isNoir && !opts.transparent) {
+        return new THREE.MeshToonMaterial({
+          color: opts.color,
+          map: opts.map || null,
+          gradientMap: getToonGradient(),
+          emissive: opts.emissive || new THREE.Color(0x000000),
+          emissiveIntensity: opts.emissiveIntensity || 0.0,
+        });
+      }
+      if (isStickman && !opts.transparent && !opts.metalness) {
+        return new THREE.MeshToonMaterial({
+          color: opts.color,
+          map: opts.map || null,
+          gradientMap: getToonGradient(),
+        });
+      }
+      return new THREE.MeshStandardMaterial(opts);
+    }
+
     const speciesSkinDefault = {
       zombie: "#8fa368",
       giant: "#78716c",
@@ -605,18 +750,21 @@
       alien: "#4ade80",
       ghost: "#e0f2fe",
       shadow: "#09090b",
-      angel: config.skin_color || "#fde2c4",
+      angel: isStickman ? "#fcfcfd" : config.skin_color || "#fde2c4",
       demon: "#991b1b",
       knight: "#64748b",
     };
-    const rawSkin = speciesSkinDefault[species] || config.skin_color || "#f1c27d";
+    const rawSkin =
+      speciesSkinDefault[species] ||
+      (isStickman ? "#fcfcfd" : config.skin_color || "#f1c27d");
     const skinColorLinear = new THREE.Color(rawSkin).convertSRGBToLinear();
     const isMetallic = species === "robot" || species === "knight";
     const isGhost = species === "ghost";
-    const skinMat = new THREE.MeshStandardMaterial({
-      color: skinColorLinear,
-      roughness: isMetallic ? 0.26 : 0.62,
-      metalness: isMetallic ? 0.68 : 0.0,
+    const skinMat = makeCharMaterial({
+      color: isCraft ? 0xffffff : skinColorLinear,
+      map: isCraft ? makePixelSwatchTex(rawSkin, idSeed + 0.1) : null,
+      roughness: isMetallic ? 0.24 : isCraft ? 0.82 : 0.48,
+      metalness: isMetallic ? 0.72 : 0.0,
       transparent: isGhost,
       opacity: isGhost ? 0.72 : 1.0,
       emissive: isGhost ? new THREE.Color("#38bdf8") : new THREE.Color(0x000000),
@@ -636,96 +784,144 @@
         ? "#94a3b8"
         : config.shirt_color || "#5f7139";
     const shirtColorLinear = new THREE.Color(shirtHex).convertSRGBToLinear();
-    const shirtMat = new THREE.MeshStandardMaterial({
-      color: shirtColorLinear,
-      roughness: isMetallic ? 0.28 : 0.58,
-      metalness: isMetallic ? 0.65 : 0.0,
+    const shirtMat = makeCharMaterial({
+      color: isCraft ? 0xffffff : shirtColorLinear,
+      map: isCraft ? makePixelSwatchTex(shirtHex, idSeed + 0.3) : null,
+      roughness: isMetallic ? 0.25 : isCraft ? 0.8 : 0.48,
+      metalness: isMetallic ? 0.68 : 0.0,
       transparent: isGhost,
       opacity: isGhost ? 0.72 : 1.0,
       emissive: isGhost ? new THREE.Color("#38bdf8") : new THREE.Color(0x000000),
       emissiveIntensity: isGhost ? 0.32 : 0.0,
     });
-    const torsoTex = makeTorsoTexture({ ...config, shirt_color: shirtHex });
-    const torsoFrontMat = new THREE.MeshStandardMaterial({
+    const torsoTex = makeTorsoTexture({ ...config, shirt_color: shirtHex }, visualStyle);
+    const torsoFrontMat = makeCharMaterial({
+      color: 0xffffff,
       map: torsoTex,
-      roughness: isMetallic ? 0.28 : 0.56,
-      metalness: isMetallic ? 0.62 : 0.0,
+      roughness: isMetallic ? 0.26 : isCraft ? 0.8 : 0.48,
+      metalness: isMetallic ? 0.64 : 0.0,
       transparent: isGhost,
       opacity: isGhost ? 0.74 : 1.0,
     });
 
-    const pantsColorLinear = new THREE.Color(species === "shadow" ? "#09090b" : species === "knight" ? "#475569" : config.pants_color || "#2d3748").convertSRGBToLinear();
-    const pantsMat = new THREE.MeshStandardMaterial({
-      color: pantsColorLinear,
-      roughness: isMetallic ? 0.32 : 0.7,
+    const pantsHex = species === "shadow" ? "#09090b" : species === "knight" ? "#475569" : config.pants_color || "#2d3748";
+    const pantsColorLinear = new THREE.Color(pantsHex).convertSRGBToLinear();
+    const pantsMat = makeCharMaterial({
+      color: isCraft ? 0xffffff : pantsColorLinear,
+      map: isCraft ? makePixelSwatchTex(pantsHex, idSeed + 0.5) : null,
+      roughness: isMetallic ? 0.3 : isCraft ? 0.85 : 0.62,
       metalness: isMetallic ? 0.6 : 0.0,
       transparent: isGhost,
       opacity: isGhost ? 0.0 : 1.0,
     });
-    const shoeMat = new THREE.MeshStandardMaterial({ color: "#1c1917", roughness: 0.72, transparent: isGhost, opacity: isGhost ? 0.0 : 1.0 });
-    const hairColorLinear = new THREE.Color(config.hair_color || "#3d2314").convertSRGBToLinear();
-    const hairMat = new THREE.MeshStandardMaterial({ color: hairColorLinear, roughness: 0.52 });
+    const inkLimbMat = new THREE.MeshBasicMaterial({
+      color: species === "ghost" ? "#bae6fd" : species === "robot" ? "#334155" : "#111827",
+      transparent: isGhost,
+      opacity: isGhost ? 0.0 : 1.0,
+    });
+    const shoeMat = makeCharMaterial({
+      color: isStickman ? new THREE.Color(config.accent_color || "#ef4444").convertSRGBToLinear() : "#1c1917",
+      roughness: 0.64,
+      transparent: isGhost,
+      opacity: isGhost ? 0.0 : 1.0,
+    });
+    const hairHex = config.hair_color || "#3d2314";
+    const hairColorLinear = new THREE.Color(hairHex).convertSRGBToLinear();
+    const hairMat = makeCharMaterial({
+      color: isCraft ? 0xffffff : hairColorLinear,
+      map: isCraft ? makePixelSwatchTex(hairHex, idSeed + 0.7) : null,
+      roughness: isCraft ? 0.82 : 0.44,
+    });
 
     const shadow = new THREE.Mesh(
-      new THREE.CircleGeometry(0.68, 20),
-      new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.32, depthWrite: false })
+      new THREE.CircleGeometry(isStickman ? 0.56 : 0.7, 22),
+      new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: isNoir ? 0.46 : 0.34, depthWrite: false })
     );
     shadow.rotation.x = -Math.PI / 2;
     shadow.position.y = 0.02;
     root.add(shadow);
 
-    // Crisp Roblox-Cinema Articulated Legs (clean blocky upper + lower + shoe cuff)
+    // Style-Aware Articulated Legs (Stickman v3 Ink Limbs | Cinematic Craft Voxel | Cinematic Blocks | Amber Noir Toon!)
     function makeArticulatedLeg(xOffset) {
       const hip = new THREE.Group();
       hip.position.set(xOffset, 0.98, 0);
-      const thigh = new THREE.Mesh(makeChamferBox(0.44, 0.49, 0.46, 0.05, 3), pantsMat);
-      thigh.position.y = -0.24;
-      thigh.castShadow = true;
-      hip.add(thigh);
-
       const knee = new THREE.Group();
       knee.position.set(0, -0.48, 0);
       hip.add(knee);
 
-      const shin = new THREE.Mesh(makeChamferBox(0.43, 0.42, 0.45, 0.05, 3), pantsMat);
-      shin.position.y = -0.2;
-      shin.castShadow = true;
-      const shoe = new THREE.Mesh(makeChamferBox(0.45, 0.16, 0.5, 0.04, 3), shoeMat);
-      shoe.position.set(0, -0.43, 0.02);
-      shoe.castShadow = true;
-      knee.add(shin, shoe);
+      if (isStickman) {
+        const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.082, 0.52, 10), inkLimbMat);
+        thigh.position.y = -0.24;
+        thigh.castShadow = true;
+        const kneeJoint = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), inkLimbMat);
+        const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.082, 0.075, 0.44, 10), inkLimbMat);
+        shin.position.y = -0.21;
+        shin.castShadow = true;
+        const shoe = new THREE.Mesh(makeChamferBox(0.32, 0.16, 0.44, 0.055, 3), shoeMat);
+        shoe.position.set(0, -0.43, 0.06);
+        shoe.castShadow = true;
+        addInkOutline(shoe, 1.12);
+        hip.add(thigh);
+        knee.add(kneeJoint, shin, shoe);
+      } else {
+        const thigh = new THREE.Mesh(makeStyledBox(0.44, 0.49, 0.46, 0.05, 3), pantsMat);
+        thigh.position.y = -0.24;
+        thigh.castShadow = true;
+        if (isNoir && !isGhost) addInkOutline(thigh, 1.07);
+        hip.add(thigh);
+
+        const shin = new THREE.Mesh(makeStyledBox(0.43, 0.42, 0.45, 0.05, 3), pantsMat);
+        shin.position.y = -0.2;
+        shin.castShadow = true;
+        if (isNoir && !isGhost) addInkOutline(shin, 1.07);
+        const shoe = new THREE.Mesh(makeStyledBox(0.45, 0.16, 0.5, 0.04, 3), shoeMat);
+        shoe.position.set(0, -0.43, 0.02);
+        shoe.castShadow = true;
+        if (isNoir && !isGhost) addInkOutline(shoe, 1.08);
+        knee.add(shin, shoe);
+      }
       return { hip, knee };
     }
 
-    const leftLeg = makeArticulatedLeg(-0.24);
-    const rightLeg = makeArticulatedLeg(0.24);
+    const leftLeg = makeArticulatedLeg(isStickman ? -0.19 : -0.24);
+    const rightLeg = makeArticulatedLeg(isStickman ? 0.19 : 0.24);
     bodyGroup.add(leftLeg.hip, rightLeg.hip);
 
     const waistPivot = new THREE.Group();
     waistPivot.position.set(0, 0.98, 0);
     bodyGroup.add(waistPivot);
 
-    // Crisp Textured Torso (front & back painted with zippers/collar/pocket details!)
+    // Style-Aware Torso (Stickman slim inked tunic/jacket | Craft Voxel | Cinematic Blocks | Amber Noir!)
     const torsoMats = [shirtMat, shirtMat, shirtMat, shirtMat, torsoFrontMat, shirtMat];
-    const torso = new THREE.Mesh(makeChamferBox(0.98, 1.04, 0.52, 0.06, 3), torsoMats);
+    const torsoGeo = isStickman
+      ? makeChamferBox(0.74, 0.98, 0.38, 0.12, 3)
+      : makeStyledBox(0.98, 1.04, 0.52, 0.06, 3);
+    const torso = new THREE.Mesh(torsoGeo, torsoMats);
     torso.position.y = 0.52;
     torso.castShadow = true;
     torso.receiveShadow = true;
+    if (isInked && !isGhost) addInkOutline(torso, isStickman ? 1.075 : 1.055);
     waistPivot.add(torso);
 
     const accentHex = config.accent_color || "#e11d48";
     const accentColorLinear = new THREE.Color(accentHex).convertSRGBToLinear();
-    const accentMat = new THREE.MeshStandardMaterial({ color: accentColorLinear, roughness: 0.62 });
+    const accentMat = makeCharMaterial({ color: accentColorLinear, roughness: 0.55 });
     const outfit = config.outfit || "jacket";
 
     if (outfit === "dress" || (outfit === "uniform" && isFemale)) {
-      const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.49, 0.64, 0.52, 12), outfit === "dress" ? shirtMat : pantsMat);
+      const skirt = new THREE.Mesh(
+        new THREE.CylinderGeometry(isStickman ? 0.36 : 0.49, isStickman ? 0.54 : 0.64, 0.52, isCraft ? 4 : 12),
+        outfit === "dress" ? shirtMat : pantsMat
+      );
       skirt.position.set(0, -0.16, 0);
+      if (isCraft) skirt.rotation.y = Math.PI / 4;
       skirt.castShadow = true;
+      if (isInked && !isGhost) addInkOutline(skirt, 1.06);
       waistPivot.add(skirt);
     } else if (outfit === "hoodie") {
-      const hood = new THREE.Mesh(makeChamferBox(0.72, 0.28, 0.34, 0.06, 3), shirtMat);
-      hood.position.set(0, 0.96, -0.26);
+      const hood = new THREE.Mesh(makeStyledBox(isStickman ? 0.58 : 0.72, 0.28, 0.34, 0.06, 3), shirtMat);
+      hood.position.set(0, 0.96, -0.24);
+      if (isInked && !isGhost) addInkOutline(hood, 1.07);
       waistPivot.add(hood);
     }
 
@@ -779,35 +975,58 @@
       waistPivot.add(badge);
     }
 
-    // Crisp Roblox-Cinema Articulated Arms (chunky chamfered sleeve + cuff + blocky hand, NO sphere balls!)
+    // Style-Aware Articulated Arms (Stickman v3 Ink Arms + Round Comic Hands | Craft Voxel | Blocks | Noir Toon!)
     const longSleeve = outfit === "jacket" || outfit === "hoodie" || outfit === "suit" || outfit === "labcoat";
     function makeArticulatedArm(xOffset) {
       const shoulder = new THREE.Group();
-      shoulder.position.set(xOffset, 0.94, 0);
-      const upper = new THREE.Mesh(makeChamferBox(0.4, 0.49, 0.42, 0.05, 3), shirtMat);
-      upper.position.y = -0.22;
-      upper.castShadow = true;
-      shoulder.add(upper);
-
+      shoulder.position.set(xOffset, 0.92, 0);
       const elbow = new THREE.Group();
       elbow.position.set(0, -0.45, 0);
       shoulder.add(elbow);
 
-      const forearm = new THREE.Mesh(
-        makeChamferBox(0.38, 0.36, 0.4, 0.045, 3),
-        longSleeve ? shirtMat : skinMat
-      );
-      forearm.position.y = -0.17;
-      forearm.castShadow = true;
-      const hand = new THREE.Mesh(makeChamferBox(0.36, 0.18, 0.36, 0.045, 3), skinMat);
-      hand.position.y = -0.41;
-      hand.castShadow = true;
-      elbow.add(forearm, hand);
+      if (isStickman) {
+        // Short colored shirt sleeve cap at shoulder + crisp black ink stick arm + round comic white hand!
+        const sleeveCap = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.12, 0.22, 10), shirtMat);
+        sleeveCap.position.y = -0.09;
+        addInkOutline(sleeveCap, 1.15);
+        const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.075, 0.44, 10), inkLimbMat);
+        upper.position.y = -0.24;
+        upper.castShadow = true;
+        const elbowJoint = new THREE.Mesh(new THREE.SphereGeometry(0.082, 10, 8), inkLimbMat);
+        const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.07, 0.38, 10), inkLimbMat);
+        forearm.position.y = -0.19;
+        forearm.castShadow = true;
+        const hand = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 10), skinMat);
+        hand.position.y = -0.42;
+        hand.castShadow = true;
+        addInkOutline(hand, 1.18);
+        shoulder.add(sleeveCap, upper);
+        elbow.add(elbowJoint, forearm, hand);
+      } else {
+        const upper = new THREE.Mesh(makeStyledBox(0.4, 0.49, 0.42, 0.05, 3), shirtMat);
+        upper.position.y = -0.22;
+        upper.castShadow = true;
+        if (isNoir && !isGhost) addInkOutline(upper, 1.08);
+        shoulder.add(upper);
+
+        const forearm = new THREE.Mesh(
+          makeStyledBox(0.38, 0.36, 0.4, 0.045, 3),
+          longSleeve ? shirtMat : skinMat
+        );
+        forearm.position.y = -0.17;
+        forearm.castShadow = true;
+        if (isNoir && !isGhost) addInkOutline(forearm, 1.08);
+        const hand = new THREE.Mesh(makeStyledBox(0.36, 0.18, 0.36, 0.045, 3), skinMat);
+        hand.position.y = -0.41;
+        hand.castShadow = true;
+        if (isNoir && !isGhost) addInkOutline(hand, 1.09);
+        elbow.add(forearm, hand);
+      }
       return { shoulder, elbow };
     }
 
-    const leftArm = makeArticulatedArm(-0.7);
-    const rightArm = makeArticulatedArm(0.7);
+    const leftArm = makeArticulatedArm(isStickman ? -0.46 : -0.7);
+    const rightArm = makeArticulatedArm(isStickman ? 0.46 : 0.7);
     waistPivot.add(leftArm.shoulder, rightArm.shoulder);
 
     // 3D Hand-Held Story Props (Smartphone for livestreams + Lunch Tray for carinderia scenes!)
@@ -892,12 +1111,20 @@
     const faceCtx = faceCanvas.getContext("2d");
     const faceTex = new THREE.CanvasTexture(faceCanvas);
     faceTex.encoding = THREE.sRGBEncoding;
-    const faceMat = new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.62 });
+    if (isCraft) {
+      faceTex.magFilter = THREE.NearestFilter;
+      faceTex.minFilter = THREE.NearestFilter;
+    }
+    const faceMat = makeCharMaterial({ color: 0xffffff, map: faceTex, roughness: isCraft ? 0.8 : 0.5 });
 
     const headMaterials = [skinMat, skinMat, skinMat, skinMat, faceMat, skinMat];
-    const headMesh = new THREE.Mesh(makeChamferBox(0.94, 0.9, 0.9, 0.09, 4), headMaterials);
-    headMesh.position.y = 0.45;
+    const headGeo = isStickman
+      ? makeChamferBox(1.04, 0.98, 0.84, 0.28, 4)
+      : makeStyledBox(0.94, 0.9, 0.9, 0.09, 4);
+    const headMesh = new THREE.Mesh(headGeo, headMaterials);
+    headMesh.position.y = isStickman ? 0.49 : 0.45;
     headMesh.castShadow = true;
+    if (isInked && !isGhost) addInkOutline(headMesh, isStickman ? 1.07 : 1.055);
     headPivot.add(headMesh);
 
     if (config.glasses) {
@@ -933,22 +1160,28 @@
       headPivot.add(bridge);
     }
 
-    // Sculpted Roblox-Blender Hairstyles (human / angel / zombie) OR Custom Species 3D Anatomy (Giant, Monster, Robot, Alien, Ghost, Shadow, Demon, Knight)!
+    // Sculpted Hairstyles (auto-wrapped in hairGroup for style-aware ink outlines & secondary bounce!)
     const style = config.hair_style || "spiky";
     const skipHumanHair = species === "robot" || species === "monster" || species === "alien" || species === "ghost" || species === "shadow" || species === "demon" || species === "knight" || species === "giant";
+    const hairGroup = new THREE.Group();
+    if (isStickman) {
+      hairGroup.position.set(0, 0.05, 0);
+      hairGroup.scale.set(1.06, 1.04, 0.94);
+    }
+    headPivot.add(hairGroup);
     if (style !== "none" && !isZombie && !skipHumanHair) {
-      const topCap = new THREE.Mesh(makeChamferBox(1.0, 0.24, 0.96, 0.06, 3), hairMat);
+      const topCap = new THREE.Mesh(makeStyledBox(1.0, 0.24, 0.96, 0.06, 3), hairMat);
       topCap.position.set(0, 0.91, -0.01);
       topCap.castShadow = true;
-      const backCap = new THREE.Mesh(makeChamferBox(0.98, 0.68, 0.22, 0.05, 3), hairMat);
+      const backCap = new THREE.Mesh(makeStyledBox(0.98, 0.68, 0.22, 0.05, 3), hairMat);
       backCap.position.set(0, 0.56, -0.42);
-      headPivot.add(topCap, backCap);
+      hairGroup.add(topCap, backCap);
 
       // Sideburns framing cheeks cleanly like Blender-Roblox rigs
       for (const sx of [-0.48, 0.48]) {
-        const sb = new THREE.Mesh(makeChamferBox(0.1, 0.38, 0.36, 0.03, 2), hairMat);
+        const sb = new THREE.Mesh(makeStyledBox(0.1, 0.38, 0.36, 0.03, 2), hairMat);
         sb.position.set(sx, 0.7, -0.18);
-        headPivot.add(sb);
+        hairGroup.add(sb);
       }
 
       if (style === "spiky" || style === "short") {
@@ -961,82 +1194,88 @@
           [0.18, 1.01, -0.14, 0.3, 0.15, 0.32, -0.1, -0.12],
         ];
         for (const [tx, ty, tz, tw, th, td, rx, rz] of tuftSpecs) {
-          const tuft = new THREE.Mesh(makeChamferBox(tw, th, td, 0.045, 3), hairMat);
+          const tuft = new THREE.Mesh(makeStyledBox(tw, th, td, 0.045, 3), hairMat);
           tuft.position.set(tx, ty, tz);
           tuft.rotation.set(rx, 0, rz);
           tuft.castShadow = true;
-          headPivot.add(tuft);
+          hairGroup.add(tuft);
         }
         // Soft sculpted side-swept bangs along forehead
         for (let i = -2; i <= 2; i++) {
-          const bang = new THREE.Mesh(makeChamferBox(0.22, 0.15, 0.12, 0.035, 2), hairMat);
+          const bang = new THREE.Mesh(makeStyledBox(0.22, 0.15, 0.12, 0.035, 2), hairMat);
           bang.position.set(i * 0.18, 0.83 + (i % 2 === 0 ? 0.02 : -0.01), 0.44);
           bang.rotation.z = -i * 0.12;
-          headPivot.add(bang);
+          hairGroup.add(bang);
         }
       } else if (style === "long") {
-        const lS = new THREE.Mesh(makeChamferBox(0.18, 0.98, 0.68, 0.05, 3), hairMat);
+        const lS = new THREE.Mesh(makeStyledBox(0.18, 0.98, 0.68, 0.05, 3), hairMat);
         lS.position.set(-0.48, 0.36, -0.08);
-        const rS = new THREE.Mesh(makeChamferBox(0.18, 0.98, 0.68, 0.05, 3), hairMat);
+        const rS = new THREE.Mesh(makeStyledBox(0.18, 0.98, 0.68, 0.05, 3), hairMat);
         rS.position.set(0.48, 0.36, -0.08);
-        const bL = new THREE.Mesh(makeChamferBox(0.98, 1.08, 0.22, 0.05, 3), hairMat);
+        const bL = new THREE.Mesh(makeStyledBox(0.98, 1.08, 0.22, 0.05, 3), hairMat);
         bL.position.set(0, 0.24, -0.44);
-        headPivot.add(lS, rS, bL);
+        hairGroup.add(lS, rS, bL);
       } else if (style === "ponytail") {
-        const tail = new THREE.Mesh(makeChamferBox(0.3, 0.72, 0.28, 0.07, 3), hairMat);
+        const tail = new THREE.Mesh(makeStyledBox(0.3, 0.72, 0.28, 0.07, 3), hairMat);
         tail.position.set(0, 0.54, -0.6);
         tail.rotation.x = 0.28;
-        headPivot.add(tail);
+        hairGroup.add(tail);
       } else if (style === "bob") {
-        const lB = new THREE.Mesh(makeChamferBox(0.18, 0.64, 0.74, 0.05, 3), hairMat);
+        const lB = new THREE.Mesh(makeStyledBox(0.18, 0.64, 0.74, 0.05, 3), hairMat);
         lB.position.set(-0.48, 0.52, -0.06);
-        const rB = new THREE.Mesh(makeChamferBox(0.18, 0.64, 0.74, 0.05, 3), hairMat);
+        const rB = new THREE.Mesh(makeStyledBox(0.18, 0.64, 0.74, 0.05, 3), hairMat);
         rB.position.set(0.48, 0.52, -0.06);
-        headPivot.add(lB, rB);
+        hairGroup.add(lB, rB);
       } else if (style === "twin_buns") {
         for (const bx of [-0.46, 0.46]) {
-          const bun = new THREE.Mesh(new THREE.SphereGeometry(0.21, 10, 10), hairMat);
+          const bun = new THREE.Mesh(isCraft ? new THREE.BoxGeometry(0.36, 0.36, 0.36) : new THREE.SphereGeometry(0.21, 10, 10), hairMat);
           bun.position.set(bx, 1.04, -0.04);
-          headPivot.add(bun);
+          hairGroup.add(bun);
         }
       } else if (style === "bun") {
-        const bun = new THREE.Mesh(new THREE.SphereGeometry(0.23, 10, 10), hairMat);
+        const bun = new THREE.Mesh(isCraft ? new THREE.BoxGeometry(0.4, 0.4, 0.4) : new THREE.SphereGeometry(0.23, 10, 10), hairMat);
         bun.position.set(0, 1.12, -0.14);
-        headPivot.add(bun);
+        hairGroup.add(bun);
       } else if (style === "curly") {
         for (const [cx, cy, cz] of [[-0.32, 0.98, 0.16], [0.32, 0.98, 0.16], [0, 1.08, 0], [-0.42, 0.76, 0], [0.42, 0.76, 0]]) {
-          const puff = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 10), hairMat);
+          const puff = new THREE.Mesh(isCraft ? new THREE.BoxGeometry(0.38, 0.38, 0.38) : new THREE.SphereGeometry(0.22, 10, 10), hairMat);
           puff.position.set(cx, cy, cz);
-          headPivot.add(puff);
+          hairGroup.add(puff);
         }
       } else if (style === "side_part") {
-        const sweep = new THREE.Mesh(makeChamferBox(0.8, 0.18, 0.34, 0.05, 3), hairMat);
+        const sweep = new THREE.Mesh(makeStyledBox(0.8, 0.18, 0.34, 0.05, 3), hairMat);
         sweep.position.set(0.12, 0.96, 0.32);
         sweep.rotation.z = -0.14;
-        headPivot.add(sweep);
+        hairGroup.add(sweep);
       } else if (style === "cap") {
-        const capMat = new THREE.MeshStandardMaterial({ color: accentColorLinear, roughness: 0.55 });
-        const crown = new THREE.Mesh(makeChamferBox(1.02, 0.26, 1.0, 0.06, 3), capMat);
+        const capMat = makeCharMaterial({ color: accentColorLinear, roughness: 0.55 });
+        const crown = new THREE.Mesh(makeStyledBox(1.02, 0.26, 1.0, 0.06, 3), capMat);
         crown.position.set(0, 0.96, 0);
-        const brim = new THREE.Mesh(makeChamferBox(0.92, 0.07, 0.48, 0.02, 2), capMat);
+        const brim = new THREE.Mesh(makeStyledBox(0.92, 0.07, 0.48, 0.02, 2), capMat);
         brim.position.set(0, 0.85, 0.56);
-        headPivot.add(crown, brim);
+        hairGroup.add(crown, brim);
       } else if (style === "beret") {
-        const beret = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.52, 0.2, 14), accentMat);
+        const beret = new THREE.Mesh(new THREE.CylinderGeometry(0.56, 0.52, 0.2, isCraft ? 6 : 14), accentMat);
         beret.position.set(0.08, 1.02, -0.02);
         beret.rotation.z = -0.18;
-        headPivot.add(beret);
+        hairGroup.add(beret);
       } else if (style === "bandana") {
-        const band = new THREE.Mesh(makeChamferBox(1.0, 0.15, 0.96, 0.04, 3), accentMat);
+        const band = new THREE.Mesh(makeStyledBox(1.0, 0.15, 0.96, 0.04, 3), accentMat);
         band.position.set(0, 0.82, 0);
-        headPivot.add(band);
+        hairGroup.add(band);
       } else if (style === "straw_hat") {
-        const strawMat = new THREE.MeshStandardMaterial({ color: new THREE.Color("#eab308").convertSRGBToLinear(), roughness: 0.85 });
-        const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.98, 1.02, 0.08, 16), strawMat);
+        const strawMat = makeCharMaterial({ color: new THREE.Color("#eab308").convertSRGBToLinear(), roughness: 0.85 });
+        const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.98, 1.02, 0.08, isCraft ? 8 : 16), strawMat);
         brim.position.set(0, 0.92, 0);
-        const dome = new THREE.Mesh(new THREE.SphereGeometry(0.54, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), strawMat);
+        const dome = new THREE.Mesh(new THREE.SphereGeometry(0.54, isCraft ? 8 : 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), strawMat);
         dome.position.set(0, 0.92, 0);
-        headPivot.add(brim, dome);
+        hairGroup.add(brim, dome);
+      }
+      if (isInked && !isGhost) {
+        const hairMeshes = hairGroup.children.slice();
+        for (const hm of hairMeshes) {
+          if (hm.isMesh) addInkOutline(hm, 1.08);
+        }
       }
     }
 
@@ -1084,9 +1323,12 @@
         headPivot.add(rod, tip);
       }
       // Metallic Shoulder Pauldrons & Back Jet Thrusters
-      for (const sx of [-0.74, 0.74]) {
-        const pad = new THREE.Mesh(makeChamferBox(0.54, 0.26, 0.58, 0.05, 2), shirtMat);
-        pad.position.set(sx, 1.02, 0);
+      const padX = isStickman ? 0.5 : 0.74;
+      const padW = isStickman ? 0.32 : 0.54;
+      for (const sx of [-padX, padX]) {
+        const pad = new THREE.Mesh(makeStyledBox(padW, 0.24, isStickman ? 0.44 : 0.58, 0.05, 2), shirtMat);
+        pad.position.set(sx, 1.0, 0);
+        if (isInked) addInkOutline(pad, 1.08);
         waistPivot.add(pad);
       }
       for (const tx of [-0.24, 0.24]) {
@@ -1149,12 +1391,15 @@
       // Towering Titan Boulder Shoulder Armor + Heavy Forearm Bracers + Rugged Iron Crown Brow
       const rockMat = new THREE.MeshStandardMaterial({ color: "#57534e", roughness: 0.85 });
       const mossMat = new THREE.MeshStandardMaterial({ color: "#4d7c0f", roughness: 0.9 });
-      for (const sx of [-0.78, 0.78]) {
-        const boulder = new THREE.Mesh(makeChamferBox(0.66, 0.44, 0.66, 0.1, 3), rockMat);
-        boulder.position.set(sx, 1.04, 0);
+      const bldX = isStickman ? 0.54 : 0.78;
+      const bldW = isStickman ? 0.42 : 0.66;
+      for (const sx of [-bldX, bldX]) {
+        const boulder = new THREE.Mesh(makeStyledBox(bldW, 0.42, bldW, 0.1, 3), rockMat);
+        boulder.position.set(sx, 1.02, 0);
         boulder.castShadow = true;
-        const moss = new THREE.Mesh(makeChamferBox(0.56, 0.12, 0.56, 0.04, 2), mossMat);
-        moss.position.set(sx, 1.26, 0);
+        if (isInked) addInkOutline(boulder, 1.07);
+        const moss = new THREE.Mesh(makeStyledBox(bldW * 0.85, 0.12, bldW * 0.85, 0.04, 2), mossMat);
+        moss.position.set(sx, 1.24, 0);
         waistPivot.add(boulder, moss);
       }
       const belt = new THREE.Mesh(makeChamferBox(1.08, 0.22, 0.6, 0.04, 2), rockMat);
@@ -1241,9 +1486,12 @@
       const plume = new THREE.Mesh(makeChamferBox(0.18, 0.34, 0.86, 0.05, 2), plumeMat);
       plume.position.set(0, 1.06, -0.05);
       headPivot.add(plume);
-      for (const sx of [-0.74, 0.74]) {
-        const paul = new THREE.Mesh(makeChamferBox(0.54, 0.28, 0.58, 0.06, 2), shirtMat);
-        paul.position.set(sx, 1.02, 0);
+      const kPadX = isStickman ? 0.5 : 0.74;
+      const kPadW = isStickman ? 0.34 : 0.54;
+      for (const sx of [-kPadX, kPadX]) {
+        const paul = new THREE.Mesh(makeStyledBox(kPadW, 0.26, isStickman ? 0.44 : 0.58, 0.06, 2), shirtMat);
+        paul.position.set(sx, 1.0, 0);
+        if (isInked) addInkOutline(paul, 1.08);
         waistPivot.add(paul);
       }
       const cape = new THREE.Mesh(makeChamferBox(0.96, 1.35, 0.08, 0.02, 2), plumeMat);
@@ -1310,16 +1558,25 @@
       root.rotation.set(0, baseRotY, 0);
       bodyGroup.position.set(0, 0, 0);
       bodyGroup.rotation.set(0, 0, 0);
+      bodyGroup.scale.set(1, 1, 1);
       waistPivot.rotation.set(0, 0, 0);
       headPivot.rotation.set(0, 0, 0);
-      leftArm.shoulder.rotation.set(0, 0, 0.05);
-      leftArm.elbow.rotation.set(-0.12, 0, 0);
-      rightArm.shoulder.rotation.set(0, 0, -0.05);
-      rightArm.elbow.rotation.set(-0.12, 0, 0);
+      leftArm.shoulder.rotation.set(0, 0, 0.06);
+      leftArm.elbow.rotation.set(-0.16, 0, 0);
+      rightArm.shoulder.rotation.set(0, 0, -0.06);
+      rightArm.elbow.rotation.set(-0.16, 0, 0);
       leftLeg.hip.rotation.set(0, 0, 0);
       leftLeg.knee.rotation.set(0, 0, 0);
       rightLeg.hip.rotation.set(0, 0, 0);
       rightLeg.knee.rotation.set(0, 0, 0);
+
+      // Volume-preserving Disney/Pixar Squash & Stretch helper!
+      let stretchY = 1.0;
+      function applySquashStretch(syRaw) {
+        const sy = clamp(syRaw, 0.88, 1.14);
+        const sxz = 1 / Math.sqrt(sy);
+        bodyGroup.scale.set(sxz, sy, sxz);
+      }
 
       let gazeYaw = 0;
       let gazePitch = 0;
@@ -1380,33 +1637,47 @@
       }
 
       if (effectiveAct === "walk" || effectiveAct === "walk_and_stop" || effectiveAct === "talking_walk") {
-        const phase = t * 6.8;
-        const s = Math.sin(phase);
-        const c = Math.cos(phase);
-        leftLeg.hip.rotation.x = s * 0.54;
-        leftLeg.knee.rotation.x = Math.max(0, -c) * 0.42;
-        rightLeg.hip.rotation.x = -s * 0.54;
-        rightLeg.knee.rotation.x = Math.max(0, c) * 0.42;
-        leftArm.shoulder.rotation.x = -s * 0.46;
-        rightArm.shoulder.rotation.x = s * 0.46;
-        bodyGroup.position.y = Math.abs(c) * 0.055;
-        waistPivot.rotation.x = 0.06;
-        headPivot.rotation.y = gazeYaw * 0.55;
+        // Fluid natural walk cycle: pelvis counter-rotation, lateral weight shift, phase-lagged elbow follow-through & heel-strike squash!
+        const walkEnv = state.move_to ? smoothstep(0.0, 0.08, progress) * (1 - smoothstep(0.5, 0.62, progress) * (act === "walk_and_stop" ? 1 : 0)) : 1.0;
+        const phase = t * 6.8 + idSeed * 3.0;
+        const s = Math.sin(phase) * walkEnv;
+        const c = Math.cos(phase) * walkEnv;
+        const lagL = Math.sin(phase - 0.55) * walkEnv;
+        const lagR = Math.sin(phase + Math.PI - 0.55) * walkEnv;
+        leftLeg.hip.rotation.x = s * 0.56;
+        leftLeg.knee.rotation.x = Math.max(0, -c) * 0.52;
+        rightLeg.hip.rotation.x = -s * 0.56;
+        rightLeg.knee.rotation.x = Math.max(0, c) * 0.52;
+        leftArm.shoulder.rotation.x = -s * 0.52;
+        leftArm.elbow.rotation.x = -0.18 - Math.max(0, -lagL) * 0.34;
+        rightArm.shoulder.rotation.x = s * 0.52;
+        rightArm.elbow.rotation.x = -0.18 - Math.max(0, -lagR) * 0.34;
+        bodyGroup.position.y = Math.abs(c) * 0.068;
+        bodyGroup.position.x = s * 0.036;
+        waistPivot.rotation.x = 0.065 * walkEnv;
+        waistPivot.rotation.y = -s * 0.14;
+        waistPivot.rotation.z = -s * 0.038;
+        headPivot.rotation.y = gazeYaw * 0.58 + s * 0.06;
+        headPivot.rotation.z = s * 0.03;
+        stretchY = 1.0 + (Math.abs(c) - 0.5) * 0.045 * walkEnv;
       } else if (effectiveAct === "run" || effectiveAct === "sprint_camera") {
-        // Dynamic Roblox-cinema leaning sprint (matches 00:06-00:07 & 00:46!)
-        const phase = t * 12.2 + idSeed * 5;
+        // Energetic fluid sprint with torso drive, airborne stretch & pumping elbow lag!
+        const phase = t * 12.0 + idSeed * 5;
         const s = Math.sin(phase);
         const c = Math.cos(phase);
-        leftLeg.hip.rotation.x = s * 0.92;
-        leftLeg.knee.rotation.x = Math.max(0, -c) * 0.88;
-        rightLeg.hip.rotation.x = -s * 0.92;
-        rightLeg.knee.rotation.x = Math.max(0, c) * 0.88;
-        leftArm.shoulder.rotation.x = -s * 0.95;
-        leftArm.elbow.rotation.x = -0.82;
-        rightArm.shoulder.rotation.x = s * 0.95;
-        rightArm.elbow.rotation.x = -0.82;
-        waistPivot.rotation.x = 0.24;
-        bodyGroup.position.y = Math.abs(c) * 0.14;
+        leftLeg.hip.rotation.x = s * 0.96;
+        leftLeg.knee.rotation.x = Math.max(0, -c) * 0.94;
+        rightLeg.hip.rotation.x = -s * 0.96;
+        rightLeg.knee.rotation.x = Math.max(0, c) * 0.94;
+        leftArm.shoulder.rotation.x = -s * 0.98;
+        leftArm.elbow.rotation.x = -0.78 - Math.max(0, Math.sin(phase - 0.5)) * 0.35;
+        rightArm.shoulder.rotation.x = s * 0.98;
+        rightArm.elbow.rotation.x = -0.78 - Math.max(0, -Math.sin(phase - 0.5)) * 0.35;
+        waistPivot.rotation.x = 0.25;
+        waistPivot.rotation.y = -s * 0.18;
+        waistPivot.rotation.z = -s * 0.05;
+        bodyGroup.position.y = Math.abs(c) * 0.15;
+        stretchY = 1.0 + (Math.abs(c) - 0.45) * 0.085;
       } else if (effectiveAct === "lie_down") {
         // Sleeping on cardboard floor (00:37-00:38!)
         bodyGroup.rotation.x = -Math.PI / 2;
@@ -1514,32 +1785,49 @@
         waistPivot.rotation.y = shocked * Math.sin(t * 1.8) * 0.22;
         bodyGroup.position.y = breath + shocked * 0.03;
       } else if (effectiveAct === "talk" || effectiveAct === "warn") {
-        // Expressive natural two-hand storytelling gestures (zero stiff robot arms!)
-        const lift = inSpeechWindow ? 0.92 : Math.max(0.35, gestureWindow(t, 0.15, 2.8));
-        const waveA = Math.sin(t * 5.2 + idSeed * 4);
-        const waveB = Math.cos(t * 4.4 + idSeed * 7);
-        waistPivot.rotation.y = gazeYaw * 0.34 + waveA * 0.06;
-        waistPivot.rotation.x = 0.04 + Math.abs(waveA) * 0.04;
-        rightArm.shoulder.rotation.x = (-0.98 + waveA * 0.32) * lift;
-        rightArm.shoulder.rotation.z = -0.12 * lift;
-        rightArm.elbow.rotation.x = (-0.72 + waveB * 0.25) * lift;
-        leftArm.shoulder.rotation.x = (-0.68 - waveA * 0.26) * lift;
-        leftArm.shoulder.rotation.z = 0.12 * lift;
-        leftArm.elbow.rotation.x = (-0.64 - waveB * 0.22) * lift;
-        headPivot.rotation.y = gazeYaw * 0.82;
-        headPivot.rotation.x = gazePitch * 0.65 + waveA * 0.06;
-        bodyGroup.position.y = breath + Math.abs(waveA) * 0.025;
+        // Studio-grade asymmetric multi-harmonic storytelling gestures with weight shift & elbow follow-through!
+        const lift = inSpeechWindow ? 0.94 : Math.max(0.42, gestureWindow(t, 0.12, 3.2));
+        const waveR = Math.sin(t * 4.3 + idSeed * 4) * 0.72 + Math.sin(t * 2.1 + 0.8) * 0.28;
+        const waveL = Math.cos(t * 3.1 + idSeed * 7) * 0.68 + Math.sin(t * 1.7) * 0.32;
+        const lagR = Math.sin(t * 4.3 + idSeed * 4 - 0.5);
+        const lagL = Math.cos(t * 3.1 + idSeed * 7 - 0.5);
+        const weightShift = Math.sin(t * 1.55 + idSeed * 5);
+        bodyGroup.position.x = weightShift * 0.04;
+        bodyGroup.position.y = breath + Math.abs(waveR) * 0.032;
+        waistPivot.rotation.y = gazeYaw * 0.34 + waveR * 0.08;
+        waistPivot.rotation.x = 0.05 + Math.abs(waveR) * 0.045;
+        waistPivot.rotation.z = weightShift * 0.035;
+        rightArm.shoulder.rotation.x = (-1.04 + waveR * 0.34) * lift;
+        rightArm.shoulder.rotation.z = (-0.16 - Math.abs(waveR) * 0.1) * lift;
+        rightArm.elbow.rotation.x = (-0.74 + lagR * 0.28) * lift;
+        leftArm.shoulder.rotation.x = (-0.62 - waveL * 0.28) * lift;
+        leftArm.shoulder.rotation.z = (0.14 + Math.abs(waveL) * 0.08) * lift;
+        leftArm.elbow.rotation.x = (-0.66 - lagL * 0.24) * lift;
+        headPivot.rotation.y = gazeYaw * 0.82 + waveL * 0.06;
+        headPivot.rotation.x = gazePitch * 0.65 + waveR * 0.075;
+        headPivot.rotation.z = waveL * 0.05;
+        stretchY = 1.0 + waveR * 0.022 * lift;
       } else if (effectiveAct === "startle_jump" || effectiveAct === "step_back") {
-        const tense = smoothstep(reactAt, Math.min(1, reactAt + 0.22), progress);
-        const hop = Math.sin(clamp((progress - reactAt) * 6.5, 0, Math.PI)) * 0.26;
-        waistPivot.rotation.x = -0.12 * tense;
-        leftArm.shoulder.rotation.x = -0.92 * tense;
-        leftArm.elbow.rotation.x = -0.88 * tense;
-        rightArm.shoulder.rotation.x = -0.95 * tense;
-        rightArm.elbow.rotation.x = -0.9 * tense;
+        // Classic Pixar anticipation crouch -> snappy vertical hop with stretch -> cushioned squash landing!
+        const preDip = Math.sin(clamp(((progress - (reactAt - 0.09)) / 0.09) * Math.PI, 0, Math.PI));
+        const hopPhase = clamp((progress - reactAt) * 6.5, 0, Math.PI);
+        const hop = Math.sin(hopPhase) * 0.28;
+        const landPhase = clamp(((progress - (reactAt + 0.48)) / 0.12) * Math.PI, 0, Math.PI);
+        const landSquash = Math.sin(landPhase);
+        const tense = smoothstep(reactAt - 0.02, Math.min(1, reactAt + 0.2), progress);
+        waistPivot.rotation.x = -0.14 * tense + 0.12 * preDip;
+        leftArm.shoulder.rotation.x = -1.02 * tense;
+        leftArm.shoulder.rotation.z = 0.24 * tense;
+        leftArm.elbow.rotation.x = -0.92 * tense;
+        rightArm.shoulder.rotation.x = -1.06 * tense;
+        rightArm.shoulder.rotation.z = -0.24 * tense;
+        rightArm.elbow.rotation.x = -0.94 * tense;
+        leftLeg.knee.rotation.x = (preDip + landSquash) * 0.42;
+        rightLeg.knee.rotation.x = (preDip + landSquash) * 0.42;
         headPivot.rotation.y = gazeYaw * 0.82;
-        headPivot.rotation.x = gazePitch * 0.7;
-        bodyGroup.position.y = Math.max(0, hop);
+        headPivot.rotation.x = gazePitch * 0.7 - 0.08 * tense;
+        bodyGroup.position.y = Math.max(-0.08, hop - preDip * 0.08 - landSquash * 0.05);
+        stretchY = 1.0 + hop * 0.32 - preDip * 0.09 - landSquash * 0.08;
       } else if (effectiveAct === "look_up" || effectiveAct === "point_up") {
         const raise = smoothstep(0.08, 0.45, progress);
         headPivot.rotation.x = -0.68 * raise;
@@ -1570,37 +1858,57 @@
         rightArm.shoulder.rotation.x = -0.9 * lean;
         headPivot.rotation.y = gazeYaw * 0.75;
       } else if (effectiveAct === "wave" || effectiveAct === "celebrate" || effectiveAct === "mic_drop") {
-        // Joyful smooth celebration cheer with arms held outward cleanly (never smacking across face/glasses!)
-        const bounce = Math.abs(Math.sin(t * 4.4 + idSeed * 3));
+        // Joyful fluid celebration cheer with bouncy squash-and-stretch & outward arms (never blocking face/glasses!)
+        const rawSin = Math.sin(t * 4.4 + idSeed * 3);
+        const bounce = Math.abs(rawSin);
         const isCeleb = effectiveAct === "celebrate" || effectiveAct === "mic_drop";
-        rightArm.shoulder.rotation.x = isCeleb ? -2.35 + Math.sin(t * 5.6) * 0.14 : -2.15;
-        rightArm.shoulder.rotation.z = -0.44 + Math.sin(t * 5.6) * 0.12;
-        rightArm.elbow.rotation.x = -0.22;
+        rightArm.shoulder.rotation.x = isCeleb ? -2.35 + Math.sin(t * 5.6) * 0.15 : -2.18;
+        rightArm.shoulder.rotation.z = -0.46 + Math.sin(t * 5.6 - 0.35) * 0.13;
+        rightArm.elbow.rotation.x = -0.22 - Math.cos(t * 5.6) * 0.08;
         if (isCeleb) {
-          leftArm.shoulder.rotation.x = -2.35 + Math.cos(t * 5.6) * 0.14;
-          leftArm.shoulder.rotation.z = 0.44 - Math.cos(t * 5.6) * 0.12;
-          leftArm.elbow.rotation.x = -0.22;
-          bodyGroup.position.y = bounce * 0.1;
-          waistPivot.rotation.z = Math.sin(t * 3.8) * 0.04;
+          leftArm.shoulder.rotation.x = -2.35 + Math.cos(t * 5.6) * 0.15;
+          leftArm.shoulder.rotation.z = 0.46 - Math.cos(t * 5.6 - 0.35) * 0.13;
+          leftArm.elbow.rotation.x = -0.22 - Math.sin(t * 5.6) * 0.08;
+          bodyGroup.position.y = bounce * 0.11;
+          waistPivot.rotation.z = Math.sin(t * 3.8) * 0.045;
+          stretchY = 1.0 + (bounce - 0.45) * 0.08;
         } else {
           bodyGroup.position.y = bounce * 0.05;
+          stretchY = 1.0 + (bounce - 0.5) * 0.03;
         }
         headPivot.rotation.y = gazeYaw * 0.72;
-        headPivot.rotation.z = Math.sin(t * 4.2) * 0.05;
+        headPivot.rotation.z = Math.sin(t * 4.2) * 0.055;
       } else if (effectiveAct === "head_turn") {
         const turnS = smoothstep(0.18, 0.58, progress) * 0.85;
         headPivot.rotation.y = gazeYaw * 0.5 + turnS;
         waistPivot.rotation.y = turnS * 0.25;
         bodyGroup.position.y = breath;
       } else {
+        // Alive natural idle: subtle weight shift, gentle hip counter-tilt, relaxed breathing arms & micro head life!
+        const idleShift = Math.sin(t * 1.15 + idSeed * 6);
         bodyGroup.position.y = breath;
-        waistPivot.rotation.y = gazeYaw * 0.26;
-        headPivot.rotation.y = gazeYaw * 0.78;
-        headPivot.rotation.x = gazePitch * 0.65;
+        bodyGroup.position.x = idleShift * 0.032;
+        waistPivot.rotation.y = gazeYaw * 0.28 + idleShift * 0.03;
+        waistPivot.rotation.z = idleShift * 0.025;
+        leftArm.shoulder.rotation.z = 0.08 + Math.sin(t * 2.1 + idSeed * 6) * 0.025;
+        rightArm.shoulder.rotation.z = -0.08 - Math.sin(t * 2.1 + idSeed * 6) * 0.025;
+        leftArm.elbow.rotation.x = -0.18 + Math.sin(t * 1.6 + 0.5) * 0.04;
+        rightArm.elbow.rotation.x = -0.18 + Math.cos(t * 1.6 + 0.5) * 0.04;
+        headPivot.rotation.y = gazeYaw * 0.78 + Math.sin(t * 0.9 + idSeed * 4) * 0.04;
+        headPivot.rotation.x = gazePitch * 0.65 + Math.sin(t * 1.4) * 0.02;
+        headPivot.rotation.z = -idleShift * 0.025;
+        stretchY = 1.0 + breath * 0.6;
         if (isZombie) {
           leftArm.shoulder.rotation.x = -1.28 + Math.sin(t * 2.5 + idSeed * 5) * 0.08;
           rightArm.shoulder.rotation.x = -1.22 + Math.cos(t * 2.3 + idSeed * 5) * 0.08;
         }
+      }
+
+      applySquashStretch(stretchY);
+
+      // Subtle secondary motion on sculpted hair / hats (follows body bounce with smooth phase lag!)
+      if (hairGroup && hairGroup.children.length > 0) {
+        hairGroup.position.y = (isStickman ? 0.05 : 0.0) + Math.sin(t * 4.4 - 0.6) * 0.008;
       }
 
       const activeExpr = resolveActiveExpression(state, progress);
@@ -1641,6 +1949,7 @@
         isFemale,
         species,
         accentHex,
+        visualStyle,
       });
       faceTex.needsUpdate = true;
     }

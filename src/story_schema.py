@@ -22,6 +22,12 @@ SpeciesType = Literal[
     "knight",
     "zombie",
 ]
+VisualStyleType = Literal[
+    "cinematic_blocks",
+    "stickman_v3",
+    "cinematic_craft",
+    "amber_noir_2d",
+]
 MoodType = Literal["day", "sunset", "night", "eerie", "storm", "red_alert", "warm_indoor"]
 LocationType = Literal[
     "main_street",
@@ -325,6 +331,7 @@ class StoryConfig(BaseModel):
     voice_rate: str = "+4%"
     custom_voice_audio: Optional[str] = None
     bgm_mood: Literal["mysterious", "tense", "quirky", "eerie"] = "mysterious"
+    visual_style: VisualStyleType = "cinematic_blocks"
     target_duration: float = Field(default=180.0, ge=0.0, le=600.0)
     fps: int = Field(default=30, ge=24, le=60)
     width: int = 1080

@@ -57,6 +57,13 @@ def main() -> None:
         help="Optional path to a real human voiceover audio file (.mp3/.wav/.m4a) to sync instead of AI TTS.",
     )
     parser.add_argument(
+        "--style",
+        type=str,
+        default=None,
+        choices=["cinematic_blocks", "stickman_v3", "cinematic_craft", "amber_noir_2d"],
+        help="Animation visual style: cinematic_blocks, stickman_v3, cinematic_craft, or amber_noir_2d.",
+    )
+    parser.add_argument(
         "--duration",
         type=float,
         default=180.0,
@@ -78,7 +85,9 @@ def main() -> None:
     print("\n[1/4] Planning & validating cinema storyboard...")
     if args.story:
         story = load_story(args.story)
-        print(f"  Loaded story: {story.title} ({len(story.scenes)} scenes)")
+        if args.style:
+            story.visual_style = args.style  # type: ignore[assignment]
+        print(f"  Loaded story: {story.title} ({len(story.scenes)} scenes, style={story.visual_style})")
     else:
         voice = args.voice or ("en-brian-storyteller" if args.language == "en" else "pinoy-kwentista-male")
         story = generate_story_from_rule(
@@ -86,6 +95,7 @@ def main() -> None:
             voice=voice,
             language=args.language,
             target_duration=args.duration,
+            visual_style=args.style or "cinematic_blocks",
         )
         if args.save_story:
             save_story(story, args.save_story)

@@ -101,6 +101,7 @@ class PreviewStoryboardRequest(BaseModel):
     duration: float = 180.0
     bgm_mood: Optional[str] = None
     house_style: Optional[str] = None
+    visual_style: str = "cinematic_blocks"
     gemini_api_key: Optional[str] = None
     enable_web_research: bool = True
     save_to_stories: bool = False
@@ -118,6 +119,7 @@ class GenerateVideoRequest(BaseModel):
     duration: float = 180.0
     bgm_mood: Optional[str] = None
     house_style: Optional[str] = None
+    visual_style: Optional[str] = None
     gemini_api_key: Optional[str] = None
     elevenlabs_api_key: Optional[str] = None
     elevenlabs_voice_id: Optional[str] = None
@@ -254,6 +256,7 @@ def list_stories() -> list[dict[str, Any]]:
                     "rule": st.rule,
                     "voice": st.voice,
                     "bgm_mood": st.bgm_mood,
+                    "visual_style": st.visual_style,
                     "target_duration": st.target_duration,
                     "scenes_count": len(st.scenes),
                 }
@@ -338,6 +341,7 @@ def preview_storyboard(req: PreviewStoryboardRequest) -> dict[str, Any]:
         target_duration=req.duration,
         bgm_override=req.bgm_mood if req.bgm_mood != "auto" else None,
         house_style_override=req.house_style if req.house_style != "auto" else None,
+        visual_style=req.visual_style or "cinematic_blocks",
         gemini_api_key=req.gemini_api_key,
         enable_web_research=req.enable_web_research,
     )
@@ -361,6 +365,8 @@ def start_generation(req: GenerateVideoRequest) -> dict[str, Any]:
         story = StoryConfig.model_validate(req.story_data)
         story.voice = req.voice or story.voice
         story.target_duration = req.duration
+        if req.visual_style in ("cinematic_blocks", "stickman_v3", "cinematic_craft", "amber_noir_2d"):
+            story.visual_style = req.visual_style  # type: ignore[assignment]
         if req.custom_voice_audio:
             story.custom_voice_audio = req.custom_voice_audio
         # Self-learn automatically from every user edit before rendering!
@@ -375,6 +381,8 @@ def start_generation(req: GenerateVideoRequest) -> dict[str, Any]:
         story = StoryConfig.model_validate(data)
         story.voice = req.voice or story.voice
         story.target_duration = req.duration
+        if req.visual_style in ("cinematic_blocks", "stickman_v3", "cinematic_craft", "amber_noir_2d"):
+            story.visual_style = req.visual_style  # type: ignore[assignment]
         if req.custom_voice_audio:
             story.custom_voice_audio = req.custom_voice_audio
     elif req.rule and len(req.rule.strip()) >= 4:
@@ -385,6 +393,7 @@ def start_generation(req: GenerateVideoRequest) -> dict[str, Any]:
             target_duration=req.duration,
             bgm_override=req.bgm_mood if req.bgm_mood != "auto" else None,
             house_style_override=req.house_style if req.house_style != "auto" else None,
+            visual_style=req.visual_style or "cinematic_blocks",
             gemini_api_key=req.gemini_api_key,
             enable_web_research=req.enable_web_research,
         )

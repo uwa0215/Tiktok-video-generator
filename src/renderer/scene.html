@@ -114,11 +114,32 @@
     const camera = new THREE.PerspectiveCamera(47, renderW / renderH, 0.1, 220);
 
     let storyData = null;
+    let activeVisualStyle = "cinematic_blocks";
     let town = null;
+    let rimLight = null;
     let charactersMap = {};
     let currentScene = null;
     let currentSceneIndex = 0;
     let globalTimeOffset = 0;
+
+    // Pre-baked deterministic analog film grain canvas (used subtly in Amber Noir 2D!)
+    const grainCanvas = document.createElement("canvas");
+    grainCanvas.width = 256;
+    grainCanvas.height = 256;
+    {
+      const gctx = grainCanvas.getContext("2d");
+      const img = gctx.createImageData(256, 256);
+      let seedG = 1337;
+      for (let i = 0; i < img.data.length; i += 4) {
+        seedG = (seedG * 16807) % 2147483647;
+        const v = (seedG % 255);
+        img.data[i] = v;
+        img.data[i + 1] = v;
+        img.data[i + 2] = v;
+        img.data[i + 3] = 28;
+      }
+      gctx.putImageData(img, 0, 0);
+    }
 
     function easeInOutCubic(x) {
       return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
@@ -127,9 +148,18 @@
     window.loadStory = function (story) {
       while (scene.children.length > 0) scene.remove(scene.children[0]);
       storyData = story;
+      activeVisualStyle = story.visual_style || "cinematic_blocks";
       renderW = story.width || 1080;
       renderH = story.height || 1920;
       renderer.setSize(renderW, renderH, false);
+      renderer.toneMappingExposure =
+        activeVisualStyle === "amber_noir_2d"
+          ? 0.96
+          : activeVisualStyle === "cinematic_craft"
+          ? 1.15
+          : activeVisualStyle === "stickman_v3"
+          ? 1.16
+          : 1.12;
       compCanvas.width = currBufCanvas.width = prevSceneCanvas.width = dofLayerCanvas.width = renderW;
       compCanvas.height = currBufCanvas.height = prevSceneCanvas.height = dofLayerCanvas.height = renderH;
       camera.aspect = renderW / renderH;
@@ -138,9 +168,26 @@
 
       town = window.createBlockTown(scene, story.town || {});
 
+      // Studio 3-Point Silhouette Rim Light separating characters cleanly from 3D backgrounds!
+      const rimCol =
+        activeVisualStyle === "amber_noir_2d"
+          ? 0xf59e0b
+          : activeVisualStyle === "cinematic_craft"
+          ? 0xfef08a
+          : 0xbae6fd;
+      const rimInt =
+        activeVisualStyle === "amber_noir_2d"
+          ? 1.45
+          : activeVisualStyle === "cinematic_craft"
+          ? 0.85
+          : 0.62;
+      rimLight = new THREE.DirectionalLight(rimCol, rimInt);
+      rimLight.position.set(-7.5, 11.5, -11.0);
+      scene.add(rimLight);
+
       charactersMap = {};
       for (const c of story.cast || []) {
-        const ch = window.createBlockCharacter(c);
+        const ch = window.createBlockCharacter(c, activeVisualStyle);
         ch.root.visible = false;
         scene.add(ch.root);
         charactersMap[c.id] = ch;
@@ -196,12 +243,23 @@
       const camMeta = window.updateCamera(camera, scObj.camera || {}, charactersMap, localT, progress, indoor, scObj, dur);
       renderer.render(scene, camera);
 
-      // 1. Base WebGL render
+      // 1. Base WebGL render + Style Color Grading!
+      outCtx.save();
+      if (activeVisualStyle === "amber_noir_2d") {
+        outCtx.filter = "contrast(1.22) sepia(0.44) saturate(1.38) brightness(0.92)";
+      } else if (activeVisualStyle === "cinematic_craft") {
+        outCtx.filter = "contrast(1.07) saturate(1.18)";
+      } else if (activeVisualStyle === "stickman_v3") {
+        outCtx.filter = "contrast(1.06) saturate(1.14)";
+      } else {
+        outCtx.filter = "contrast(1.04) saturate(1.08)";
+      }
       outCtx.drawImage(canvas, 0, 0);
+      outCtx.restore();
 
       // 2. Shallow Depth-of-Field lens blur on Close-Up / MCU sub-shots!
       if (camMeta && camMeta.isCloseup) {
-        bloomCtx.filter = "blur(5px)";
+        bloomCtx.filter = activeVisualStyle === "stickman_v3" ? "blur(6px)" : "blur(5px)";
         bloomCtx.drawImage(canvas, 0, 0, bloomCanvas.width, bloomCanvas.height);
         bloomCtx.filter = "none";
 
@@ -216,15 +274,65 @@
       }
 
       // 3. Soft Cinema Bloom / Halation Glow Pass on bright emissives & sky!
-      bloomCtx.filter = "brightness(1.25) contrast(1.85) blur(11px)";
+      bloomCtx.filter =
+        activeVisualStyle === "amber_noir_2d"
+          ? "brightness(1.18) contrast(2.0) sepia(0.65) saturate(2.1) blur(12px)"
+          : "brightness(1.25) contrast(1.85) blur(11px)";
       bloomCtx.drawImage(canvas, 0, 0, bloomCanvas.width, bloomCanvas.height);
       bloomCtx.filter = "none";
 
       outCtx.save();
       outCtx.globalCompositeOperation = "screen";
-      outCtx.globalAlpha = 0.26;
+      outCtx.globalAlpha =
+        activeVisualStyle === "amber_noir_2d"
+          ? 0.34
+          : activeVisualStyle === "cinematic_craft"
+          ? 0.3
+          : 0.25;
       outCtx.drawImage(bloomCanvas, 0, 0, renderW, renderH);
       outCtx.restore();
+
+      // 3b. Style-Signature Atmospheric Light Passes (Volumetric Craft Sunbeams | Amber Noir Spotlight & Film Grain!)
+      if (activeVisualStyle === "cinematic_craft") {
+        outCtx.save();
+        outCtx.globalCompositeOperation = "screen";
+        const rayGrad = outCtx.createLinearGradient(0, 0, renderW * 0.72, renderH * 0.68);
+        rayGrad.addColorStop(0, "rgba(254, 240, 138, 0.22)");
+        rayGrad.addColorStop(0.45, "rgba(251, 191, 36, 0.08)");
+        rayGrad.addColorStop(1, "rgba(251, 191, 36, 0)");
+        outCtx.fillStyle = rayGrad;
+        outCtx.beginPath();
+        outCtx.moveTo(0, 0);
+        outCtx.lineTo(renderW * 0.56, 0);
+        outCtx.lineTo(renderW * 0.92, renderH * 0.72);
+        outCtx.lineTo(renderW * 0.14, renderH * 0.72);
+        outCtx.closePath();
+        outCtx.fill();
+        outCtx.restore();
+      } else if (activeVisualStyle === "amber_noir_2d") {
+        // Dramatic warm amber key glow + deep shadow edges + subtle analog film grain
+        outCtx.save();
+        const noirGlow = outCtx.createRadialGradient(
+          renderW * 0.5, renderH * 0.34, renderW * 0.08,
+          renderW * 0.5, renderH * 0.45, renderH * 0.62
+        );
+        noirGlow.addColorStop(0, "rgba(245, 158, 11, 0.18)");
+        noirGlow.addColorStop(0.55, "rgba(180, 83, 9, 0.06)");
+        noirGlow.addColorStop(1, "rgba(7, 10, 18, 0.52)");
+        outCtx.fillStyle = noirGlow;
+        outCtx.fillRect(0, 0, renderW, renderH);
+
+        // Subtle deterministic grain pattern shifted by frame time
+        const gx = Math.floor((worldT * 73) % 128);
+        const gy = Math.floor((worldT * 119) % 128);
+        outCtx.globalAlpha = 0.22;
+        for (let x = -gx; x < renderW; x += 256) {
+          for (let y = -gy; y < renderH; y += 256) {
+            outCtx.drawImage(grainCanvas, x, y);
+          }
+        }
+        outCtx.restore();
+      }
 
       // 4. Live Cinema Weather & Mood Atmosphere (Rain, Eerie Embers/Mist, Golden Dust Motes)
       outCtx.save();

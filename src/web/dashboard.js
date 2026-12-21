@@ -68,6 +68,31 @@
   let activeSceneAudio = null;
   const bgmSelect = document.getElementById("bgmSelect");
   const houseStyleSelect = document.getElementById("houseStyleSelect");
+  const visualStyleInput = document.getElementById("visualStyleInput");
+  const visualStyleCards = document.querySelectorAll(".vstyle-card");
+  let selectedVisualStyle = "cinematic_blocks";
+
+  const VSTYLE_OPTIONS = [
+    ["cinematic_blocks", "🧱 Cinematic Blocks (3D Roblox/Blender)"],
+    ["stickman_v3", "✏️ Stickman v3 (2D Ink in 3D Worlds)"],
+    ["cinematic_craft", "⛏️ Cinematic Craft (Voxel + Sunbeams)"],
+    ["amber_noir_2d", "🥃 Amber Noir 2D (Cel-Shaded Noir)"],
+  ];
+
+  function setVisualStyleUI(styleVal) {
+    selectedVisualStyle = styleVal || "cinematic_blocks";
+    if (visualStyleInput) visualStyleInput.value = selectedVisualStyle;
+    visualStyleCards.forEach((c) => c.classList.toggle("active", c.dataset.style === selectedVisualStyle));
+    if (currentStoryboard) currentStoryboard.visual_style = selectedVisualStyle;
+  }
+
+  visualStyleCards.forEach((card) => {
+    card.addEventListener("click", () => {
+      setVisualStyleUI(card.dataset.style);
+      const label = card.querySelector(".vstyle-name")?.textContent || selectedVisualStyle;
+      showToast(`Animation style set to ${label}!`);
+    });
+  });
   const geminiKeyInput = document.getElementById("geminiKeyInput");
   const elevenKeyInput = document.getElementById("elevenKeyInput");
   const elevenVoiceIdInput = document.getElementById("elevenVoiceIdInput");
@@ -656,6 +681,9 @@
           <label>Hair / Hat
             <select id="sbLeadHair">${HAIR_OPTIONS.map((h) => `<option value="${h}" ${lead.hair_style === h ? "selected" : ""}>${h}</option>`).join("")}</select>
           </label>
+          <label>Animation Style (Creatory 4-Engine)
+            <select id="sbVisualStyle">${VSTYLE_OPTIONS.map(([val, lbl]) => `<option value="${val}" ${(story.visual_style || selectedVisualStyle) === val ? "selected" : ""}>${lbl}</option>`).join("")}</select>
+          </label>
           <label>3D World Biome
             <select id="sbTownBiome">${BIOME_OPTIONS.map((b) => `<option value="${b}" ${town.biome === b ? "selected" : ""}>${b}</option>`).join("")}</select>
           </label>
@@ -684,6 +712,10 @@
       sbVisualEditor.querySelector("#sbLeadOutfit").addEventListener("change", (e) => { lead.outfit = e.target.value; });
       sbVisualEditor.querySelector("#sbLeadColor").addEventListener("input", (e) => { lead.shirt_color = e.target.value; });
       sbVisualEditor.querySelector("#sbLeadHair").addEventListener("change", (e) => { lead.hair_style = e.target.value; });
+      sbVisualEditor.querySelector("#sbVisualStyle").addEventListener("change", (e) => {
+        currentStoryboard.visual_style = e.target.value;
+        setVisualStyleUI(e.target.value);
+      });
       sbVisualEditor.querySelector("#sbTownBiome").addEventListener("change", (e) => {
         if (!currentStoryboard.town) currentStoryboard.town = {};
         currentStoryboard.town.biome = e.target.value;
@@ -814,6 +846,7 @@
             duration: Number(durationSelect.value),
             bgm_mood: bgmSelect.value,
             house_style: houseStyleSelect.value,
+            visual_style: selectedVisualStyle,
             gemini_api_key: geminiKeyInput ? geminiKeyInput.value.trim() : "",
             enable_web_research: enableWebResearchChk ? enableWebResearchChk.checked : true,
             save_to_stories: false,
@@ -856,6 +889,7 @@
         duration: Number(durationSelect.value),
         bgm_mood: bgmSelect.value,
         house_style: houseStyleSelect.value,
+        visual_style: mode === "custom_json" && currentStoryboard ? (currentStoryboard.visual_style || selectedVisualStyle) : selectedVisualStyle,
         gemini_api_key: geminiKeyInput ? geminiKeyInput.value.trim() : "",
         elevenlabs_api_key: elevenKeyInput ? elevenKeyInput.value.trim() : "",
         elevenlabs_voice_id: elevenVoiceIdInput ? elevenVoiceIdInput.value.trim() : "",

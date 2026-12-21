@@ -2477,10 +2477,13 @@ def generate_story_from_rule(
     target_duration: float = 180.0,
     bgm_override: Optional[str] = None,
     house_style_override: Optional[str] = None,
+    visual_style: str = "cinematic_blocks",
     gemini_api_key: Optional[str] = None,
     enable_web_research: bool = True,
 ) -> StoryConfig:
-    """Turn ANY Tagalog/English premise OR full custom story plot into a web-grounded, self-learning Roblox-Cinema storyboard."""
+    """Turn ANY Tagalog/English premise OR full custom story plot into a web-grounded, self-learning Creatory-grade storyboard."""
+    valid_vstyles = ("cinematic_blocks", "stickman_v3", "cinematic_craft", "amber_noir_2d")
+    eff_vstyle: Any = visual_style if visual_style in valid_vstyles else "cinematic_blocks"
     raw_trimmed = rule.strip()
     clean_rule = raw_trimmed.rstrip(".!")
     clean_rule = re.sub(r"^(?:sa bayang ito|in this town)[,:\s]+", "", clean_rule, flags=re.IGNORECASE).strip()
@@ -2523,6 +2526,7 @@ def generate_story_from_rule(
             research_dossier=research_dossier,
         )
         if ai_story is not None:
+            ai_story.visual_style = eff_vstyle
             ai_story = _enforce_sa_bayang_ito_and_quality(ai_story)
             try:
                 learn_from_story(ai_story.model_dump(mode="json"))
@@ -2542,6 +2546,7 @@ def generate_story_from_rule(
             house_style_override=house_style_override,
             research_dossier=research_dossier,
         )
+        topic_story.visual_style = eff_vstyle
         try:
             learn_from_story(topic_story.model_dump(mode="json"))
         except Exception:
@@ -2561,6 +2566,7 @@ def generate_story_from_rule(
             house_style_override=house_style_override,
             research_dossier=research_dossier,
         )
+        custom_story.visual_style = eff_vstyle
         custom_story = _enforce_sa_bayang_ito_and_quality(custom_story)
         try:
             learn_from_story(custom_story.model_dump(mode="json"))
@@ -3147,6 +3153,7 @@ def generate_story_from_rule(
         voice=voice,
         voice_rate="+4%",
         bgm_mood=arc["bgm_mood"],
+        visual_style=eff_vstyle,
         target_duration=target_duration,
         town=town,
         cast=cast,
