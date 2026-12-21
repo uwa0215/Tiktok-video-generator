@@ -1374,11 +1374,16 @@ def _build_custom_story_storyboard(
         cards = _expand_custom_story_beats(base_beats, raw_rule, names, lang, is_comedy, target_scenes)
     n_cards = len(cards)
 
-    # Smart voice-language alignment if user kept default Tagalog voice on an English story (or vice-versa)
+    # Smart voice-language alignment if user kept default Tagalog built-in voice on an English story
     effective_voice = voice
-    if effective_voice not in ("human-custom",) and not effective_voice.startswith(("elevenlabs-", "gemini-")):
-        if lang == "en" and not effective_voice.startswith("en-"):
-            effective_voice = "en-brian-storyteller"
+    if effective_voice == "creatory-free-tl-male" and lang == "en":
+        effective_voice = "creatory-free-en-male"
+    elif effective_voice == "creatory-free-tl-female" and lang == "en":
+        effective_voice = "creatory-free-en-female"
+    elif effective_voice == "creatory-free-en-male" and lang == "tl":
+        effective_voice = "creatory-free-tl-male"
+    elif effective_voice == "creatory-free-en-female" and lang == "tl":
+        effective_voice = "creatory-free-tl-female"
 
     bgm_mood: Literal["mysterious", "tense", "quirky", "eerie"] = (
         bgm_override
@@ -2472,17 +2477,24 @@ Return ONLY valid JSON matching StoryConfig (slug="{story_slug}", language="{lan
 def generate_story_from_rule(
     rule: str,
     slug: Optional[str] = None,
-    voice: str = "pinoy-kwentista-male",
+    voice: str = "creatory-free-tl-male",
     language: str = "tl",
-    target_duration: float = 180.0,
+    target_duration: float = 120.0,
     bgm_override: Optional[str] = None,
     house_style_override: Optional[str] = None,
     visual_style: str = "cinematic_blocks",
     gemini_api_key: Optional[str] = None,
     enable_web_research: bool = True,
 ) -> StoryConfig:
-    """Turn ANY Tagalog/English premise OR full custom story plot into a web-grounded, self-learning Creatory-grade storyboard."""
-    valid_vstyles = ("cinematic_blocks", "stickman_v3", "cinematic_craft", "amber_noir_2d")
+    """Turn ANY Tagalog/English premise OR full custom story plot into a storyboard."""
+    valid_vstyles = (
+        "retro_horror_3d",
+        "cinematic_blocks",
+        "stickman_v2",
+        "stickman_v3",
+        "cinematic_craft",
+        "amber_noir_2d",
+    )
     eff_vstyle: Any = visual_style if visual_style in valid_vstyles else "cinematic_blocks"
     raw_trimmed = rule.strip()
     clean_rule = raw_trimmed.rstrip(".!")
@@ -3179,8 +3191,8 @@ def main() -> None:
     parser.add_argument("--duration", type=float, default=180.0, help="Target duration in seconds (default: 180).")
     parser.add_argument(
         "--voice",
-        default="pinoy-kwentista-male",
-        help="Voice profile (default: pinoy-kwentista-male).",
+        default="creatory-free-tl-male",
+        help="Voice profile (default: creatory-free-tl-male).",
     )
     args = parser.parse_args()
 

@@ -23,7 +23,9 @@ SpeciesType = Literal[
     "zombie",
 ]
 VisualStyleType = Literal[
+    "retro_horror_3d",
     "cinematic_blocks",
+    "stickman_v2",
     "stickman_v3",
     "cinematic_craft",
     "amber_noir_2d",
@@ -327,18 +329,27 @@ class StoryConfig(BaseModel):
     title: str
     rule: str
     language: Literal["tl", "en"] = "tl"
-    voice: str = "pinoy-kwentista-male"
-    voice_rate: str = "+4%"
+    story_kind: Literal["daily_life", "mystery", "scary", "explainer"] = "mystery"
+    aspect_format: Literal["9:16", "3:4", "16:9"] = "9:16"
+    voice: str = "creatory-free-tl-male"
+    voice_rate: str = "+2%"
+    voice_speed: float = Field(default=1.0, ge=0.8, le=1.4)
+    trim_pauses: bool = True
+    music_db: float = Field(default=0.0, ge=-18.0, le=6.0)
     custom_voice_audio: Optional[str] = None
+    custom_lead_id: Optional[str] = None
     bgm_mood: Literal["mysterious", "tense", "quirky", "eerie"] = "mysterious"
     visual_style: VisualStyleType = "cinematic_blocks"
-    target_duration: float = Field(default=180.0, ge=0.0, le=600.0)
+    target_duration: float = Field(default=120.0, ge=0.0, le=600.0)
     fps: int = Field(default=30, ge=24, le=60)
     width: int = 1080
     height: int = 1920
     town: TownConfig = Field(default_factory=TownConfig)
     cast: list[CharacterConfig] = Field(..., min_length=1)
     scenes: list[SceneConfig] = Field(..., min_length=3)
+    post_caption: Optional[str] = None
+    caption_settings: Optional[dict[str, Any]] = None
+    watermark_settings: Optional[dict[str, Any]] = None
     research_brief: Optional[dict[str, Any]] = None
 
     @field_validator("slug")

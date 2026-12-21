@@ -1,504 +1,906 @@
 <!DOCTYPE html>
-<html lang="tl">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Creatory Studio — Sa Bayang Ito 3D Shorts</title>
-  <link rel="stylesheet" href="/static/styles.css?v=12" />
+  <title>Creatory</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111114'/%3E%3Cpath d='M21.5 11.4A7.2 7.2 0 1 0 21.5 20.6' fill='none' stroke='%23f4f4f6' stroke-width='3.4' stroke-linecap='round'/%3E%3Ccircle cx='21.5' cy='16' r='2.3' fill='%23f4f4f6'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/static/styles.css?v=21" />
 </head>
 <body>
-  <div class="app-shell">
-    <!-- LEFT CREATORY DESKTOP SIDEBAR -->
+  <div class="creatory-shell">
+    <!-- LEFT SIDEBAR (EXACT CREATORY DESKTOP STRUCTURE) -->
     <aside class="sidebar">
-      <div class="sb-brand">
-        <div class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 28 28" width="20" height="20" fill="none">
-            <rect x="3" y="3" width="10" height="10" rx="2.5" fill="#09090b"/>
-            <rect x="15" y="3" width="10" height="10" rx="2.5" fill="#09090b" opacity="0.55"/>
-            <rect x="3" y="15" width="10" height="10" rx="2.5" fill="#09090b" opacity="0.55"/>
-            <path d="M16 15.5L24.5 20L16 24.5V15.5Z" fill="#09090b"/>
+      <div class="sb-brand" id="brandHomeBtn">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="26" height="26" fill="none">
+            <rect width="32" height="32" rx="8" fill="#18181d" stroke="#2c2c34"/>
+            <path d="M21.5 11.4A7.2 7.2 0 1 0 21.5 20.6" stroke="#f4f4f6" stroke-width="3.2" stroke-linecap="round"/>
+            <circle cx="21.5" cy="16" r="2.2" fill="#f4f4f6"/>
           </svg>
         </div>
-        <div class="brand-text">
-          <span class="brand-name">creatory<span class="brand-dot">.</span>local</span>
-          <span class="brand-sub">Sa Bayang Ito • Studio</span>
-        </div>
+        <span class="brand-word">Creatory</span>
       </div>
 
-      <button type="button" id="newShortSidebarBtn" class="btn-new-short">
-        <span>+</span> New Short
+      <button type="button" id="sidebarNewShortBtn" class="btn-white btn-new-short">
+        <span>+</span> New short
       </button>
 
-      <nav class="sb-nav" aria-label="Studio navigation">
-        <button type="button" class="nav-item active" data-nav="studio" id="navStudioBtn">
-          <span class="nav-ico">✦</span>
-          <span>Create Studio</span>
+      <div class="sb-group">
+        <div class="sb-group-title">Make</div>
+        <button type="button" class="nav-link active" data-view="home">
+          <span class="nav-ico">⌂</span>
+          <span>Home</span>
         </button>
-        <button type="button" class="nav-item" data-nav="projects" id="navProjectsBtn">
+        <button type="button" class="nav-link" data-view="projects">
           <span class="nav-ico">◫</span>
           <span>Projects</span>
-          <span class="nav-count" id="presetCount">0</span>
+          <span class="nav-badge" id="navProjectsCount">0</span>
         </button>
-        <button type="button" class="nav-item" data-nav="styles" id="navStylesBtn">
-          <span class="nav-ico">◈</span>
-          <span>4 Visual Styles</span>
+        <button type="button" class="nav-link" data-view="editor">
+          <span class="nav-ico">▥</span>
+          <span>Editor</span>
         </button>
-        <button type="button" class="nav-item" data-nav="brain" id="navBrainBtn">
-          <span class="nav-ico">◎</span>
-          <span>AI Brain Memory</span>
-        </button>
-      </nav>
-
-      <div class="sb-section-label">
-        <span>RECENT EXPORTS</span>
-        <button id="refreshVideosBtn" class="icon-mini" title="Refresh rendered videos">↻</button>
       </div>
-      <div id="videoGallery" class="video-list sidebar-video-list"></div>
+
+      <div class="sb-group">
+        <div class="sb-group-title">Workspace</div>
+        <button type="button" class="nav-link" data-view="styles">
+          <span class="nav-ico">◈</span>
+          <span>Styles</span>
+        </button>
+        <button type="button" class="nav-link" data-view="characters">
+          <span class="nav-ico">☺</span>
+          <span>Characters</span>
+        </button>
+        <button type="button" class="nav-link" data-view="captions">
+          <span class="nav-ico">≡</span>
+          <span>Captions</span>
+        </button>
+        <button type="button" class="nav-link" data-view="watermark">
+          <span class="nav-ico">◇</span>
+          <span>Watermark</span>
+        </button>
+      </div>
+
+      <div class="sb-group">
+        <div class="sb-group-title">System</div>
+        <button type="button" class="nav-link" data-view="settings">
+          <span class="nav-ico">⚙</span>
+          <span>Settings</span>
+        </button>
+      </div>
+
+      <div class="sb-spacer"></div>
 
       <div class="sb-footer">
-        <div class="engine-status" id="brainStatusPill">
-          <span class="dot-live"></span>
-          <span>Brain: Loading...</span>
+        <div class="sb-status-card">
+          <span class="status-dot"></span>
+          <div class="sb-status-text">
+            <strong>Engine connected</strong>
+            <span>Local 3D • 30fps</span>
+          </div>
         </div>
-        <div class="engine-meta">Local Engine • 9:16 1080p • 30fps</div>
       </div>
     </aside>
 
-    <!-- CENTER + RIGHT WORKSPACE -->
-    <div class="main-stage">
-      <!-- SLEEK TOP CHROME BAR -->
-      <header class="studio-header">
-        <div class="header-left">
-          <div class="view-tabs tabs">
-            <button class="tab-btn active" data-tab="rule" id="tabRuleBtn">✦ New Short</button>
-            <button class="tab-btn" data-tab="presets" id="tabPresetsBtn">◫ Saved Projects</button>
+    <!-- MAIN WORKSPACE VIEWPORT -->
+    <main class="main-canvas">
+
+      <!-- ==================== VIEW 1: HOME ==================== -->
+      <section class="view active" id="view-home">
+        <div class="home-topbar">
+          <div class="live-pill">
+            <span class="live-tag">LIVE</span>
+            <span>Engine running, Studio connected</span>
           </div>
-          <span class="header-divider"></span>
-          <span class="header-tagline">Type one line. Pick a style. Export ready-to-post animated Shorts.</span>
+          <div class="search-box">
+            <span class="search-ico">⌕</span>
+            <input type="text" id="homeSearchInput" placeholder="Search shorts..." />
+          </div>
         </div>
-        <div class="header-right">
-          <select id="languageSelect" class="pill-select" title="Narration language">
-            <option value="tl" selected>🇵🇭 Tagalog • Sa Bayang Ito</option>
-            <option value="en">🇺🇸 English • In This Town</option>
-          </select>
-          <span class="spec-chip"><span class="dot-amber"></span> Zero-Glitch Engine</span>
-        </div>
-      </header>
 
-      <!-- TWO-COLUMN CREATORY WORKSPACE (EDITOR + LIVE MONITOR) -->
-      <main class="workspace">
-        <!-- CENTER CREATOR & TIMELINE COLUMN -->
-        <section class="creator-col">
-          <!-- HERO "TYPE ONE LINE" PROMPT COMPOSER -->
-          <div class="panel composer-panel">
-            <!-- TAB 1: CREATE FROM ONE LINE / STORY -->
-            <div class="tab-pane active" id="pane-rule">
-              <div class="composer-top">
+        <div class="home-hero">
+          <div class="hero-copy">
+            <h1>Turn one line<br />into a Short</h1>
+            <p class="hero-lead">Bring your script or your voice. Studio builds every shot in 3D, and you fix anything with a click.</p>
+            <div class="hero-actions">
+              <button type="button" id="heroNewShortBtn" class="btn-white btn-lg">New short &rsaquo;</button>
+              <button type="button" id="heroOpenLatestBtn" class="btn-dark btn-lg">▷ Open your latest</button>
+            </div>
+            <div class="hero-stats">
+              <div class="hero-stat">
+                <strong id="statProjects">0</strong>
+                <span>projects</span>
+              </div>
+              <div class="hero-stat">
+                <strong id="statExported">0</strong>
+                <span>exported</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- FANNED 3D STYLE SHOWCASE CARDS (REAL LOCAL 3D RENDERS) -->
+          <div class="hero-fan" id="heroStyleFan" aria-label="Animation style showcase"></div>
+        </div>
+
+        <!-- KEEP GOING -->
+        <div class="keep-going-panel">
+          <div class="panel-head-row">
+            <div class="panel-title-group">
+              <span class="ring-dot"></span>
+              <strong>Keep going</strong>
+              <span class="muted">Pick up where you left off</span>
+            </div>
+            <button type="button" id="allProjectsLinkBtn" class="btn-ghost-sm">All projects &rsaquo;</button>
+          </div>
+          <div id="homeRecentGrid" class="recent-grid"></div>
+        </div>
+
+        <!-- HOW A SHORT GETS MADE (8 STEPS) -->
+        <div class="how-section">
+          <h3 class="how-title">How a short gets made</h3>
+          <div class="how-grid">
+            <div class="how-card"><div class="how-top"><span>≡</span><span class="how-num">1</span></div><strong>Script</strong><p>Studio writes the narration, or you paste your own.</p></div>
+            <div class="how-card"><div class="how-top"><span>🎙</span><span class="how-num">2</span></div><strong>Voiceover</strong><p>Free built-in, Google Gemini, ElevenLabs, or your own audio.</p></div>
+            <div class="how-card"><div class="how-top"><span>✂</span><span class="how-num">3</span></div><strong>Trim &amp; speed</strong><p>Shorten pauses and speed up the voice. Shots move with words.</p></div>
+            <div class="how-card"><div class="how-top"><span>☰</span><span class="how-num">4</span></div><strong>Storyboard</strong><p>Plans every shot and camera angle. Open it any time.</p></div>
+            <div class="how-card"><div class="how-top"><span>▣</span><span class="how-num">5</span></div><strong>Video built</strong><p>Renders 3D sets, characters, camera &amp; lighting frame-by-frame.</p></div>
+            <div class="how-card"><div class="how-top"><span>♪</span><span class="how-num">6</span></div><strong>Sound design</strong><p>Music, effects and ambience mixed to −14 LUFS.</p></div>
+            <div class="how-card"><div class="how-top"><span>▧</span><span class="how-num">7</span></div><strong>Thumbnail made</strong><p>Captures the story's strongest moment automatically.</p></div>
+            <div class="how-card"><div class="how-top"><span>↓</span><span class="how-num">8</span></div><strong>Video</strong><p>MP4 up to 4K plus a timed .srt captions file.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 2: PROJECTS ==================== -->
+      <section class="view" id="view-projects">
+        <div class="page-head">
+          <div>
+            <h2>Projects</h2>
+            <p class="muted" id="projectsSubtitle">0 shorts · every one is a normal project you can reopen and change</p>
+          </div>
+          <div class="page-head-actions">
+            <div class="search-box">
+              <span class="search-ico">⌕</span>
+              <input type="text" id="projectsSearchInput" placeholder="Search projects" />
+            </div>
+            <label class="btn-white btn-sm" for="importProjectInput">↑ Import project</label>
+            <input type="file" id="importProjectInput" accept=".json,application/json" class="hidden" />
+          </div>
+        </div>
+        <div id="projectsGrid" class="projects-grid"></div>
+      </section>
+
+      <!-- ==================== VIEW 3: EDITOR ==================== -->
+      <section class="view view-editor" id="view-editor">
+        <div class="editor-topbar">
+          <div class="editor-title-group">
+            <button type="button" id="editorBackBtn" class="btn-icon-sq" title="Back to Projects">&lsaquo;</button>
+            <strong id="editorProjectTitle">No project open</strong>
+            <span class="style-chip" id="editorStyleBadge">—</span>
+          </div>
+          <div class="editor-top-actions">
+            <a id="editorDownloadSrtBtn" class="btn-dark btn-sm hidden" href="#" download>↓ .srt</a>
+            <a id="editorDownloadMp4Btn" class="btn-dark btn-sm hidden" href="#" download>↓ Export MP4</a>
+            <button type="button" id="editorExportBtn" class="btn-white btn-sm">▶ Build &amp; Export</button>
+          </div>
+        </div>
+
+        <div id="editorEmptyState" class="editor-empty">
+          <div class="empty-box">
+            <h3>No project selected</h3>
+            <p class="muted">Create a new Short or open any project from your library to inspect shots, preview live 3D, and export.</p>
+            <div class="hero-actions" style="justify-content:center; margin-top:16px;">
+              <button type="button" id="editorEmptyNewBtn" class="btn-white">+ New short</button>
+              <button type="button" id="editorEmptyProjectsBtn" class="btn-dark">Open Projects</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="editorWorkspace" class="editor-grid hidden">
+          <!-- LEFT COLUMN: PIPELINE (8/8) + SHOTS LIST -->
+          <div class="ed-left">
+            <div class="ed-card pipeline-card">
+              <div class="ed-card-head">
+                <span class="ring-dot"></span>
+                <strong>Pipeline</strong>
+                <span class="muted mono" id="pipelineProgressFrac">4/8</span>
+              </div>
+              <div id="editorJobBanner" class="ed-job-banner hidden">
+                <div class="ed-job-top">
+                  <span id="edJobStage">Building...</span>
+                  <span class="mono" id="edJobPct">0%</span>
+                </div>
+                <div class="progress-bar"><div id="edJobBar" style="width:0%"></div></div>
+                <p id="edJobMsg" class="small-muted"></p>
+              </div>
+              <div class="pipe-list" id="pipelineChecklist">
+                <div class="pipe-row" data-pstep="1"><span class="pipe-dot">✓</span><span class="pipe-name">Script written</span><button type="button" class="pipe-btn" data-paction="script">Open</button></div>
+                <div class="pipe-row" data-pstep="2"><span class="pipe-dot">○</span><span class="pipe-name">Voiceover added</span><button type="button" class="pipe-btn" data-paction="voice">Voice</button></div>
+                <div class="pipe-row" data-pstep="3"><span class="pipe-dot">○</span><span class="pipe-name">Trim &amp; speed</span><button type="button" class="pipe-btn" data-paction="trim">Trim</button></div>
+                <div class="pipe-row" data-pstep="4"><span class="pipe-dot">✓</span><span class="pipe-name">Storyboard written</span><button type="button" class="pipe-btn" data-paction="storyboard">Shots</button></div>
+                <div class="pipe-row" data-pstep="5"><span class="pipe-dot">○</span><span class="pipe-name">Video built</span><button type="button" class="pipe-btn" data-paction="render">Build</button></div>
+                <div class="pipe-row" data-pstep="6"><span class="pipe-dot">○</span><span class="pipe-name">Sound design mixed</span><button type="button" class="pipe-btn" data-paction="mix">Mix</button></div>
+                <div class="pipe-row" data-pstep="7"><span class="pipe-dot">○</span><span class="pipe-name">Thumbnail made</span><button type="button" class="pipe-btn" data-paction="thumb">Open</button></div>
+                <div class="pipe-row" data-pstep="8"><span class="pipe-dot">○</span><span class="pipe-name">Video exported</span><button type="button" class="pipe-btn" data-paction="export">Export</button></div>
+                <div class="pipe-row" data-pstep="9"><span class="pipe-dot">✓</span><span class="pipe-name">Post details written</span><button type="button" class="pipe-btn" data-paction="post">Open</button></div>
+              </div>
+            </div>
+
+            <div class="ed-card shots-card">
+              <div class="ed-card-head">
+                <span class="ring-dot"></span>
+                <strong>Shots</strong>
+                <span class="muted mono" id="editorShotsCount">0</span>
+              </div>
+              <div id="editorShotsList" class="shots-scroll"></div>
+            </div>
+          </div>
+
+          <!-- CENTER COLUMN: LIVE 9:16 MONITOR + TRANSPORT + MULTI-TRACK TIMELINE -->
+          <div class="ed-center">
+            <div class="stage-wrap">
+              <div class="stage-frame" id="editorStageFrame">
+                <iframe id="editorLive3d" class="stage-iframe" src="about:blank" title="Live 3D Preview"></iframe>
+                <video id="editorVideoPlayer" class="stage-video hidden" controls playsinline preload="metadata"></video>
+              </div>
+            </div>
+
+            <div class="transport-bar">
+              <div class="transport-btns">
+                <button type="button" id="trFirstBtn" class="tr-btn" title="First shot">|&lsaquo;</button>
+                <button type="button" id="trPrevBtn" class="tr-btn" title="Previous shot">&lsaquo;</button>
+                <button type="button" id="trPlayBtn" class="tr-btn tr-play" title="Play / Pause">▶</button>
+                <button type="button" id="trNextBtn" class="tr-btn" title="Next shot">&rsaquo;</button>
+                <button type="button" id="trLastBtn" class="tr-btn" title="Last shot">&rsaquo;|</button>
+              </div>
+              <span class="mono tr-time" id="trTimeLabel">00:00:00 / 00:00:00 · shot 1</span>
+              <div class="mode-switch">
+                <button type="button" id="edModeLiveBtn" class="ms-pill active">Live 3D</button>
+                <button type="button" id="edModeMp4Btn" class="ms-pill">MP4</button>
+              </div>
+            </div>
+
+            <div class="preview-note">Preview only: smaller and lighter than the final video. The export is full quality.</div>
+
+            <!-- MULTI-TRACK TIMELINE -->
+            <div class="timeline-card">
+              <div class="tl-head">
+                <div class="tl-head-left">
+                  <span class="ring-dot"></span>
+                  <strong>Timeline</strong>
+                  <span class="tl-sep">♪</span>
+                  <input type="range" id="tlMusicDbSlider" min="-18" max="6" step="1" value="0" title="Music mix level (dB)" />
+                  <span class="mono small-muted" id="tlMusicDbVal">0 dB</span>
+                </div>
+                <div class="tl-head-right">
+                  <span class="tl-pill">Snap on</span>
+                  <span class="mono small-muted">30 fps</span>
+                  <span class="mono small-muted" id="tlWordsCount">0 words</span>
+                </div>
+              </div>
+              <div class="tl-tracks">
+                <div class="tl-row">
+                  <div class="tl-lbl lbl-shots">Shots</div>
+                  <div class="tl-lane" id="tlLaneShots"></div>
+                </div>
+                <div class="tl-row">
+                  <div class="tl-lbl lbl-caps">Captions</div>
+                  <div class="tl-lane" id="tlLaneCaps"></div>
+                </div>
+                <div class="tl-row">
+                  <div class="tl-lbl lbl-voice">Voice</div>
+                  <div class="tl-lane tl-voice-wave" id="tlLaneVoice"></div>
+                </div>
+                <div class="tl-row">
+                  <div class="tl-lbl lbl-music">Music</div>
+                  <div class="tl-lane" id="tlLaneMusic"></div>
+                </div>
+                <div class="tl-row">
+                  <div class="tl-lbl lbl-sfx">Effects</div>
+                  <div class="tl-lane" id="tlLaneSfx"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT COLUMN: SHOT INSPECTOR & QUICK APPLY CHANGE -->
+          <div class="ed-right">
+            <div class="ed-right-head">
+              <strong>Inspector</strong>
+              <span class="style-chip" id="inspectorShotBadge">Shot 1</span>
+            </div>
+
+            <div class="ed-right-body">
+              <div class="field-block">
+                <label>Narration (Shot <span id="inspShotNum">1</span>)</label>
+                <textarea id="inspNarration" rows="3"></textarea>
+              </div>
+              <div class="field-2col">
+                <div class="field-block">
+                  <label>Location</label>
+                  <select id="inspLocation"></select>
+                </div>
+                <div class="field-block">
+                  <label>Mood</label>
+                  <select id="inspMood"></select>
+                </div>
+              </div>
+              <div class="field-2col">
+                <div class="field-block">
+                  <label>Camera</label>
+                  <select id="inspCamera"></select>
+                </div>
+                <div class="field-block">
+                  <label>Style</label>
+                  <select id="inspStyle"></select>
+                </div>
+              </div>
+              <div class="field-block">
+                <label>Voiceover</label>
+                <div class="inline-row">
+                  <select id="inspVoice"></select>
+                  <button type="button" id="inspSampleVoiceBtn" class="btn-dark btn-xs" title="Sample voice">🔊</button>
+                </div>
+              </div>
+              <div class="field-block">
+                <label>Shot scrub</label>
+                <input type="range" id="inspScrubSlider" min="5" max="95" value="45" />
+              </div>
+
+              <div class="ed-divider"></div>
+
+              <div class="ed-log-feed" id="editorLogFeed">
+                <div class="log-item"><span class="dot-ok"></span> Storyboard ready — click any shot to live preview.</div>
+              </div>
+            </div>
+
+            <!-- CREATORY QUICK CHANGE BOX -->
+            <div class="ed-apply-box">
+              <textarea id="applyChangeInput" rows="2" placeholder="Describe a change (e.g. 'make it night storm on rooftop' or 'switch to Retro Horror')..."></textarea>
+              <div class="ed-apply-footer">
+                <div class="scope-pills">
+                  <button type="button" class="scope-pill active" data-scope="shot" id="scopeShotBtn">Shot 1</button>
+                  <button type="button" class="scope-pill" data-scope="whole" id="scopeWholeBtn">Whole video</button>
+                </div>
+                <button type="button" id="applyChangeBtn" class="btn-white btn-sm">✦ Apply</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 4: STYLES ==================== -->
+      <section class="view" id="view-styles">
+        <div class="page-head">
+          <div>
+            <h2>Styles</h2>
+            <p class="muted">The looks new videos are made in. New short starts in your default style; you can still pick another one for any video.</p>
+          </div>
+        </div>
+        <div id="stylesCatalogGrid" class="styles-grid"></div>
+      </section>
+
+      <!-- ==================== VIEW 5: CHARACTERS ==================== -->
+      <section class="view" id="view-characters">
+        <div class="page-head">
+          <div>
+            <h2>Characters</h2>
+            <p class="muted">Make a character from your own picture, for one style. Once it's built, pick it as the lead in New short.</p>
+          </div>
+          <button type="button" id="openMakeCharModalBtn" class="btn-white btn-sm">+ Make character</button>
+        </div>
+
+        <div class="style-filter-tabs" id="charStyleTabs"></div>
+        <div class="char-section-head">
+          <strong id="charSectionHeading">Your characters</strong>
+          <span class="nav-badge" id="charSectionCount">0</span>
+        </div>
+        <p class="muted char-intro">Send a picture of a person, an avatar or a mascot, and Studio builds it in your chosen style's clothes, hair and colours. Then pick it in New short to lead your story.</p>
+
+        <div id="charactersGrid" class="characters-grid"></div>
+      </section>
+
+      <!-- ==================== VIEW 6: CAPTIONS ==================== -->
+      <section class="view" id="view-captions">
+        <div class="page-head">
+          <div>
+            <h2>Captions</h2>
+            <p class="muted">The words on screen: their font, colours, size and place. Set them once for every new video.</p>
+          </div>
+        </div>
+
+        <div class="captions-layout">
+          <div class="cap-controls-card">
+            <label class="toggle-row">
+              <input type="checkbox" id="capEnabledChk" checked />
+              <span class="toggle-track"></span>
+              <span>Show captions in new videos</span>
+            </label>
+
+            <div class="cap-field">
+              <label>Font <span class="muted">optional · each style's own font is used unless you drop one in</span></label>
+              <label class="font-dropzone" for="capFontUploadInput">
+                <span>↑</span>
                 <div>
-                  <h2 class="composer-title">What's your next Short about?</h2>
-                  <p class="composer-sub">Write one line, paste a full story, or click a live trend — we handle script, voice, 3D animation, captions &amp; quality review.</p>
+                  <strong id="capFontLabel">Each style's own font</strong>
+                  <span class="small-muted">Drop a font file here, or click to choose one: .ttf, .otf, .woff or .woff2</span>
                 </div>
-                <button type="button" id="researchNowBtn" class="btn-ghost-amber">🔍 Research Online</button>
-              </div>
+              </label>
+              <input type="file" id="capFontUploadInput" accept=".ttf,.otf,.woff,.woff2" class="hidden" />
+            </div>
 
-              <div class="prompt-shell">
-                <div class="prompt-prefix-row">
-                  <span class="rule-prefix" id="rulePrefix">Sa bayang ito,</span>
-                  <label class="inline-switch" title="Ground characters & backgrounds using live Wikipedia, News & Trends">
-                    <input type="checkbox" id="enableWebResearchChk" checked />
-                    <span>Auto Web Research</span>
-                  </label>
-                </div>
-                <textarea
-                  id="ruleInput"
-                  rows="3"
-                  placeholder="Type one line (e.g. 'may mga higanteng mas matangkad pa sa gusali') or paste a full story plot..."
-                >ang anino ng bawat tao ay may sariling buhay pagsapit ng hatinggabi</textarea>
+            <div class="cap-slider-row">
+              <div class="cap-slider-head"><span>Size</span><span class="mono" id="capSizeVal">100%</span></div>
+              <input type="range" id="capSizeSlider" min="60" max="150" value="100" />
+              <span class="small-muted">A long word is scaled down automatically so it never goes past the edge.</span>
+            </div>
 
-                <div class="prompt-footer">
-                  <div class="prompt-quick-controls">
-                    <select id="durationSelect" class="compact-select" title="Target video length">
-                      <option value="180" selected>⏱ 3:00 • 20 Shots</option>
-                      <option value="60">⏱ 1:00 • 8 Shots</option>
-                      <option value="30">⏱ 0:30 • 4 Shots</option>
-                    </select>
-                    <select id="bgmSelect" class="compact-select" title="Background score mood">
-                      <option value="auto">♪ Auto Score</option>
-                      <option value="eerie">♪ Eerie</option>
-                      <option value="tense">♪ Tense</option>
-                      <option value="mysterious">♪ Mysterious</option>
-                      <option value="quirky">♪ Quirky</option>
-                    </select>
-                    <select id="houseStyleSelect" class="compact-select" title="3D environment architecture">
-                      <option value="auto">⌂ Auto World</option>
-                      <option value="colorful_suburb">⌂ Colorful Suburb</option>
-                      <option value="tiered_wealth">⌂ Skyscrapers vs Kubo</option>
-                      <option value="dense_street">⌂ Dense Street</option>
-                      <option value="quiet_barrio">⌂ Quiet Barrio</option>
-                    </select>
-                  </div>
-                  <div class="prompt-cta-group">
-                    <button id="previewScriptBtn" class="btn btn-secondary">◫ Build Timeline</button>
-                    <button id="generateBtn" class="btn btn-primary">▶ Create Short</button>
-                  </div>
-                </div>
-              </div>
+            <div class="cap-slider-row">
+              <div class="cap-slider-head"><span>Place</span><span class="small-muted">Top — Bottom</span></div>
+              <input type="range" id="capPlaceSlider" min="15" max="88" value="76" />
+              <span class="small-muted">Clear of most faces and of the platform's own buttons.</span>
+            </div>
 
-              <!-- LIVE RESEARCH DOSSIER RESULT CARD -->
-              <div id="researchCard" class="research-card hidden"></div>
+            <div class="cap-field">
+              <label>Look</label>
+              <div id="captionLooksGrid" class="cap-looks-grid"></div>
+            </div>
 
-              <!-- CREATORY 4 VISUAL STYLE ENGINE CARDS -->
-              <div class="styles-block" id="stylesSection">
-                <div class="section-head-row">
-                  <span class="section-eyebrow">ANIMATION STYLE</span>
-                  <span class="section-hint">Fluid physics • 11 character species • 3-point rim lighting</span>
-                </div>
-                <input type="hidden" id="visualStyleInput" value="cinematic_blocks" />
-                <div class="vstyle-grid" id="visualStyleGrid">
-                  <button type="button" class="vstyle-card active" data-style="cinematic_blocks">
-                    <div class="vstyle-thumb thumb-blocks">
-                      <span class="thumb-badge">3D</span>
-                      <div class="mini-rig mini-blocks"></div>
-                    </div>
-                    <div class="vstyle-info">
-                      <span class="vstyle-name">Cinematic Blocks</span>
-                      <span class="vstyle-desc">Roblox/Blender 3D • Rim light &amp; squash/stretch</span>
-                    </div>
-                  </button>
-                  <button type="button" class="vstyle-card" data-style="stickman_v3">
-                    <div class="vstyle-thumb thumb-stickman">
-                      <span class="thumb-badge badge-hot">VIRAL</span>
-                      <div class="mini-rig mini-stickman"></div>
-                    </div>
-                    <div class="vstyle-info">
-                      <span class="vstyle-name">Stickman v3</span>
-                      <span class="vstyle-desc">2D ink stickmen w/ real hair in 3D worlds</span>
-                    </div>
-                  </button>
-                  <button type="button" class="vstyle-card" data-style="cinematic_craft">
-                    <div class="vstyle-thumb thumb-craft">
-                      <span class="thumb-badge">VOXEL</span>
-                      <div class="mini-rig mini-craft"></div>
-                    </div>
-                    <div class="vstyle-info">
-                      <span class="vstyle-name">Cinematic Craft</span>
-                      <span class="vstyle-desc">Handcrafted voxel pixel-art &amp; sunbeams</span>
-                    </div>
-                  </button>
-                  <button type="button" class="vstyle-card" data-style="amber_noir_2d">
-                    <div class="vstyle-thumb thumb-noir">
-                      <span class="thumb-badge">NOIR</span>
-                      <div class="mini-rig mini-noir"></div>
-                    </div>
-                    <div class="vstyle-info">
-                      <span class="vstyle-name">Amber Noir 2D</span>
-                      <span class="vstyle-desc">Cel-shaded comic ink &amp; warm amber grain</span>
-                    </div>
-                  </button>
-                </div>
-              </div>
-
-              <!-- VOICEOVER & HUMAN MIC BAR -->
-              <div class="voice-strip">
-                <div class="section-head-row">
-                  <span class="section-eyebrow">VOICEOVER &amp; NARRATION</span>
-                  <span class="section-hint">Zero-AI mic recording or artifact-free storytellers</span>
-                </div>
-                <div class="voice-select-row">
-                  <select id="voiceSelect">
-                    <optgroup label="🎙️ 100% Real Human Voice (Zero AI — Recommended)">
-                      <option value="human-custom">🎙️ Real Human Voice — Record Mic or Upload Audio (Zero AI)</option>
-                    </optgroup>
-                    <optgroup label="🎬 Clean Natural Storytellers (Artifact-Free)">
-                      <option value="pinoy-kwentista-male" selected>🇵🇭 Kuya Makisig — Natural Filipino Male Storyteller</option>
-                      <option value="pinay-drama-female">🇵🇭 Ate Clara — Natural Filipina Storyteller</option>
-                      <option value="en-brian-storyteller">🎬 Brian — Natural Viral English Storyteller</option>
-                      <option value="en-andrew-storyteller">🎙️ Andrew — Warm Conversational English Male</option>
-                      <option value="en-ava-storyteller">🎙️ Ava — Warm Conversational English Female</option>
-                    </optgroup>
-                    <optgroup label="🌟 Ultra-Human / Cloned Voice APIs (Optional Key)">
-                      <option value="elevenlabs-brian">🌟 ElevenLabs Studio — Brian / Cloned Voice</option>
-                      <option value="elevenlabs-adam">🌟 ElevenLabs Studio — Adam Deep Narrator</option>
-                      <option value="gemini-pinoy-male">✨ Gemini 2.5 Native — Kuya Rafael</option>
-                      <option value="gemini-pinay-female">✨ Gemini 2.5 Native — Ate Amihan</option>
-                    </optgroup>
-                    <optgroup label="📻 Classic Pinoy Personas">
-                      <option value="pinoy-lagim-deep">🕯️ Mang Tasyo — Gabi ng Lagim (Deep Horror)</option>
-                      <option value="pinoy-tiktok-fast">⚡ Kuya Carlo — Fast Viral Pinoy TikTok</option>
-                      <option value="gtl-pinay-kwento">🇵🇭 Ate Malaya — Classic Native Tagalog</option>
-                      <option value="gtl-pinay-kalma">🌙 Ate Tala — Calm Tagalog</option>
-                    </optgroup>
+            <div class="cap-field">
+              <label>Your own colours</label>
+              <div class="cap-colors-grid">
+                <div class="color-ctrl"><span>Letters</span><input type="color" id="capTextColor" value="#ffffff" /></div>
+                <div class="color-ctrl"><span>Outline</span><input type="color" id="capOutlineColor" value="#000000" /></div>
+                <div class="color-ctrl"><span>Outline size</span><input type="range" id="capOutlineSize" min="0" max="16" value="8" /><span class="mono" id="capOutlineVal">8</span></div>
+                <div class="color-ctrl"><span>Glow</span><input type="range" id="capGlowSize" min="0" max="10" value="0" /><span class="mono" id="capGlowVal">none</span></div>
+                <div class="color-ctrl">
+                  <span>Shadow</span>
+                  <select id="capShadowMode">
+                    <option value="none">None</option>
+                    <option value="soft" selected>Soft</option>
+                    <option value="bold">Bold</option>
                   </select>
-                  <button type="button" id="sampleVoiceBtn" class="btn-pill-soft" title="Audition selected voice">🔊 Sample</button>
-                  <button type="button" id="toggleHumanVoiceBtn" class="btn-pill-soft" title="Record mic or upload human audio">🎙️ My Voice</button>
                 </div>
-
-                <!-- REAL HUMAN VOICEOVER STUDIO -->
-                <div id="humanVoiceStudio" class="human-voice-box hidden">
-                  <div class="human-voice-head">
-                    <div>
-                      <strong>🎙️ Real Human Voice Studio (Zero AI)</strong>
-                      <p class="muted">Record your mic or upload <code>.mp3 / .wav / .m4a</code> — auto-mastered with broadcast EQ &amp; word-synced captions.</p>
-                    </div>
-                    <span id="humanVoiceBadge" class="hv-badge hidden">✓ Attached</span>
-                  </div>
-                  <div class="human-voice-controls">
-                    <button type="button" id="recordFullBtn" class="btn-rec">⏺ Record Mic</button>
-                    <label class="btn-upload" for="uploadFullAudioInput">↑ Upload Audio</label>
-                    <input type="file" id="uploadFullAudioInput" accept="audio/*" class="hidden" />
-                    <button type="button" id="clearFullVoiceBtn" class="mini-btn danger hidden">✕ Clear</button>
-                  </div>
-                  <audio id="humanVoicePreview" controls class="hv-player hidden"></audio>
-                  <p class="hv-tip">Tip: Click <strong>Build Timeline</strong> to record or attach audio per individual shot.</p>
-                </div>
+                <div class="color-ctrl"><span>Glow colour</span><input type="color" id="capGlowColor" value="#ffffff" /></div>
               </div>
-
-              <!-- LIVE TRENDS & VIRAL PROMPTS STRIP -->
-              <div class="inspiration-grid">
-                <div class="trends-bar">
-                  <div class="trends-head">
-                    <span class="section-eyebrow">🔥 LIVE TRENDS</span>
-                    <div class="trends-controls">
-                      <select id="trendGeoSelect" class="mini-select" title="Live trends region">
-                        <option value="PH" selected>🇵🇭 PH</option>
-                        <option value="US">🌎 US</option>
-                      </select>
-                      <button type="button" id="refreshTrendsBtn" class="mini-btn" title="Refresh live trends">↻</button>
-                    </div>
-                  </div>
-                  <div id="liveTrendsList" class="trends-chips">
-                    <span class="muted">Loading live trends...</span>
-                  </div>
-                </div>
-
-                <div class="chips-wrap">
-                  <span class="section-eyebrow">MULTI-SPECIES TEMPLATES</span>
-                  <div class="chips-list">
-                    <button class="chip" data-rule="Sa bayang ito, may mga higanteng mas matangkad pa sa gusali na humahabol sa sinumang gumawa ng ingay" data-en="In this town, giants taller than buildings hunt anyone who makes a sound">🗿 Giants</button>
-                    <button class="chip" data-rule="Sa bayang ito, lahat ay binabantayan ng isang higanteng robot maliban sa akin" data-en="In this town, everyone lives under the watch of a giant robot except me">🤖 Giant Robot</button>
-                    <button class="chip" data-rule="Sa bayang ito, lumalabas ang mga halimaw pagsapit ng hatinggabi upang hulihin ang may bukas na ilaw" data-en="In this town, monsters hunt anyone whose lights stay on after midnight">👹 Monsters</button>
-                    <button class="chip" data-rule="Sa bayang ito, bawat tao ay may kasamang anghel o demonyo maliban sa akin" data-en="In this town, every resident has an angel or demon beside them except me">👼 Angels &amp; Demons</button>
-                    <button class="chip" data-rule="Sa bayang ito, lahat ng kapitbahay ay palihim na alien at robot maliban sa akin" data-en="In this town, every neighbor is secretly an alien or robot except me">👽 Aliens</button>
-                    <button class="chip" data-rule="Sa bayang ito, lahat ng tao ay may sariling bunker sa ilalim ng lupa dahil sa zombie apocalypse maliban sa akin" data-en="In this town, everyone has an underground bunker during the zombie apocalypse except me">☢️ Bunker &amp; Zombies</button>
-                    <button class="chip" data-rule="Sa bayang ito, ang anino ng bawat tao ay may sariling buhay pagsapit ng hatinggabi" data-en="In this town, everyone's shadow comes alive at midnight">👤 Shadows</button>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- TAB 2: SAVED PROJECTS HUB -->
-            <div class="tab-pane" id="pane-presets">
-              <div class="projects-head">
-                <div>
-                  <h2 class="composer-title">Saved Projects</h2>
-                  <p class="composer-sub">Open any storyboard in <code>stories/</code> to edit shots, switch visual styles, or re-render.</p>
-                </div>
-                <div class="prompt-cta-group">
-                  <button type="button" id="presetEditBridgeBtn" class="btn btn-secondary">◫ Open Timeline</button>
-                  <button type="button" id="presetRenderBridgeBtn" class="btn btn-primary">▶ Render Selected</button>
-                </div>
-              </div>
-              <div id="presetList" class="preset-grid"></div>
-            </div>
-
-            <!-- COMPACT COLLAPSIBLE STUDIO DRAWERS (BRAIN & API KEYS) -->
-            <div class="drawers-row">
-              <details class="studio-drawer" id="brainDrawer">
-                <summary>
-                  <span>◎ AI Brain Memory</span>
-                  <span class="drawer-badge" id="brainSummaryCount">0 learned rules</span>
-                </summary>
-                <div class="brain-body">
-                  <div class="brain-stats-row" id="brainStatsRow"></div>
-                  <div class="teach-form">
-                    <span class="teach-label">Teach a permanent visual rule (applied automatically to future Shorts):</span>
-                    <div class="teach-grid">
-                      <input type="text" id="teachKeywordInput" placeholder="Keyword (e.g. 'higante', 'mecha', 'Siargao')" />
-                      <select id="teachSpeciesSelect" title="Character 3D Species">
-                        <option value="">Species (auto)</option>
-                        <option value="human">🧑 Human</option>
-                        <option value="giant">🗿 Giant</option>
-                        <option value="monster">👹 Monster</option>
-                        <option value="robot">🤖 Robot</option>
-                        <option value="alien">👽 Alien</option>
-                        <option value="ghost">👻 Ghost</option>
-                        <option value="shadow">👤 Shadow</option>
-                        <option value="angel">👼 Angel</option>
-                        <option value="demon">😈 Demon</option>
-                        <option value="knight">⚔️ Knight</option>
-                        <option value="zombie">🧟 Zombie</option>
-                      </select>
-                      <select id="teachOutfitSelect">
-                        <option value="">Outfit (auto)</option>
-                        <option value="casual">Casual</option>
-                        <option value="jacket">Jacket</option>
-                        <option value="uniform">Uniform</option>
-                        <option value="hoodie">Hoodie</option>
-                        <option value="suit">Suit</option>
-                        <option value="labcoat">Labcoat</option>
-                        <option value="apron">Apron</option>
-                        <option value="vest">Vest</option>
-                        <option value="dress">Dress</option>
-                        <option value="tattered">Tattered</option>
-                      </select>
-                      <select id="teachHairSelect">
-                        <option value="">Hair / Hat</option>
-                        <option value="cap">Cap</option>
-                        <option value="straw_hat">Straw Hat</option>
-                        <option value="bandana">Bandana</option>
-                        <option value="beret">Beret</option>
-                        <option value="spiky">Spiky</option>
-                        <option value="short">Short</option>
-                        <option value="side_part">Side Part</option>
-                        <option value="long">Long</option>
-                        <option value="ponytail">Ponytail</option>
-                        <option value="bun">Bun</option>
-                        <option value="curly">Curly</option>
-                      </select>
-                      <select id="teachBiomeSelect">
-                        <option value="">Biome (auto)</option>
-                        <option value="metro_city">Metro City</option>
-                        <option value="coastal_bay">Coastal Bay</option>
-                        <option value="mountain_valley">Mountain Valley</option>
-                        <option value="heritage_pueblo">Heritage Pueblo</option>
-                        <option value="forest_barrio">Forest Barrio</option>
-                      </select>
-                      <input type="color" id="teachColorInput" value="#f59e0b" title="Primary color" />
-                      <label class="chk-inline"><input type="checkbox" id="teachUseColorChk" /> Color</label>
-                      <input type="text" id="teachNoteInput" placeholder="Extra note (e.g. 'harbor_pier')" />
-                      <button type="button" id="teachBrainBtn" class="btn-ghost-amber">Save Rule</button>
-                    </div>
-                  </div>
-                  <div id="brainLearnedList" class="brain-learned-list"></div>
-                </div>
-              </details>
-
-              <details class="studio-drawer" id="apiKeysDrawer">
-                <summary>
-                  <span>⌘ AI Model &amp; Voice Keys</span>
-                  <span class="drawer-badge">Optional</span>
-                </summary>
-                <div class="key-grid">
-                  <input type="password" id="elevenKeyInput" placeholder="ELEVENLABS_API_KEY (optional human / cloned voices)" />
-                  <input type="text" id="elevenVoiceIdInput" placeholder="Custom ElevenLabs Voice ID (optional)" />
-                  <input type="password" id="geminiKeyInput" placeholder="GEMINI_API_KEY (optional Gemini AI scriptwriter &amp; native audio)" />
-                </div>
-              </details>
+              <button type="button" id="capResetBtn" class="btn-ghost-sm" style="margin-top:10px;">↺ Back to the style's own</button>
             </div>
           </div>
 
-          <!-- CREATORY 5-STEP LIVE PIPELINE TRACKER -->
-          <div id="jobPanel" class="panel job-panel hidden">
-            <div class="job-header">
+          <div class="cap-preview-col">
+            <div class="cap-stage" id="capPreviewStage">
+              <div class="cap-silhouette"></div>
+              <div class="cap-preview-word" id="capPreviewWord">Ang galing niya!</div>
+            </div>
+            <input type="text" id="capSampleInput" class="dark-input" value="Ang galing niya!" placeholder="Type any words to try them" />
+            <div class="field-block" style="margin-top:10px;">
+              <label>Preview it in</label>
+              <select id="capPreviewStyleSelect" class="dark-select"></select>
+            </div>
+            <p class="small-muted" style="margin-top:8px;">New shorts start with these captions. Videos you already made stay as they are.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 7: WATERMARK ==================== -->
+      <section class="view" id="view-watermark">
+        <div class="page-head">
+          <div>
+            <h2>Watermark</h2>
+            <p class="muted">Optional channel name or handle placed subtly on exported videos.</p>
+          </div>
+        </div>
+        <div class="captions-layout">
+          <div class="cap-controls-card">
+            <label class="toggle-row">
+              <input type="checkbox" id="wmEnabledChk" />
+              <span class="toggle-track"></span>
+              <span>Show watermark on exported videos</span>
+            </label>
+            <div class="field-block">
+              <label>Watermark text</label>
+              <input type="text" id="wmTextInput" class="dark-input" placeholder="@yourchannel" />
+            </div>
+            <div class="field-block">
+              <label>Position</label>
+              <div class="seg-group" id="wmPosGroup">
+                <button type="button" class="seg-btn" data-pos="top_left">Top left</button>
+                <button type="button" class="seg-btn" data-pos="top_right">Top right</button>
+                <button type="button" class="seg-btn" data-pos="bottom_left">Bottom left</button>
+                <button type="button" class="seg-btn active" data-pos="bottom_right">Bottom right</button>
+              </div>
+            </div>
+            <div class="cap-slider-row">
+              <div class="cap-slider-head"><span>Opacity</span><span class="mono" id="wmOpacityVal">55%</span></div>
+              <input type="range" id="wmOpacitySlider" min="15" max="100" value="55" />
+            </div>
+            <div class="cap-slider-row">
+              <div class="cap-slider-head"><span>Text size</span><span class="mono" id="wmSizeVal">28 px</span></div>
+              <input type="range" id="wmSizeSlider" min="16" max="56" value="28" />
+            </div>
+          </div>
+          <div class="cap-preview-col">
+            <div class="cap-stage wm-stage" id="wmPreviewStage">
+              <div class="cap-silhouette"></div>
+              <div class="wm-preview-tag pos-bottom_right" id="wmPreviewTag">@yourchannel</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW 8: SETTINGS (VOICES + API KEYS + EXPORT) ==================== -->
+      <section class="view" id="view-settings">
+        <div class="page-head">
+          <div>
+            <h2>Settings</h2>
+            <p class="muted">Creatory voice library, API keys for Google Gemini &amp; ElevenLabs, and export defaults.</p>
+          </div>
+          <button type="button" id="saveSettingsBtn" class="btn-white btn-sm">Save settings</button>
+        </div>
+
+        <div class="settings-grid">
+          <!-- VOICE LIBRARY CARD -->
+          <div class="settings-card settings-card-wide">
+            <div class="settings-card-head">
               <div>
-                <span id="jobStageBadge" class="stage-badge">1/5 Storyboard</span>
-                <h3 id="jobTitle">Creating Animated Short...</h3>
+                <h3>Creatory Voices</h3>
+                <p class="small-muted">Pick your default narrator voice: Free built-in, all 30 Google Gemini voices, ElevenLabs, or your own audio.</p>
               </div>
-              <div class="job-stats">
-                <span id="jobPercent">0%</span>
-                <span id="jobElapsed" class="muted">0.0s</span>
-              </div>
+              <span class="style-chip" id="settingsActiveVoiceBadge">Free built-in</span>
             </div>
-            <div class="pipeline-stepper" id="pipelineStepper">
-              <div class="p-step active" data-step="1"><span>1</span> Script</div>
-              <div class="p-step" data-step="2"><span>2</span> Voice</div>
-              <div class="p-step" data-step="3"><span>3</span> 3D Render</div>
-              <div class="p-step" data-step="4"><span>4</span> Export</div>
-              <div class="p-step" data-step="5"><span>5</span> Review</div>
+
+            <div class="voice-provider-tabs" id="settingsVoiceTabs">
+              <button type="button" class="vp-tab active" data-provider="free">Free built-in (4)</button>
+              <button type="button" class="vp-tab" data-provider="gemini">Google Gemini (30)</button>
+              <button type="button" class="vp-tab" data-provider="elevenlabs">ElevenLabs (14)</button>
+              <button type="button" class="vp-tab" data-provider="own">Your own audio</button>
             </div>
-            <div class="progress-track">
-              <div id="jobProgressBar" class="progress-fill" style="width: 2%"></div>
-            </div>
-            <p id="jobMessage" class="job-message">Preparing studio pipeline...</p>
-            <details class="logs-drawer">
-              <summary>Pipeline console logs</summary>
-              <pre id="jobLogs" class="logs-box"></pre>
-            </details>
+
+            <div id="settingsVoiceGrid" class="voice-cards-grid"></div>
           </div>
 
-          <!-- CREATORY INTERACTIVE SHOT TIMELINE & STORYBOARD EDITOR -->
-          <div id="storyboardPanel" class="panel timeline-panel hidden">
-            <div class="sb-header">
-              <div>
-                <span class="section-eyebrow">SHOT TIMELINE</span>
-                <h3 id="sbTitle">Storyboard Timeline</h3>
-                <p id="sbMeta" class="muted">Click any shot to live-preview in 3D or tweak narration, camera, cast &amp; style.</p>
-              </div>
-              <div class="sb-header-btns">
-                <button id="teachFromEditsBtn" class="btn btn-secondary">◎ Teach Brain</button>
-                <button id="renderEditedBtn" class="btn btn-primary">▶ Export Short</button>
+          <!-- API KEYS CARD -->
+          <div class="settings-card">
+            <h3>Voice &amp; AI Keys</h3>
+            <p class="small-muted">Optional — connects native Google Gemini 2.5 Audio voices and your personal ElevenLabs / cloned voices.</p>
+
+            <div class="field-block" style="margin-top:14px;">
+              <label>Google Gemini API Key</label>
+              <input type="password" id="setGeminiKey" class="dark-input" placeholder="AIza..." />
+            </div>
+            <div class="field-block">
+              <label>ElevenLabs API Key</label>
+              <input type="password" id="setElevenKey" class="dark-input" placeholder="sk_..." />
+            </div>
+            <div class="field-block">
+              <label>Custom ElevenLabs Voice ID (optional)</label>
+              <div class="inline-row">
+                <input type="text" id="setElevenVoiceId" class="dark-input" placeholder="Paste any ElevenLabs Voice ID" />
+                <button type="button" id="fetchElevenVoicesBtn" class="btn-dark btn-sm">Load voices</button>
               </div>
             </div>
-
-            <div id="sbResearchBanner" class="sb-research-banner hidden"></div>
-            <div id="sbVisualEditor" class="sb-visual-editor hidden"></div>
-
-            <!-- HORIZONTAL CLICK-TO-PREVIEW SHOT FILMSTRIP -->
-            <div id="shotTimelineStrip" class="shot-strip"></div>
-
-            <!-- DETAILED SHOT CARDS -->
-            <div id="scenesContainer" class="scenes-list"></div>
+            <div id="elevenFetchedList" class="el-fetched-list hidden"></div>
           </div>
-        </section>
 
-        <!-- RIGHT STICKY CINEMA MONITOR & EXPORT DOCK -->
-        <aside class="preview-col">
-          <div class="panel monitor-panel">
-            <div class="monitor-head">
-              <div class="monitor-title-wrap">
-                <h3 id="activeVideoTitle">Studio Monitor</h3>
-                <p id="activeVideoMeta" class="muted">Select an export or click any shot for Live 3D preview</p>
-              </div>
-              <div class="monitor-mode-toggle" role="tablist">
-                <button type="button" class="mode-pill active" id="modeVideoBtn" title="Watch rendered MP4">MP4</button>
-                <button type="button" class="mode-pill" id="modeLive3dBtn" title="Live 3D interactive shot preview">Live 3D</button>
-              </div>
+          <!-- EXPORT DEFAULTS CARD -->
+          <div class="settings-card">
+            <h3>Export Defaults</h3>
+            <p class="small-muted">Defaults used when you press + New short.</p>
+
+            <div class="field-block" style="margin-top:14px;">
+              <label>Default Language</label>
+              <select id="setDefaultLang" class="dark-select">
+                <option value="tl">Tagalog</option>
+                <option value="en">English</option>
+              </select>
             </div>
-
-            <div class="phone-shell cinema-viewport">
-              <video id="videoPlayer" controls playsinline preload="metadata"></video>
-              <iframe id="live3dFrame" class="live-3d-frame hidden" src="about:blank" title="Live 3D Shot Preview"></iframe>
-
-              <div id="emptyPlayerState" class="empty-player">
-                <div class="empty-mark">▶</div>
-                <p>Select a rendered Short or click <strong>Build Timeline</strong> for instant Live 3D preview</p>
-              </div>
+            <div class="field-block">
+              <label>Default Format</label>
+              <select id="setDefaultFormat" class="dark-select">
+                <option value="9:16">Vertical 9:16 (Shorts / Reels / TikTok)</option>
+                <option value="3:4">Portrait 3:4</option>
+                <option value="16:9">Horizontal 16:9</option>
+              </select>
             </div>
-
-            <!-- LIVE 3D SHOT SCRUBBER BAR (VISIBLE IN LIVE 3D MODE) -->
-            <div id="live3dBar" class="live3d-bar hidden">
-              <span id="live3dShotLabel" class="muted">Shot #1 • Live WebGL</span>
-              <input type="range" id="live3dScrub" min="5" max="95" value="45" title="Scrub within current 3D shot" />
-            </div>
-
-            <div class="player-actions">
-              <a id="downloadVideoBtn" class="btn btn-primary btn-full disabled" href="#" download>↓ Export MP4</a>
-              <button id="copyCaptionBtn" class="btn btn-secondary" title="Copy viral post text & hashtags">Copy Text</button>
-            </div>
-
-            <div class="post-caption-box">
-              <span class="section-eyebrow">POST CAPTION &amp; HASHTAGS</span>
-              <p id="postCaptionText">Sa bayang ito... Panoorin hanggang dulo! 😱🏘️ #sabayangito #kwentongtiktok #pinoyanimation #tagalogstory #fyp</p>
-            </div>
-
-            <!-- AUTOMATIC VIDEO QUALITY REVIEW SCORECARD -->
-            <div id="videoReviewCard" class="video-review-card hidden">
-              <div class="vr-head">
-                <div>
-                  <strong>Quality Audit</strong>
-                  <span id="vrGradeBadge" class="vr-grade">—</span>
-                </div>
-                <button type="button" id="rerunReviewBtn" class="mini-btn" title="Run fresh visual, glitch & audio audit">↻ Audit</button>
-              </div>
-              <div id="vrBody" class="vr-body">Select a video to inspect quality audit...</div>
+            <div class="field-block">
+              <label>Export Resolution</label>
+              <select id="setResolution" class="dark-select">
+                <option value="1080p">Full HD 1080p (Fast)</option>
+                <option value="4k">4K Ultra HD (2160×3840)</option>
+              </select>
             </div>
           </div>
-        </aside>
-      </main>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== MODAL 1: + NEW SHORT (3-STEP CREATORY WIZARD) ==================== -->
+  <div id="newShortModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-dialog modal-lg">
+      <div class="modal-head">
+        <div class="modal-title-row">
+          <span class="modal-plus-badge">+</span>
+          <h3>New short</h3>
+        </div>
+        <button type="button" class="btn-icon-sq" id="closeNewShortBtn">&times;</button>
+      </div>
+
+      <!-- STEP 1: START -->
+      <div class="wizard-pane active" id="wizStep1">
+        <div class="wiz-section">
+          <label class="wiz-label">What are you making?</label>
+          <div class="seg-group" id="wizKindSeries">
+            <button type="button" class="seg-btn active" data-series="single">+ A new story</button>
+            <button type="button" class="seg-btn" data-series="series">The next part of a series</button>
+          </div>
+        </div>
+
+        <div class="wiz-2col">
+          <div class="wiz-section">
+            <label class="wiz-label">Style <span class="muted">how your video looks</span></label>
+            <div class="pick-card" id="wizStylePickCard">
+              <img id="wizStyleThumb" src="/static/assets/styles/cinematic_blocks_main.jpg" alt="Style" />
+              <div class="pick-card-info">
+                <strong id="wizStyleName">Cinematic Blocks</strong>
+                <span id="wizStyleDesc">Toy-like block characters with drawn faces in rich 3D towns.</span>
+              </div>
+              <button type="button" id="wizToggleStylePickerBtn" class="btn-dark btn-xs">Change &rsaquo;</button>
+            </div>
+            <div id="wizStylePickerDrawer" class="mini-picker-grid hidden"></div>
+          </div>
+
+          <div class="wiz-section">
+            <label class="wiz-label">Main character <span class="muted">who the story follows</span></label>
+            <div class="pick-card" id="wizCharPickCard">
+              <div class="pick-avatar" id="wizCharThumb">✦</div>
+              <div class="pick-card-info">
+                <strong id="wizCharName">Studio designs the lead</strong>
+                <span id="wizCharDesc">A new lead made for this story only, dressed for its world.</span>
+              </div>
+              <button type="button" id="wizToggleCharPickerBtn" class="btn-dark btn-xs">Change &rsaquo;</button>
+            </div>
+            <div id="wizCharPickerDrawer" class="mini-picker-grid hidden"></div>
+          </div>
+        </div>
+
+        <div class="wiz-section">
+          <label class="wiz-label">How do you start? <span class="muted">Not sure? Choose Make a story here</span></label>
+          <div class="start-mode-grid" id="wizStartModes">
+            <button type="button" class="start-mode-card active" data-mode="make_story">
+              <div class="sm-head"><strong>✦ Make a story here</strong><span class="rec-badge">Recommended</span><span class="radio-dot"></span></div>
+              <p>Type your idea. Studio writes the story for you.</p>
+            </button>
+            <button type="button" class="start-mode-card" data-mode="have_script">
+              <div class="sm-head"><strong>≡ I have a script</strong><span class="radio-dot"></span></div>
+              <p>Paste a story you wrote. A voice reads it.</p>
+            </button>
+            <button type="button" class="start-mode-card" data-mode="own_audio">
+              <div class="sm-head"><strong>🎙 I have my own audio</strong><span class="radio-dot"></span></div>
+              <p>Upload or record your voice. Every word gets timed.</p>
+            </button>
+          </div>
+        </div>
+
+        <div class="wiz-section">
+          <label class="wiz-label">Format <span class="muted">9:16 fits TikTok, Reels and Shorts</span></label>
+          <div class="seg-group" id="wizFormatGroup">
+            <button type="button" class="seg-btn active" data-format="9:16">Vertical 9:16</button>
+            <button type="button" class="seg-btn" data-format="3:4">Portrait 3:4</button>
+            <button type="button" class="seg-btn" data-format="16:9">Horizontal 16:9</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 2: STORY -->
+      <div class="wizard-pane" id="wizStep2">
+        <div class="field-block">
+          <label>Name</label>
+          <input type="text" id="wizTitleInput" class="dark-input" placeholder="Untitled short" />
+        </div>
+
+        <!-- MODE A: MAKE A STORY HERE -->
+        <div id="wizModeMakeStory" class="story-card-box">
+          <div class="story-box-head">
+            <div><strong>✦ Make a story here</strong> <span class="muted">PH Stories Simplified style</span></div>
+            <select id="wizLangSelect" class="dark-select compact-sel">
+              <option value="tl" selected>Tagalog</option>
+              <option value="en">English</option>
+            </select>
+          </div>
+
+          <div class="story-topic-row">
+            <div class="field-block" style="flex:1;">
+              <label>Topic</label>
+              <input type="text" id="wizTopicInput" class="dark-input" placeholder="Simbang Gabi · a jeepney driver · why Jollibee is red" />
+            </div>
+            <div class="field-block">
+              <label>Kind</label>
+              <div class="seg-group" id="wizStoryKindGroup">
+                <button type="button" class="seg-btn active" data-kind="daily_life">Daily life</button>
+                <button type="button" class="seg-btn" data-kind="mystery">Mystery</button>
+                <button type="button" class="seg-btn" data-kind="scary">Scary</button>
+                <button type="button" class="seg-btn" data-kind="explainer">Explainer (true)</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="field-block">
+            <label>What you want <span class="muted">Say the feel, characters, twist or ending.</span></label>
+            <textarea id="wizWhatInput" class="dark-textarea" rows="3" placeholder="Funny then touching. A lola who saves every spoon. The ending: we find out why on her birthday."></textarea>
+          </div>
+
+          <div class="story-box-foot">
+            <div class="seg-group" id="wizDurGroup">
+              <button type="button" class="seg-btn" data-dur="60">1 min</button>
+              <button type="button" class="seg-btn" data-dur="90">1½ min</button>
+              <button type="button" class="seg-btn active" data-dur="120">2 min</button>
+              <button type="button" class="seg-btn" data-dur="180">3 min</button>
+            </div>
+            <button type="button" id="wizWriteStoryBtn" class="btn-white btn-sm">✦ Write the story</button>
+          </div>
+          <div id="wizWrittenPreview" class="written-preview hidden"></div>
+        </div>
+
+        <!-- MODE B: I HAVE A SCRIPT -->
+        <div id="wizModeHaveScript" class="story-card-box hidden">
+          <div class="story-box-head">
+            <strong>≡ Paste your script</strong>
+            <select id="wizScriptLangSelect" class="dark-select compact-sel">
+              <option value="tl" selected>Tagalog</option>
+              <option value="en">English</option>
+            </select>
+          </div>
+          <textarea id="wizScriptTextarea" class="dark-textarea" rows="7" placeholder="Paste your full narration script here. Every sentence becomes timed shots..."></textarea>
+        </div>
+
+        <!-- MODE C: I HAVE MY OWN AUDIO -->
+        <div id="wizModeOwnAudio" class="story-card-box hidden">
+          <div class="story-box-head">
+            <strong>🎙 Upload or record your voiceover</strong>
+            <select id="wizAudioLangSelect" class="dark-select compact-sel">
+              <option value="tl" selected>Tagalog</option>
+              <option value="en">English</option>
+            </select>
+          </div>
+          <div class="audio-drop-row">
+            <label class="btn-white btn-sm" for="wizAudioUploadInput">↑ Upload audio (.mp3, .wav, .m4a)</label>
+            <input type="file" id="wizAudioUploadInput" accept="audio/*" class="hidden" />
+            <button type="button" id="wizRecordMicBtn" class="btn-dark btn-sm">⏺ Record mic</button>
+            <span id="wizAudioStatus" class="small-muted">No audio attached yet</span>
+          </div>
+          <audio id="wizAudioPlayer" controls class="hidden" style="width:100%; margin-top:10px;"></audio>
+          <div class="field-block" style="margin-top:12px;">
+            <label>Optional transcript or topic <span class="muted">helps match visuals &amp; captions to your voice</span></label>
+            <textarea id="wizAudioScriptInput" class="dark-textarea" rows="4" placeholder="Paste what you say in the recording (or a short summary)..."></textarea>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 3: SETTINGS (CREATORY VOICE PICKER + TRIM & SPEED) -->
+      <div class="wizard-pane" id="wizStep3">
+        <div class="wiz-section">
+          <div class="story-box-head" style="margin-bottom:8px;">
+            <label class="wiz-label" style="margin:0;">Voiceover <span class="muted">Pick a Creatory voice &amp; press Sample</span></label>
+            <span class="style-chip" id="wizSelectedVoiceChip">Free built-in — Tagalog Male</span>
+          </div>
+          <div class="voice-provider-tabs" id="wizVoiceTabs">
+            <button type="button" class="vp-tab active" data-provider="free">Free built-in</button>
+            <button type="button" class="vp-tab" data-provider="gemini">Google Gemini (30)</button>
+            <button type="button" class="vp-tab" data-provider="elevenlabs">ElevenLabs</button>
+            <button type="button" class="vp-tab" data-provider="own">Your own audio</button>
+          </div>
+          <div id="wizVoiceGrid" class="voice-cards-grid voice-cards-compact"></div>
+        </div>
+
+        <div class="wiz-2col" style="margin-top:14px;">
+          <div class="story-card-box">
+            <strong>✂ Trim &amp; speed</strong>
+            <label class="toggle-row" style="margin-top:10px;">
+              <input type="checkbox" id="wizTrimPausesChk" checked />
+              <span class="toggle-track"></span>
+              <span>Shorten long pauses automatically</span>
+            </label>
+            <div class="field-block" style="margin-top:10px;">
+              <label>Voice speed</label>
+              <div class="seg-group" id="wizSpeedGroup">
+                <button type="button" class="seg-btn active" data-speed="1.0">1.0×</button>
+                <button type="button" class="seg-btn" data-speed="1.05">1.05×</button>
+                <button type="button" class="seg-btn" data-speed="1.1">1.1×</button>
+                <button type="button" class="seg-btn" data-speed="1.15">1.15×</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="story-card-box">
+            <strong>Ready to build</strong>
+            <p class="small-muted" style="margin-top:6px;">Open the Editor to preview every shot in live 3D first, or export your Short right away.</p>
+            <div class="wiz-ready-summary" id="wizSummaryLines"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL FOOTER -->
+      <div class="modal-foot">
+        <div class="wiz-pills">
+          <span class="wiz-pill active" data-step="1">1 Start</span>
+          <span class="wiz-pill" data-step="2">2 Story</span>
+          <span class="wiz-pill" data-step="3">3 Settings</span>
+        </div>
+        <div class="modal-foot-btns">
+          <button type="button" id="wizBackBtn" class="btn-dark hidden">Back</button>
+          <button type="button" id="wizNextBtn" class="btn-white">Next &rsaquo;</button>
+          <button type="button" id="wizOpenEditorBtn" class="btn-dark hidden">Open in Editor</button>
+          <button type="button" id="wizCreateExportBtn" class="btn-white hidden">Create &amp; Export &rsaquo;</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: MAKE CHARACTER (FRAME 24) ==================== -->
+  <div id="makeCharModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-dialog modal-md">
+      <div class="modal-head">
+        <div class="modal-title-row">
+          <span class="modal-plus-badge">☺</span>
+          <div>
+            <h3>Make a character</h3>
+            <p class="small-muted">Send a picture. Studio builds it in your chosen style with the clothes, hair and colours from your picture.</p>
+          </div>
+        </div>
+        <button type="button" class="btn-icon-sq" id="closeMakeCharBtn">&times;</button>
+      </div>
+
+      <label class="pic-dropzone" for="charImageInput" id="charDropLabel">
+        <img id="charPreviewImg" class="hidden" alt="Preview" />
+        <div id="charDropPlaceholder">
+          <div class="drop-ico">▧</div>
+          <strong>Drop a picture here, or click to choose it</strong>
+          <span class="small-muted">PNG, JPG or WebP. A person, an avatar or a mascot.</span>
+        </div>
+      </label>
+      <input type="file" id="charImageInput" accept="image/png,image/jpeg,image/webp" class="hidden" />
+
+      <div class="field-2col" style="margin-top:14px;">
+        <div class="field-block">
+          <label>Name</label>
+          <input type="text" id="charNameInput" class="dark-input" placeholder="Tita Nene" />
+        </div>
+        <div class="field-block">
+          <label>Style</label>
+          <select id="charStyleSelect" class="dark-select"></select>
+        </div>
+      </div>
+      <div class="field-block">
+        <label>Notes <span class="muted">optional</span></label>
+        <input type="text" id="charNotesInput" class="dark-input" placeholder="Keep the red scarf and glasses · hoodie or dress" />
+      </div>
+
+      <div class="modal-foot" style="justify-content:flex-end;">
+        <button type="button" id="cancelMakeCharBtn" class="btn-dark">Cancel</button>
+        <button type="button" id="submitMakeCharBtn" class="btn-white">✦ Build character</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 3: PIPELINE INSPECTOR (SCRIPT / POST DETAILS / THUMBNAIL) ==================== -->
+  <div id="infoModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-dialog modal-md">
+      <div class="modal-head">
+        <h3 id="infoModalTitle">Details</h3>
+        <button type="button" class="btn-icon-sq" id="closeInfoModalBtn">&times;</button>
+      </div>
+      <div id="infoModalBody" class="info-modal-body"></div>
+      <div class="modal-foot" style="justify-content:flex-end;">
+        <button type="button" id="infoModalActionBtn" class="btn-white hidden">Copy</button>
+        <button type="button" id="infoModalOkBtn" class="btn-dark">Close</button>
+      </div>
     </div>
   </div>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="/static/dashboard.js?v=12"></script>
+  <script src="/static/dashboard.js?v=21"></script>
 </body>
 </html>

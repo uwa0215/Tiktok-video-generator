@@ -25,194 +25,232 @@ from src.story_schema import CharacterConfig, SceneConfig, StoryConfig
 SAMPLE_RATE = 44100
 ProgressCallback = Optional[Callable[[float, str], None]]
 
-# Curated Natural Human & Studio Storyteller Voice Personas
-FILIPINO_VOICE_PROFILES: dict[str, dict[str, Any]] = {
-    "human-custom": {
-        "id": "human-custom",
-        "label": "🎙️ Real Human Voice (Record Mic or Upload Audio — Zero AI)",
-        "engine": "human",
-        "base_voice": "human",
-        "rate": "+0%",
-        "pitch": "+0Hz",
-        "rb_tempo": 1.00,
-        "rb_pitch": 1.00,
-        "chest_db": 2.2,
-        "gender": "male",
-    },
-    "pinoy-kwentista-male": {
-        "id": "pinoy-kwentista-male",
-        "label": "🇵🇭 Kuya Makisig — Clean Natural Filipino Male Storyteller",
-        "engine": "edge",
-        "base_voice": "fil-PH-AngeloNeural",
-        "rate": "+2%",
-        "pitch": "+0Hz",
-        "rb_tempo": 1.00,
-        "rb_pitch": 1.00,
-        "chest_db": 2.4,
-        "gender": "male",
-    },
-    "pinay-drama-female": {
-        "id": "pinay-drama-female",
-        "label": "🇵🇭 Ate Clara — Clean Natural Filipina Storyteller",
-        "engine": "edge",
-        "base_voice": "fil-PH-BlessicaNeural",
-        "rate": "+2%",
-        "pitch": "+0Hz",
-        "rb_tempo": 1.00,
-        "rb_pitch": 1.00,
-        "chest_db": 2.2,
-        "gender": "female",
-    },
-    "en-brian-storyteller": {
-        "id": "en-brian-storyteller",
-        "label": "🎬 Brian — Natural Viral English Storyteller (Reference Video Style)",
-        "engine": "edge",
-        "base_voice": "en-US-BrianMultilingualNeural",
-        "rate": "+3%",
-        "pitch": "+0Hz",
-        "rb_tempo": 1.00,
-        "rb_pitch": 1.00,
-        "chest_db": 2.2,
-        "gender": "male",
-    },
-    "en-andrew-storyteller": {
-        "id": "en-andrew-storyteller",
-        "label": "🎙️ Andrew — Warm Conversational English Storyteller",
-        "engine": "edge",
-        "base_voice": "en-US-AndrewMultilingualNeural",
-        "rate": "+2%",
-        "pitch": "+0Hz",
-        "rb_tempo": 1.00,
-        "rb_pitch": 1.00,
-        "chest_db": 2.2,
-        "gender": "male",
-    },
-    "en-ava-storyteller": {
-        "id": "en-ava-storyteller",
-        "label": "🎙️ Ava — Warm Conversational English Female Storyteller",
-        "engine": "edge",
-        "base_voice": "en-US-AvaMultilingualNeural",
-        "rate": "+2%",
-        "pitch": "+0Hz",
-        "rb_tempo": 1.00,
-        "rb_pitch": 1.00,
-        "chest_db": 2.0,
-        "gender": "female",
-    },
-    "elevenlabs-brian": {
-        "id": "elevenlabs-brian",
-        "label": "🌟 ElevenLabs Human Studio — Brian / Cloned Voice (Tagalog & English)",
-        "engine": "elevenlabs",
-        "base_voice": "nPczCjzI2devNBz1zQrb",
-        "fallback_id": "pinoy-kwentista-male",
-        "rate": "+0%",
-        "pitch": "+0Hz",
-        "rb_tempo": 1.00,
-        "rb_pitch": 1.00,
-        "chest_db": 1.6,
-        "gender": "male",
-    },
-    "elevenlabs-adam": {
-        "id": "elevenlabs-adam",
-        "label": "🌟 ElevenLabs Human Studio — Adam Deep Narrator (Tagalog & English)",
-        "engine": "elevenlabs",
-        "base_voice": "pNInz6obpgDQGcFmaJgB",
-        "fallback_id": "pinoy-kwentista-male",
-        "rate": "+0%",
-        "pitch": "+0Hz",
-        "rb_tempo": 1.00,
-        "rb_pitch": 1.00,
-        "chest_db": 1.6,
-        "gender": "male",
-    },
-    "pinoy-lagim-deep": {
-        "id": "pinoy-lagim-deep",
-        "label": "🕯️ Mang Tasyo — Gabi ng Lagim (Deep Pinoy Horror-Mystery)",
-        "engine": "edge",
-        "base_voice": "fil-PH-AngeloNeural",
-        "rate": "-3%",
-        "pitch": "-4Hz",
-        "rb_tempo": 1.00,
-        "rb_pitch": 1.00,
-        "chest_db": 3.4,
-        "gender": "male",
-    },
-    "pinoy-tiktok-fast": {
-        "id": "pinoy-tiktok-fast",
-        "label": "⚡ Kuya Carlo — Fast Viral Pinoy TikTok Narrator",
-        "engine": "edge",
-        "base_voice": "fil-PH-AngeloNeural",
-        "rate": "+10%",
-        "pitch": "+0Hz",
-        "rb_tempo": 1.00,
-        "rb_pitch": 1.00,
-        "chest_db": 2.2,
-        "gender": "male",
-    },
-    "gtl-pinay-kwento": {
-        "id": "gtl-pinay-kwento",
-        "label": "🇵🇭 Ate Malaya — Classic Native Tagalog Accent",
-        "engine": "google_tl",
-        "base_voice": "tl",
-        "rate": "+0%",
-        "pitch": "+0Hz",
-        "rb_tempo": 1.00,
-        "rb_pitch": 1.00,
-        "chest_db": 2.4,
-        "gender": "female",
-    },
-    "gtl-pinay-kalma": {
-        "id": "gtl-pinay-kalma",
-        "label": "🌙 Ate Tala — Classic Calm Tagalog Narrator",
-        "engine": "google_tl",
-        "base_voice": "tl",
-        "rate": "+0%",
-        "pitch": "+0Hz",
-        "rb_tempo": 1.00,
-        "rb_pitch": 1.00,
-        "chest_db": 2.6,
-        "gender": "female",
-    },
-    "gemini-pinoy-male": {
-        "id": "gemini-pinoy-male",
-        "label": "✨ Gemini 2.5 Native Audio — Kuya Rafael (Natural Acting)",
-        "engine": "gemini_tts",
-        "base_voice": "Charon",
-        "fallback_id": "pinoy-kwentista-male",
-        "rate": "+0%",
-        "pitch": "+0Hz",
-        "rb_tempo": 1.00,
-        "rb_pitch": 1.00,
-        "chest_db": 1.8,
-        "gender": "male",
-    },
-    "gemini-pinay-female": {
-        "id": "gemini-pinay-female",
-        "label": "✨ Gemini 2.5 Native Audio — Ate Amihan (Natural Acting)",
-        "engine": "gemini_tts",
-        "base_voice": "Aoede",
-        "fallback_id": "pinay-drama-female",
-        "rate": "+0%",
-        "pitch": "+0Hz",
-        "rb_tempo": 1.00,
-        "rb_pitch": 1.00,
-        "chest_db": 1.6,
-        "gender": "female",
-    },
-}
+# Creatory Voice Catalog: Free Built-in, All 30 Official Google Gemini TTS Voices, ElevenLabs Voices & Own Recording
+_GEMINI_VOICE_SPECS: list[tuple[str, str, str, str, str]] = [
+    # (voiceName, tone, gender, fallback_rate, fallback_pitch)
+    ("Zephyr", "Bright", "female", "+3%", "+2Hz"),
+    ("Puck", "Upbeat", "male", "+5%", "+2Hz"),
+    ("Charon", "Informative", "male", "+0%", "-2Hz"),
+    ("Kore", "Firm", "female", "+0%", "-1Hz"),
+    ("Fenrir", "Excitable", "male", "+7%", "+2Hz"),
+    ("Leda", "Youthful", "female", "+4%", "+4Hz"),
+    ("Orus", "Firm", "male", "-1%", "-3Hz"),
+    ("Aoede", "Breezy", "female", "+2%", "+1Hz"),
+    ("Callirrhoe", "Easy-going", "female", "+0%", "+0Hz"),
+    ("Autonoe", "Bright", "female", "+4%", "+3Hz"),
+    ("Enceladus", "Breathy", "male", "-3%", "-2Hz"),
+    ("Iapetus", "Clear", "male", "+1%", "+0Hz"),
+    ("Umbriel", "Easy-going", "male", "+0%", "-1Hz"),
+    ("Algieba", "Smooth", "male", "-1%", "-1Hz"),
+    ("Despina", "Smooth", "female", "+0%", "+0Hz"),
+    ("Erinome", "Clear", "female", "+1%", "+1Hz"),
+    ("Algenib", "Gravelly", "male", "-4%", "-5Hz"),
+    ("Rasalgethi", "Informative", "male", "+1%", "-1Hz"),
+    ("Laomedeia", "Upbeat", "female", "+5%", "+2Hz"),
+    ("Achernar", "Soft", "female", "-2%", "+1Hz"),
+    ("Alnilam", "Firm", "male", "+0%", "-2Hz"),
+    ("Schedar", "Even", "male", "+0%", "+0Hz"),
+    ("Gacrux", "Mature", "female", "-3%", "-3Hz"),
+    ("Pulcherrima", "Forward", "female", "+3%", "+1Hz"),
+    ("Achird", "Friendly", "male", "+3%", "+1Hz"),
+    ("Zubenelgenubi", "Casual", "male", "+2%", "+0Hz"),
+    ("Vindemiatrix", "Gentle", "female", "-2%", "+0Hz"),
+    ("Sadachbia", "Lively", "male", "+6%", "+2Hz"),
+    ("Sadaltager", "Knowledgeable", "male", "-1%", "-2Hz"),
+    ("Sulafat", "Warm", "female", "+0%", "-1Hz"),
+]
 
-# Backwards-compatible aliases for existing preset JSONs
-VOICE_ALIASES: dict[str, str] = {
-    "fil-PH-AngeloNeural": "pinoy-kwentista-male",
-    "fil-PH-BlessicaNeural": "pinay-drama-female",
-}
+_ELEVENLABS_VOICE_SPECS: list[tuple[str, str, str, str, str]] = [
+    # (id, display_name, tone, gender, voice_id)
+    ("el-arcel", "Arcel", "Casual Filipino Vlogger", "male", "pNInz6obpgDQGcFmaJgB"),
+    ("el-brian", "Brian", "Deep Comforting Narrator", "male", "nPczCjzI2devNBz1zQrb"),
+    ("el-adam", "Adam", "Deep Storyteller", "male", "pNInz6obpgDQGcFmaJgB"),
+    ("el-rachel", "Rachel", "Calm Narrative", "female", "21m00Tcm4TlvDq8ikWAM"),
+    ("el-bella", "Bella", "Expressive Soft", "female", "EXAVITQu4vr4xnSDxMaL"),
+    ("el-antoni", "Antoni", "Well-Rounded Male", "male", "ErXwobaYiN019PkySvjV"),
+    ("el-josh", "Josh", "Young Deep Narrative", "male", "TxGEqnHWrfWFTfGW9XjX"),
+    ("el-george", "George", "Warm Storyteller", "male", "JBFqnCBsd6RMkjVDRZzb"),
+    ("el-charlotte", "Charlotte", "Dramatic Female", "female", "XB0fDUnXU5powFXDhCwa"),
+    ("el-callum", "Callum", "Intense Thriller", "male", "N2lVS1w4EtoT3dr4eOWO"),
+    ("el-lily", "Lily", "Velvety Storyteller", "female", "pFZP5JQG7iQjIQuC4Bku"),
+    ("el-daniel", "Daniel", "Authoritative Explainer", "male", "onwK4e9ZLuTAKqWW03F9"),
+    ("el-sarah", "Sarah", "Soft Clear Female", "female", "EXAVITQu4vr4xnSDxMaL"),
+    ("el-custom", "Custom ElevenLabs ID", "Your Cloned / Library Voice", "male", ""),
+]
 
 
-def list_filipino_voices() -> list[dict[str, str]]:
+def _build_creatory_voice_profiles() -> dict[str, dict[str, Any]]:
+    profiles: dict[str, dict[str, Any]] = {
+        # 1. Free Built-in Creatory Voices (no API key required)
+        "creatory-free-tl-male": {
+            "id": "creatory-free-tl-male",
+            "name": "Tagalog Male",
+            "tone": "Free built-in",
+            "provider": "free",
+            "label": "Free built-in — Tagalog Male",
+            "engine": "edge",
+            "base_voice": "fil-PH-AngeloNeural",
+            "rate": "+2%",
+            "pitch": "+0Hz",
+            "rb_tempo": 1.00,
+            "rb_pitch": 1.00,
+            "chest_db": 2.2,
+            "gender": "male",
+        },
+        "creatory-free-tl-female": {
+            "id": "creatory-free-tl-female",
+            "name": "Tagalog Female",
+            "tone": "Free built-in",
+            "provider": "free",
+            "label": "Free built-in — Tagalog Female",
+            "engine": "edge",
+            "base_voice": "fil-PH-BlessicaNeural",
+            "rate": "+2%",
+            "pitch": "+0Hz",
+            "rb_tempo": 1.00,
+            "rb_pitch": 1.00,
+            "chest_db": 2.0,
+            "gender": "female",
+        },
+        "creatory-free-en-male": {
+            "id": "creatory-free-en-male",
+            "name": "English Male",
+            "tone": "Free built-in",
+            "provider": "free",
+            "label": "Free built-in — English Male",
+            "engine": "edge",
+            "base_voice": "en-US-BrianMultilingualNeural",
+            "rate": "+2%",
+            "pitch": "+0Hz",
+            "rb_tempo": 1.00,
+            "rb_pitch": 1.00,
+            "chest_db": 2.1,
+            "gender": "male",
+        },
+        "creatory-free-en-female": {
+            "id": "creatory-free-en-female",
+            "name": "English Female",
+            "tone": "Free built-in",
+            "provider": "free",
+            "label": "Free built-in — English Female",
+            "engine": "edge",
+            "base_voice": "en-US-AvaMultilingualNeural",
+            "rate": "+2%",
+            "pitch": "+0Hz",
+            "rb_tempo": 1.00,
+            "rb_pitch": 1.00,
+            "chest_db": 2.0,
+            "gender": "female",
+        },
+        # 2. Own Voice Recording / Audio Upload
+        "creatory-own-audio": {
+            "id": "creatory-own-audio",
+            "name": "Your own audio",
+            "tone": "Upload or record mic",
+            "provider": "own",
+            "label": "Your own audio — Upload or record mic",
+            "engine": "human",
+            "base_voice": "human",
+            "rate": "+0%",
+            "pitch": "+0Hz",
+            "rb_tempo": 1.00,
+            "rb_pitch": 1.00,
+            "chest_db": 2.0,
+            "gender": "male",
+        },
+    }
+
+    # 3. All 30 Official Google Gemini TTS Voices
+    for v_name, tone, gender, fb_rate, fb_pitch in _GEMINI_VOICE_SPECS:
+        vid = f"gemini-{v_name.lower()}"
+        profiles[vid] = {
+            "id": vid,
+            "name": v_name,
+            "tone": tone,
+            "provider": "gemini",
+            "label": f"Gemini — {v_name} ({tone}, {gender.title()})",
+            "engine": "gemini_tts",
+            "base_voice": v_name,
+            "fallback_id": "creatory-free-tl-female" if gender == "female" else "creatory-free-tl-male",
+            "fallback_en_id": "creatory-free-en-female" if gender == "female" else "creatory-free-en-male",
+            "rate": fb_rate,
+            "pitch": fb_pitch,
+            "rb_tempo": 1.00,
+            "rb_pitch": 1.00,
+            "chest_db": 1.8 if gender == "female" else 2.2,
+            "gender": gender,
+        }
+
+    # 4. Creatory ElevenLabs Voices
+    for vid, v_name, tone, gender, el_id in _ELEVENLABS_VOICE_SPECS:
+        profiles[vid] = {
+            "id": vid,
+            "name": v_name,
+            "tone": tone,
+            "provider": "elevenlabs",
+            "label": f"ElevenLabs — {v_name} ({tone})",
+            "engine": "elevenlabs",
+            "base_voice": el_id,
+            "fallback_id": "creatory-free-tl-female" if gender == "female" else "creatory-free-tl-male",
+            "fallback_en_id": "creatory-free-en-female" if gender == "female" else "creatory-free-en-male",
+            "rate": "+2%",
+            "pitch": "+0Hz",
+            "rb_tempo": 1.00,
+            "rb_pitch": 1.00,
+            "chest_db": 1.6,
+            "gender": gender,
+        }
+
+    return profiles
+
+
+CREATORY_VOICE_PROFILES: dict[str, dict[str, Any]] = _build_creatory_voice_profiles()
+FILIPINO_VOICE_PROFILES = CREATORY_VOICE_PROFILES
+
+
+def list_creatory_voices() -> list[dict[str, str]]:
     return [
-        {"id": p["id"], "label": p["label"], "engine": p["engine"], "gender": p["gender"]}
-        for p in FILIPINO_VOICE_PROFILES.values()
+        {
+            "id": p["id"],
+            "name": p.get("name", p["id"]),
+            "tone": p.get("tone", ""),
+            "provider": p.get("provider", "free"),
+            "label": p["label"],
+            "engine": p["engine"],
+            "gender": p["gender"],
+        }
+        for p in CREATORY_VOICE_PROFILES.values()
     ]
+
+
+list_filipino_voices = list_creatory_voices
+
+
+def fetch_elevenlabs_library_voices(api_key: str) -> list[dict[str, str]]:
+    """Fetch user's personal & library voices directly from ElevenLabs API."""
+    key = (api_key or "").strip()
+    if not key:
+        return []
+    req = urllib.request.Request(
+        "https://api.elevenlabs.io/v1/voices",
+        headers={"xi-api-key": key, "Accept": "application/json"},
+    )
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        data = json.loads(resp.read().decode("utf-8"))
+    out: list[dict[str, str]] = []
+    for v in data.get("voices") or []:
+        labels = v.get("labels") or {}
+        desc = labels.get("description") or labels.get("accent") or v.get("category") or "ElevenLabs"
+        out.append(
+            {
+                "voice_id": str(v.get("voice_id", "")),
+                "name": str(v.get("name", "Unnamed")),
+                "tone": str(desc),
+                "gender": str(labels.get("gender", "male")).lower(),
+                "preview_url": str(v.get("preview_url") or ""),
+            }
+        )
+    return out
 
 
 def _resolve_voice_profile(
@@ -220,21 +258,35 @@ def _resolve_voice_profile(
     gemini_api_key: Optional[str] = None,
     elevenlabs_api_key: Optional[str] = None,
     elevenlabs_voice_id: Optional[str] = None,
+    language: str = "tl",
 ) -> dict[str, Any]:
-    mapped = VOICE_ALIASES.get(voice_id, voice_id)
-    prof = dict(FILIPINO_VOICE_PROFILES.get(mapped, FILIPINO_VOICE_PROFILES["pinoy-kwentista-male"]))
+    # Support dynamic ElevenLabs voice IDs passed as "el-id:<voice_id>"
+    if voice_id.startswith("el-id:"):
+        raw_el = voice_id.split(":", 1)[1].strip()
+        prof = dict(CREATORY_VOICE_PROFILES["el-custom"])
+        prof["id"] = voice_id
+        prof["base_voice"] = raw_el
+    else:
+        default_free = "creatory-free-en-male" if language == "en" else "creatory-free-tl-male"
+        prof = dict(CREATORY_VOICE_PROFILES.get(voice_id, CREATORY_VOICE_PROFILES[default_free]))
+
+    fb_key = "fallback_en_id" if language == "en" else "fallback_id"
     if prof["engine"] == "gemini_tts":
         active_key = (gemini_api_key or os.environ.get("GEMINI_API_KEY") or "").strip()
         if not active_key:
-            fb = prof.get("fallback_id", "pinoy-kwentista-male")
-            prof = dict(FILIPINO_VOICE_PROFILES[fb])
+            fb_id = prof.get(fb_key, "creatory-free-tl-male")
+            fb = dict(CREATORY_VOICE_PROFILES[fb_id])
+            # Preserve the selected Gemini persona's tonal speed/pitch nuance on built-in fallback
+            fb["rate"] = prof.get("rate", fb["rate"])
+            fb["pitch"] = prof.get("pitch", fb["pitch"])
+            prof = fb
     elif prof["engine"] == "elevenlabs":
         el_key = (elevenlabs_api_key or os.environ.get("ELEVENLABS_API_KEY") or "").strip()
-        if not el_key:
-            fb = prof.get("fallback_id", "pinoy-kwentista-male")
-            prof = dict(FILIPINO_VOICE_PROFILES[fb])
-        elif elevenlabs_voice_id and elevenlabs_voice_id.strip():
+        if elevenlabs_voice_id and elevenlabs_voice_id.strip():
             prof["base_voice"] = elevenlabs_voice_id.strip()
+        if not el_key or not prof.get("base_voice"):
+            fb_id = prof.get(fb_key, "creatory-free-tl-male")
+            prof = dict(CREATORY_VOICE_PROFILES[fb_id])
     return prof
 
 
@@ -301,14 +353,12 @@ def _select_character_voice_spec(
     if is_english:
         is_fem = char_cfg is not None and getattr(char_cfg, "gender", "male") == "female"
         if is_fem:
-            return dict(FILIPINO_VOICE_PROFILES["en-ava-storyteller"])
-        if narrator_id == "en-brian-storyteller":
-            return dict(FILIPINO_VOICE_PROFILES["en-andrew-storyteller"])
-        return dict(FILIPINO_VOICE_PROFILES["en-brian-storyteller"])
+            return dict(CREATORY_VOICE_PROFILES["creatory-free-en-female"])
+        return dict(CREATORY_VOICE_PROFILES["creatory-free-en-male"])
 
     if char_cfg is None:
-        alt_id = "pinay-drama-female" if narrator_prof["gender"] == "male" else "pinoy-kwentista-male"
-        return dict(FILIPINO_VOICE_PROFILES[alt_id])
+        alt_id = "creatory-free-tl-female" if narrator_prof["gender"] == "male" else "creatory-free-tl-male"
+        return dict(CREATORY_VOICE_PROFILES[alt_id])
 
     name_l = char_cfg.name.lower()
     cid_l = char_cfg.id.lower()
@@ -357,7 +407,7 @@ def _select_character_voice_spec(
                 "chest_db": 2.6,
                 "gender": "female",
             }
-        return dict(FILIPINO_VOICE_PROFILES["pinay-drama-female"])
+        return dict(CREATORY_VOICE_PROFILES["creatory-free-tl-female"])
 
     # 3. Older Male / Elder / Authority
     if any(
@@ -599,9 +649,14 @@ async def _synthesize_edge_tts(
 
 
 def _master_voice_to_pcm(
-    src_audio_path: Path, wav_path: Path, spec: dict[str, Any], is_real_human: bool = False
+    src_audio_path: Path,
+    wav_path: Path,
+    spec: dict[str, Any],
+    is_real_human: bool = False,
+    voice_speed: float = 1.0,
+    trim_pauses: bool = True,
 ) -> np.ndarray:
-    """Apply transparent studio podcast vocal EQ & leveling (zero rubberband artifacts when 1.0x)."""
+    """Apply transparent studio podcast vocal EQ, Trim & Speed, and leveling."""
     ffmpeg_exe = imageio_ffmpeg.get_ffmpeg_exe()
     rb_tempo = float(spec.get("rb_tempo", 1.0))
     rb_pitch = float(spec.get("rb_pitch", 1.0))
@@ -610,6 +665,12 @@ def _master_voice_to_pcm(
     filters: list[str] = []
     if (not is_real_human) and (abs(rb_tempo - 1.0) > 0.005 or abs(rb_pitch - 1.0) > 0.005):
         filters.append(f"rubberband=tempo={rb_tempo:.3f}:pitch={rb_pitch:.3f}:formant=preserved")
+    if abs(voice_speed - 1.0) > 0.01:
+        sp_clamped = max(0.75, min(1.45, float(voice_speed)))
+        filters.append(f"atempo={sp_clamped:.3f}")
+    if trim_pauses:
+        # Creatory Trim & Speed: shorten dead silences > 0.35s cleanly
+        filters.append("silenceremove=stop_periods=-1:stop_duration=0.36:stop_threshold=-42dB")
     filters.append("highpass=f=75")
     if is_real_human:
         # Clean podcast broadcast chain for real human mic recordings (warm, clear, studio presence!)
@@ -782,7 +843,7 @@ async def _synthesize_all_segments_async(
                         raw_path,
                     )
                 except Exception:
-                    fb_spec = FILIPINO_VOICE_PROFILES[spec.get("fallback_id", "pinoy-kwentista-male")]
+                    fb_spec = CREATORY_VOICE_PROFILES[spec.get("fallback_id", "creatory-free-tl-male")]
                     engine = fb_spec["engine"]
                     spec = fb_spec
 
@@ -796,7 +857,7 @@ async def _synthesize_all_segments_async(
                         raw_path,
                     )
                 except Exception:
-                    fb_spec = FILIPINO_VOICE_PROFILES[spec.get("fallback_id", "pinoy-kwentista-male")]
+                    fb_spec = CREATORY_VOICE_PROFILES[spec.get("fallback_id", "creatory-free-tl-male")]
                     engine = fb_spec["engine"]
                     spec = fb_spec
 
@@ -862,33 +923,33 @@ def synthesize_voice_preview(
     gemini_api_key: Optional[str] = None,
     elevenlabs_api_key: Optional[str] = None,
     elevenlabs_voice_id: Optional[str] = None,
+    language: str = "tl",
 ) -> bytes:
-    """Synthesize a quick studio-mastered MP3 audition clip for the Web Dashboard."""
+    """Synthesize a quick studio-mastered MP3 audition clip for any Creatory voice."""
     prof = _resolve_voice_profile(
         voice_id,
         gemini_api_key=gemini_api_key,
         elevenlabs_api_key=elevenlabs_api_key,
         elevenlabs_voice_id=elevenlabs_voice_id,
+        language=language,
     )
     if prof["engine"] == "human":
-        prof = dict(FILIPINO_VOICE_PROFILES["en-brian-storyteller"])
+        prof = dict(CREATORY_VOICE_PROFILES["creatory-free-en-male" if language == "en" else "creatory-free-tl-male"])
 
-    is_english = prof.get("base_voice", "").startswith("en-")
+    is_english = language == "en" or prof.get("base_voice", "").startswith("en-")
     raw_txt = (sample_text or "").strip()
     if is_english:
-        if len(raw_txt) < 6 or any(k in raw_txt.lower() for k in ("bayan", "lahat ng tao", "bawal", "anino")):
+        if len(raw_txt) < 6:
             raw_txt = (
-                "In this town, everyone has an underground bunker... except me. My name is Jake, and ten years ago everything changed."
+                "Turn one line into an animated Short. Every voice, shot, and caption timed to the frame."
             )
         else:
             raw_txt = raw_txt[:180]
     else:
         if len(raw_txt) < 6:
             raw_txt = (
-                "Sa bayang ito, bawal na bawal lumabas ng bahay pagsapit ng alas-sais ng gabi—dahil may nagmamasid mula sa dilim!"
+                "Sa bayang ito, bawat eksena at bawat salita ay sabay na gumagalaw sa kwento mo."
             )
-        elif not raw_txt.lower().startswith("sa bayang ito"):
-            raw_txt = f"Sa bayang ito, {raw_txt[:150]}"
         else:
             raw_txt = raw_txt[:180]
 
@@ -1335,11 +1396,16 @@ def build_story_audio(
     """Build real human voiceover (recorded/uploaded) OR studio storyteller voice, sync captions & master cinema audio."""
     work_dir.mkdir(parents=True, exist_ok=True)
     narrator_voice_id = voice_override or story.voice
+    story_lang = getattr(story, "language", "tl") or "tl"
+    voice_speed = float(getattr(story, "voice_speed", 1.0) or 1.0)
+    trim_pauses = bool(getattr(story, "trim_pauses", True))
+    music_db = float(getattr(story, "music_db", 0.0) or 0.0)
     narrator_prof = _resolve_voice_profile(
         narrator_voice_id,
         gemini_api_key=gemini_api_key,
         elevenlabs_api_key=elevenlabs_api_key,
         elevenlabs_voice_id=elevenlabs_voice_id,
+        language=story_lang,
     )
     target_dur = (
         target_duration_override
@@ -1368,11 +1434,10 @@ def build_story_audio(
             "I-click ang '⏺️ Record Mic' o '📁 Upload Audio' (o pumili ng ibang voice)."
         )
 
-    # If a real human voice covers some scenes and narrator_prof is "human", use clean studio fallback for unrecorded scenes
     fallback_tts_prof = (
-        FILIPINO_VOICE_PROFILES["en-brian-storyteller"]
-        if getattr(story, "language", "tl") == "en"
-        else FILIPINO_VOICE_PROFILES["pinoy-kwentista-male"]
+        CREATORY_VOICE_PROFILES["creatory-free-en-male"]
+        if story_lang == "en"
+        else CREATORY_VOICE_PROFILES["creatory-free-tl-male"]
     )
     effective_tts_prof = fallback_tts_prof if narrator_prof["engine"] == "human" else narrator_prof
 
@@ -1380,10 +1445,17 @@ def build_story_audio(
     full_human_slices: Optional[list[np.ndarray]] = None
     if full_human_path is not None:
         if on_progress:
-            on_progress(0.25, f"Mastering real human voiceover ({full_human_path.name}) & auto-syncing scenes...")
-        print(f"  [Human Voice] Mastering full real human voiceover -> {full_human_path.name}", flush=True)
+            on_progress(0.25, f"Mastering voiceover ({full_human_path.name}) & timing words...")
+        print(f"  [Own Audio] Mastering voiceover -> {full_human_path.name}", flush=True)
         full_wav = work_dir / "human_full_master.wav"
-        full_pcm = _master_voice_to_pcm(full_human_path, full_wav, narrator_prof, is_real_human=True)
+        full_pcm = _master_voice_to_pcm(
+            full_human_path,
+            full_wav,
+            narrator_prof,
+            is_real_human=True,
+            voice_speed=voice_speed,
+            trim_pauses=trim_pauses,
+        )
         full_human_slices = _slice_full_human_audio_to_scenes(full_pcm, story.scenes)
 
     # 1. Plan TTS only for scenes that do NOT have a real human recording/slice
@@ -1463,7 +1535,13 @@ def build_story_audio(
 
             for s_i, (key, seg_txt, spec, raw_path, sp_char_id) in enumerate(plan):
                 wav_path = work_dir / f"seg_{key}_master.wav"
-                seg_pcm = _master_voice_to_pcm(raw_path, wav_path, spec)
+                seg_pcm = _master_voice_to_pcm(
+                    raw_path,
+                    wav_path,
+                    spec,
+                    voice_speed=voice_speed,
+                    trim_pauses=trim_pauses,
+                )
                 seg_dur = len(seg_pcm) / SAMPLE_RATE
 
                 if s_i > 0:
@@ -1580,10 +1658,11 @@ def build_story_audio(
         voice_track = voice_track * (0.88 / vo_peak)
 
     bgm_track = _generate_bgm(story.bgm_mood, total_duration)[:total_samples]
+    music_gain = float(10.0 ** (music_db / 20.0))
     vo_env = np.convolve(
         np.abs(voice_track), np.ones(6615, dtype=np.float32) / 6615.0, mode="same"
     )
-    duck = np.where(vo_env > 0.02, 0.21, 0.42).astype(np.float32)
+    duck = np.where(vo_env > 0.02, 0.21, 0.42).astype(np.float32) * music_gain
     bgm_ducked = bgm_track * duck
 
     mixed = np.nan_to_num(
@@ -1592,7 +1671,11 @@ def build_story_audio(
         posinf=1.0,
         neginf=-1.0,
     )
-    mixed = np.tanh(mixed * 1.06) * 0.94
+    # Mix toward YouTube/Shorts -14 LUFS loudness target
+    rms_mix = float(np.sqrt(np.mean(mixed * mixed))) + 1e-6
+    target_rms = 0.20  # ~ -14 dBFS/LUFS equivalent program loudness
+    lufs_gain = max(0.65, min(1.85, target_rms / rms_mix))
+    mixed = np.tanh(mixed * lufs_gain) * 0.94
 
     master_wav = work_dir / "master_audio.wav"
     pcm16 = np.clip(mixed * 32767.0, -32768, 32767).astype(np.int16)

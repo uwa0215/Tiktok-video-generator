@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Web UI Dashboard Server for the Tagalog 3D Block-Town Story Video Generator.
+"""Creatory Studio — Local Animated Shorts Studio Server.
 
 Run:
     python app.py
-Then open http://localhost:8000 in your browser.
+Then open http://127.0.0.1:8000 in your browser.
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import subprocess
 import threading
@@ -25,55 +26,74 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from src.audio import list_filipino_voices, synthesize_voice_preview
-from src.intelligence import (
-    fetch_live_trends,
-    get_brain_stats,
-    get_video_review,
-    learn_from_story,
-    learn_from_user_edits,
-    research_topic_online,
-    teach_brain,
+from src.audio import (
+    fetch_elevenlabs_library_voices,
+    list_creatory_voices,
+    synthesize_voice_preview,
 )
 from src.pipeline import generate_story_video
 from src.story_generator import generate_story_from_rule
-from src.story_schema import StoryConfig, load_story, save_story
-from src.video_reviewer import review_rendered_video
+from src.story_schema import CharacterConfig, StoryConfig, load_story, save_story
+from src.studio_store import (
+    CHARS_DIR,
+    CREATORY_CAPTION_LOOKS,
+    CREATORY_STYLES_CATALOG,
+    FONTS_DIR,
+    create_character_from_image,
+    delete_character,
+    load_characters,
+    load_settings,
+    save_settings,
+)
 
 ROOT_DIR = Path(__file__).resolve().parent
 STORIES_DIR = ROOT_DIR / "stories"
 OUTPUT_DIR = ROOT_DIR / "output"
 VOICEOVERS_DIR = OUTPUT_DIR / "voiceovers"
+THUMBS_DIR = OUTPUT_DIR / "thumbnails"
+CAPTIONS_DIR = OUTPUT_DIR / "captions"
 WEB_DIR = ROOT_DIR / "src" / "web"
 
-STORIES_DIR.mkdir(exist_ok=True)
-OUTPUT_DIR.mkdir(exist_ok=True)
-VOICEOVERS_DIR.mkdir(parents=True, exist_ok=True)
+for _d in (STORIES_DIR, OUTPUT_DIR, VOICEOVERS_DIR, THUMBS_DIR, CAPTIONS_DIR, CHARS_DIR, FONTS_DIR):
+    _d.mkdir(parents=True, exist_ok=True)
 
-app = FastAPI(title="Creatory Studio — Sa Bayang Ito 3D")
+app = FastAPI(title="Creatory Studio")
 app.mount("/static", StaticFiles(directory=str(WEB_DIR)), name="static")
 app.mount("/videos", StaticFiles(directory=str(OUTPUT_DIR)), name="videos")
+app.mount("/thumbnails", StaticFiles(directory=str(THUMBS_DIR)), name="thumbnails")
+app.mount("/captions", StaticFiles(directory=str(CAPTIONS_DIR)), name="captions")
 app.mount("/voiceovers", StaticFiles(directory=str(VOICEOVERS_DIR)), name="voiceovers")
 app.mount("/renderer", StaticFiles(directory=str(ROOT_DIR / "src" / "renderer")), name="renderer")
+app.mount("/characters-media", StaticFiles(directory=str(CHARS_DIR)), name="characters_media")
+app.mount("/fonts-media", StaticFiles(directory=str(FONTS_DIR)), name="fonts_media")
 
 
 @app.exception_handler(Exception)
 async def _unhandled_json_exception_handler(request: Request, exc: Exception) -> JSONResponse:
     return JSONResponse(status_code=500, content={"detail": f"Server error: {exc}"})
 
-# --- Video Duration Probe Cache ---
+
 _DURATION_CACHE: dict[tuple[str, float, int], float] = {}
+_JOBS: dict[str, dict[str, Any]] = {}
+_JOBS_LOCK = threading.Lock()
+
+VALID_STYLES = {s["id"] for s in CREATORY_STYLES_CATALOG}
+
+FORMAT_DIMS: dict[str, tuple[int, int]] = {
+    "9:16": (1080, 1920),
+    "3:4": (1080, 1440),
+    "16:9": (1920, 1080),
+}
 
 
-def _probe_video_duration(mp4_path: Path) -> float:
-    stat = mp4_path.stat()
-    key = (mp4_path.name, stat.st_mtime, stat.st_size)
+def _probe_duration(media_path: Path) -> float:
+    stat = media_path.stat()
+    key = (media_path.name, stat.st_mtime, stat.st_size)
     if key in _DURATION_CACHE:
         return _DURATION_CACHE[key]
-
     ffmpeg_exe = imageio_ffmpeg.get_ffmpeg_exe()
     proc = subprocess.run(
-        [ffmpeg_exe, "-hide_banner", "-i", str(mp4_path)],
+        [ffmpeg_exe, "-hide_banner", "-i", str(media_path)],
         capture_output=True,
         text=True,
     )
@@ -86,114 +106,223 @@ def _probe_video_duration(mp4_path: Path) -> float:
 
 
 def _fmt_mmss(sec: float) -> str:
-    total = int(round(sec))
+    total = max(0, int(round(sec)))
     return f"{total // 60}:{total % 60:02d}"
 
 
-# --- Background Generation Job Manager ---
-_JOBS: dict[str, dict[str, Any]] = {}
-_JOBS_LOCK = threading.Lock()
+def _build_post_caption(story: StoryConfig) -> str:
+    if story.post_caption:
+        return story.post_caption
+    if story.language == "en":
+        return f"{story.title} — Watch until the end! #shorts #animation #storytime #fyp"
+    return f"{story.title} — Panoorin hanggang dulo! #shorts #kwento #animation #fyp"
 
 
-class PreviewStoryboardRequest(BaseModel):
-    rule: str
-    voice: str = "pinoy-kwentista-male"
+def _project_summary(story_path: Path) -> Optional[dict[str, Any]]:
+    try:
+        st = load_story(story_path)
+    except Exception:
+        return None
+    mp4 = OUTPUT_DIR / f"{st.slug}.mp4"
+    thumb = THUMBS_DIR / f"{st.slug}.jpg"
+    srt = CAPTIONS_DIR / f"{st.slug}.srt"
+    exported = mp4.exists() and mp4.stat().st_size > 1000
+    dur = _probe_duration(mp4) if exported else round(sum(sc.duration for sc in st.scenes), 1)
+    mtime = mp4.stat().st_mtime if exported else story_path.stat().st_mtime
+
+    style_meta = next((s for s in CREATORY_STYLES_CATALOG if s["id"] == st.visual_style), CREATORY_STYLES_CATALOG[1])
+    thumb_url = (
+        f"/thumbnails/{thumb.name}?t={int(thumb.stat().st_mtime)}"
+        if thumb.exists()
+        else style_meta["thumb_main"]
+    )
+    return {
+        "slug": st.slug,
+        "title": st.title,
+        "rule": st.rule,
+        "language": st.language,
+        "story_kind": st.story_kind,
+        "aspect_format": st.aspect_format,
+        "voice": st.voice,
+        "visual_style": st.visual_style,
+        "style_name": style_meta["name"],
+        "shots_count": len(st.scenes),
+        "duration_sec": dur,
+        "duration_formatted": _fmt_mmss(dur),
+        "status": "exported" if exported else "draft",
+        "exported": exported,
+        "video_url": f"/videos/{mp4.name}?t={int(mp4.stat().st_mtime)}" if exported else None,
+        "download_url": f"/api/download/{mp4.name}" if exported else None,
+        "srt_url": f"/api/download-srt/{srt.name}" if srt.exists() else None,
+        "thumbnail_url": thumb_url,
+        "size_mb": round(mp4.stat().st_size / (1024 * 1024), 2) if exported else 0.0,
+        "updated_at": datetime.fromtimestamp(mtime).strftime("%Y-%m-%d %H:%M"),
+        "updated_ts": mtime,
+    }
+
+
+def _list_all_projects() -> list[dict[str, Any]]:
+    rows: list[dict[str, Any]] = []
+    for p in STORIES_DIR.glob("*.json"):
+        item = _project_summary(p)
+        if item:
+            rows.append(item)
+    rows.sort(key=lambda r: r["updated_ts"], reverse=True)
+    return rows
+
+
+# --- Request Models ---
+
+class CreateStoryboardRequest(BaseModel):
+    start_mode: str = "make_story"  # "make_story" | "have_script" | "own_audio"
+    title: Optional[str] = None
+    topic: str = ""
+    what_you_want: str = ""
+    script_text: str = ""
+    story_kind: str = "daily_life"  # "daily_life" | "mystery" | "scary" | "explainer"
     language: str = "tl"
-    duration: float = 180.0
-    bgm_mood: Optional[str] = None
-    house_style: Optional[str] = None
-    visual_style: str = "cinematic_blocks"
-    gemini_api_key: Optional[str] = None
-    enable_web_research: bool = True
-    save_to_stories: bool = False
-
-
-class GenerateVideoRequest(BaseModel):
-    mode: str = "rule"  # "rule" | "preset" | "custom_json"
-    rule: Optional[str] = None
-    story_slug: Optional[str] = None
-    story_data: Optional[dict[str, Any]] = None
-    original_story_data: Optional[dict[str, Any]] = None
-    voice: str = "pinoy-kwentista-male"
-    language: str = "tl"
-    custom_voice_audio: Optional[str] = None
-    duration: float = 180.0
-    bgm_mood: Optional[str] = None
-    house_style: Optional[str] = None
+    duration: float = 120.0
     visual_style: Optional[str] = None
+    aspect_format: str = "9:16"
+    voice: Optional[str] = None
+    voice_speed: float = 1.0
+    trim_pauses: bool = True
+    custom_voice_audio: Optional[str] = None
+    custom_lead_id: Optional[str] = None
+    save_project: bool = True
+
+
+class GenerateProjectRequest(BaseModel):
+    slug: Optional[str] = None
+    story_data: Optional[dict[str, Any]] = None
+    voice: Optional[str] = None
+    voice_speed: Optional[float] = None
+    trim_pauses: Optional[bool] = None
+    music_db: Optional[float] = None
+    visual_style: Optional[str] = None
+    custom_voice_audio: Optional[str] = None
     gemini_api_key: Optional[str] = None
     elevenlabs_api_key: Optional[str] = None
     elevenlabs_voice_id: Optional[str] = None
-    enable_web_research: bool = True
-    save_to_stories: bool = True
 
 
-class ResearchTopicRequest(BaseModel):
-    topic: str
-    language: str = "tl"
-    force_refresh: bool = False
-
-
-class TeachBrainRequest(BaseModel):
-    keyword: str
-    species: Optional[str] = None
-    outfit: Optional[str] = None
-    shirt_color: Optional[str] = None
-    hair_style: Optional[str] = None
-    accessory: Optional[str] = None
-    biome: Optional[str] = None
-    location: Optional[str] = None
-    mood: Optional[str] = None
-    note: Optional[str] = None
-
-
-class BrainFeedbackRequest(BaseModel):
-    original_story: Optional[dict[str, Any]] = None
-    edited_story: dict[str, Any]
+class ApplyEditRequest(BaseModel):
+    scope: str = "shot"  # "shot" | "whole"
+    shot_index: int = 0
+    instruction: str = ""
+    story_data: Optional[dict[str, Any]] = None
 
 
 class VoicePreviewRequest(BaseModel):
-    voice: str = "pinoy-kwentista-male"
+    voice: str = "creatory-free-tl-male"
+    language: str = "tl"
     text: Optional[str] = None
     gemini_api_key: Optional[str] = None
     elevenlabs_api_key: Optional[str] = None
     elevenlabs_voice_id: Optional[str] = None
 
 
+class ElevenLabsFetchRequest(BaseModel):
+    api_key: str
+
+
+# --- Core Routes ---
+
 @app.get("/", response_class=HTMLResponse)
 def index() -> HTMLResponse:
-    html_path = WEB_DIR / "index.html"
-    return HTMLResponse(html_path.read_text(encoding="utf-8"))
+    return HTMLResponse((WEB_DIR / "index.html").read_text(encoding="utf-8"))
 
+
+@app.get("/api/bootstrap")
+def bootstrap() -> dict[str, Any]:
+    settings = load_settings()
+    projects = _list_all_projects()
+    return {
+        "settings": settings,
+        "styles": CREATORY_STYLES_CATALOG,
+        "caption_looks": list(CREATORY_CAPTION_LOOKS.values()),
+        "voices": list_creatory_voices(),
+        "characters": load_characters(),
+        "projects": projects,
+        "stats": {
+            "projects": len(projects),
+            "exported": sum(1 for p in projects if p["exported"]),
+        },
+    }
+
+
+@app.get("/api/settings")
+def get_settings() -> dict[str, Any]:
+    return load_settings()
+
+
+@app.post("/api/settings")
+async def update_settings(request: Request) -> dict[str, Any]:
+    patch = await request.json()
+    if not isinstance(patch, dict):
+        raise HTTPException(status_code=400, detail="Invalid settings payload.")
+    return save_settings(patch)
+
+
+@app.post("/api/fonts/upload")
+async def upload_custom_font(file: UploadFile = File(...)) -> dict[str, Any]:
+    raw = await file.read()
+    if not raw or len(raw) < 128:
+        raise HTTPException(status_code=400, detail="Font file is empty.")
+    orig = Path(file.filename or "custom.ttf")
+    ext = orig.suffix.lower()
+    if ext not in (".ttf", ".otf", ".woff", ".woff2"):
+        raise HTTPException(status_code=400, detail="Upload a .ttf, .otf, .woff, or .woff2 font.")
+    safe_stem = re.sub(r"[^a-zA-Z0-9_-]+", "_", orig.stem).strip("_")[:40] or "CustomFont"
+    target = FONTS_DIR / f"{safe_stem}{ext}"
+    target.write_bytes(raw)
+    saved = save_settings({"captions": {"font_name": safe_stem, "font_file": f"/fonts-media/{target.name}"}})
+    return {"font_name": safe_stem, "font_file": f"/fonts-media/{target.name}", "settings": saved}
+
+
+# --- Voices ---
 
 @app.get("/api/voices")
 def get_voices() -> list[dict[str, str]]:
-    return list_filipino_voices()
+    return list_creatory_voices()
+
+
+@app.post("/api/voices/elevenlabs")
+def fetch_elevenlabs_voices(req: ElevenLabsFetchRequest) -> dict[str, Any]:
+    key = (req.api_key or load_settings().get("elevenlabs_api_key") or "").strip()
+    if not key:
+        raise HTTPException(status_code=400, detail="Enter your ElevenLabs API key first.")
+    try:
+        voices = fetch_elevenlabs_library_voices(key)
+        return {"voices": voices}
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"ElevenLabs fetch failed: {exc}")
 
 
 @app.post("/api/voice/preview")
 def preview_voice(req: VoicePreviewRequest) -> Response:
+    settings = load_settings()
     mp3_bytes = synthesize_voice_preview(
         voice_id=req.voice,
         sample_text=req.text,
-        gemini_api_key=req.gemini_api_key,
-        elevenlabs_api_key=req.elevenlabs_api_key,
-        elevenlabs_voice_id=req.elevenlabs_voice_id,
+        gemini_api_key=req.gemini_api_key or settings.get("gemini_api_key") or None,
+        elevenlabs_api_key=req.elevenlabs_api_key or settings.get("elevenlabs_api_key") or None,
+        elevenlabs_voice_id=req.elevenlabs_voice_id or settings.get("elevenlabs_voice_id") or None,
+        language=req.language or settings.get("default_language", "tl"),
     )
     return Response(content=mp3_bytes, media_type="audio/mpeg")
 
 
 @app.post("/api/voice/upload")
-async def upload_human_voice(
+async def upload_voice_audio(
     file: UploadFile = File(...),
-    label: str = Form("human_vo"),
+    label: str = Form("voiceover"),
 ) -> dict[str, Any]:
-    """Save a real human microphone recording or uploaded audio file and normalize to clean MP3 for playback & rendering."""
     raw_bytes = await file.read()
     if not raw_bytes or len(raw_bytes) < 256:
         raise HTTPException(status_code=400, detail="Audio file is empty or too short.")
 
-    safe_label = re.sub(r"[^a-zA-Z0-9_-]+", "_", label).strip("_")[:32] or "human_vo"
+    safe_label = re.sub(r"[^a-zA-Z0-9_-]+", "_", label).strip("_")[:32] or "voiceover"
     uid = uuid.uuid4().hex[:8]
     orig_ext = Path(file.filename or "rec.webm").suffix.lower()
     if orig_ext not in (".mp3", ".wav", ".m4a", ".ogg", ".webm", ".flac", ".aac"):
@@ -233,7 +362,7 @@ async def upload_human_voice(
     if proc.returncode != 0 or not clean_mp3.exists():
         raise HTTPException(status_code=400, detail=f"Could not decode audio: {proc.stderr[:180]}")
 
-    dur = _probe_video_duration(clean_mp3)
+    dur = _probe_duration(clean_mp3)
     return {
         "audio_path": str(clean_mp3),
         "audio_url": f"/voiceovers/{clean_mp3.name}?t={int(time.time())}",
@@ -243,167 +372,354 @@ async def upload_human_voice(
     }
 
 
-@app.get("/api/stories")
-def list_stories() -> list[dict[str, Any]]:
-    items: list[dict[str, Any]] = []
-    for p in sorted(STORIES_DIR.glob("*.json")):
-        try:
-            st = load_story(p)
-            items.append(
-                {
-                    "filename": p.name,
-                    "slug": st.slug,
-                    "title": st.title,
-                    "rule": st.rule,
-                    "voice": st.voice,
-                    "bgm_mood": st.bgm_mood,
-                    "visual_style": st.visual_style,
-                    "target_duration": st.target_duration,
-                    "scenes_count": len(st.scenes),
-                }
-            )
-        except Exception:
-            continue
-    return items
+# --- Characters ---
+
+@app.get("/api/characters")
+def get_characters() -> list[dict[str, Any]]:
+    return load_characters()
 
 
-@app.get("/api/stories/{slug}")
-def get_story(slug: str) -> dict[str, Any]:
-    direct = STORIES_DIR / f"{slug}.json"
-    if direct.exists():
-        return load_story(direct).model_dump(mode="json")
-    for p in STORIES_DIR.glob("*.json"):
-        st = load_story(p)
-        if st.slug == slug:
-            return st.model_dump(mode="json")
-    raise HTTPException(status_code=404, detail=f"Story '{slug}' not found.")
-
-
-@app.get("/api/trends")
-def get_live_trends(geo: str = "PH", refresh: bool = False, limit: int = 10) -> dict[str, Any]:
-    """Fetch today's live online trends (Google Trends + Live News) for timely viral stories."""
-    items = fetch_live_trends(geo=geo, force_refresh=refresh, limit=max(3, min(15, limit)))
-    return {"geo": geo.upper(), "trends": items, "brain": get_brain_stats()}
-
-
-@app.post("/api/research")
-def research_topic(req: ResearchTopicRequest) -> dict[str, Any]:
-    """Research any story topic live online and return factual + visual appearance/background grounding."""
-    if not req.topic or len(req.topic.strip()) < 3:
-        raise HTTPException(status_code=400, detail="Enter a story topic or premise to research online.")
-    dossier = research_topic_online(
-        raw_prompt=req.topic.strip(),
-        language=req.language,
-        force_refresh=req.force_refresh,
+@app.post("/api/characters")
+async def build_character(
+    name: str = Form(...),
+    style: str = Form("cinematic_blocks"),
+    notes: str = Form(""),
+    file: UploadFile = File(...),
+) -> dict[str, Any]:
+    raw = await file.read()
+    if not raw or len(raw) < 128:
+        raise HTTPException(status_code=400, detail="Drop a PNG, JPG, or WebP picture.")
+    eff_style = style if style in VALID_STYLES else "cinematic_blocks"
+    rec = create_character_from_image(
+        name=name,
+        style=eff_style,
+        notes=notes,
+        image_bytes=raw,
+        filename=file.filename or "character.png",
     )
-    return {"dossier": dossier, "brain": get_brain_stats()}
+    return {"character": rec, "characters": load_characters()}
 
 
-@app.get("/api/brain/stats")
-def brain_stats() -> dict[str, Any]:
-    return get_brain_stats()
+@app.delete("/api/characters/{char_id}")
+def remove_character(char_id: str) -> dict[str, Any]:
+    if not delete_character(char_id):
+        raise HTTPException(status_code=404, detail="Character not found.")
+    return {"deleted": char_id, "characters": load_characters()}
 
 
-@app.post("/api/brain/teach")
-def brain_teach(req: TeachBrainRequest) -> dict[str, Any]:
-    if not req.keyword or len(req.keyword.strip()) < 2:
-        raise HTTPException(status_code=400, detail="Enter a topic/keyword to teach the AI Brain.")
-    res = teach_brain(
-        keyword=req.keyword,
-        species=req.species,
-        outfit=req.outfit,
-        shirt_color=req.shirt_color,
-        hair_style=req.hair_style,
-        accessory=req.accessory,
-        biome=req.biome,
-        location=req.location,
-        mood=req.mood,
-        note=req.note,
+# --- Projects & Storyboards ---
+
+@app.get("/api/projects")
+def list_projects() -> list[dict[str, Any]]:
+    return _list_all_projects()
+
+
+@app.get("/api/projects/{slug}")
+def get_project(slug: str) -> dict[str, Any]:
+    p = STORIES_DIR / f"{slug}.json"
+    if not p.exists():
+        raise HTTPException(status_code=404, detail=f"Project '{slug}' not found.")
+    st = load_story(p)
+    summary = _project_summary(p)
+    return {"story": st.model_dump(mode="json"), "summary": summary}
+
+
+@app.put("/api/projects/{slug}")
+async def update_project(slug: str, request: Request) -> dict[str, Any]:
+    payload = await request.json()
+    st = StoryConfig.model_validate(payload)
+    st.slug = slug
+    out_p = STORIES_DIR / f"{slug}.json"
+    save_story(st, out_p)
+    return {"story": st.model_dump(mode="json"), "summary": _project_summary(out_p)}
+
+
+@app.delete("/api/projects/{slug}")
+def delete_project(slug: str) -> dict[str, Any]:
+    p = STORIES_DIR / f"{slug}.json"
+    if p.exists():
+        p.unlink()
+    for extra in (OUTPUT_DIR / f"{slug}.mp4", THUMBS_DIR / f"{slug}.jpg", CAPTIONS_DIR / f"{slug}.srt"):
+        if extra.exists():
+            extra.unlink()
+    return {"deleted": slug, "projects": _list_all_projects()}
+
+
+@app.post("/api/projects/import")
+async def import_project(file: UploadFile = File(...)) -> dict[str, Any]:
+    raw = await file.read()
+    try:
+        data = json.loads(raw.decode("utf-8"))
+        st = StoryConfig.model_validate(data)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Invalid Creatory project JSON: {exc}")
+    out_p = STORIES_DIR / f"{st.slug}.json"
+    save_story(st, out_p)
+    return {"story": st.model_dump(mode="json"), "summary": _project_summary(out_p)}
+
+
+@app.post("/api/storyboard/create")
+def create_storyboard(req: CreateStoryboardRequest) -> dict[str, Any]:
+    settings = load_settings()
+    eff_style = req.visual_style if req.visual_style in VALID_STYLES else settings.get("default_style", "cinematic_blocks")
+    eff_lang = "en" if req.language == "en" else "tl"
+    eff_voice = req.voice or settings.get("default_voice") or (
+        "creatory-free-en-male" if eff_lang == "en" else "creatory-free-tl-male"
     )
-    return {"learned": res, "brain": get_brain_stats()}
+    if req.start_mode == "own_audio" and req.custom_voice_audio:
+        eff_voice = "creatory-own-audio"
 
+    # Build source premise/script depending on Creatory's 3 start modes
+    if req.start_mode == "have_script" and req.script_text.strip():
+        source_prompt = req.script_text.strip()
+    elif req.start_mode == "own_audio":
+        source_prompt = req.script_text.strip() or req.topic.strip() or req.title or "A quiet story told in my own voice"
+    else:
+        pieces = [req.topic.strip(), req.what_you_want.strip()]
+        source_prompt = ". ".join(x for x in pieces if x)
+        if len(source_prompt) < 4:
+            raise HTTPException(status_code=400, detail="Enter a topic or story idea first.")
 
-@app.post("/api/brain/feedback")
-def brain_feedback(req: BrainFeedbackRequest) -> dict[str, Any]:
-    """Learn automatically from user edits to character appearance, world biome, or scene locations."""
-    res = learn_from_user_edits(req.original_story, req.edited_story)
-    return {"learned": res, "brain": get_brain_stats()}
-
-
-@app.post("/api/storyboard/preview")
-def preview_storyboard(req: PreviewStoryboardRequest) -> dict[str, Any]:
-    if not req.rule or len(req.rule.strip()) < 4:
-        raise HTTPException(status_code=400, detail="Maglagay ng malinaw na patakaran ng bayan (rule).")
+    kind_bgm = {
+        "daily_life": "quirky",
+        "mystery": "mysterious",
+        "scary": "eerie",
+        "explainer": "mysterious",
+    }.get(req.story_kind, "mysterious")
 
     story = generate_story_from_rule(
-        rule=req.rule,
-        voice=req.voice,
-        language=req.language,
+        rule=source_prompt,
+        voice=eff_voice,
+        language=eff_lang,
         target_duration=req.duration,
-        bgm_override=req.bgm_mood if req.bgm_mood != "auto" else None,
-        house_style_override=req.house_style if req.house_style != "auto" else None,
-        visual_style=req.visual_style or "cinematic_blocks",
-        gemini_api_key=req.gemini_api_key,
-        enable_web_research=req.enable_web_research,
+        bgm_override=kind_bgm,
+        visual_style=eff_style,
+        gemini_api_key=settings.get("gemini_api_key") or None,
+        enable_web_research=False,
     )
-    if req.save_to_stories:
-        save_story(story, STORIES_DIR / f"{story.slug}.json")
-    return story.model_dump(mode="json")
 
+    if req.title and req.title.strip() and req.title.strip().lower() != "untitled short":
+        story.title = req.title.strip()
+        slug_base = re.sub(r"[^a-z0-9]+", "_", story.title.lower()).strip("_")[:42]
+        if slug_base:
+            story.slug = f"{slug_base}_{uuid.uuid4().hex[:4]}"
+
+    story.story_kind = req.story_kind if req.story_kind in ("daily_life", "mystery", "scary", "explainer") else "daily_life"
+    story.aspect_format = req.aspect_format if req.aspect_format in FORMAT_DIMS else "9:16"
+    w, h = FORMAT_DIMS[story.aspect_format]
+    story.width = w
+    story.height = h
+    story.voice_speed = req.voice_speed
+    story.trim_pauses = req.trim_pauses
+    story.post_caption = _build_post_caption(story)
+    story.caption_settings = settings.get("captions")
+    story.watermark_settings = settings.get("watermark")
+    if req.custom_voice_audio:
+        story.custom_voice_audio = req.custom_voice_audio
+
+    # Apply user's custom built Lead Character from Workspace -> Characters if chosen
+    if req.custom_lead_id:
+        match = next((c for c in load_characters() if c.get("id") == req.custom_lead_id), None)
+        if match and match.get("config"):
+            story.custom_lead_id = req.custom_lead_id
+            lead_cfg = CharacterConfig.model_validate(match["config"])
+            replaced = False
+            for i, c in enumerate(story.cast):
+                if c.id == "lead":
+                    story.cast[i] = lead_cfg
+                    replaced = True
+                    break
+            if not replaced:
+                story.cast.insert(0, lead_cfg)
+
+    # If user chose "I have a script", preserve their exact pasted lines cleanly across scenes!
+    if req.start_mode == "have_script" and req.script_text.strip():
+        raw_lines = [ln.strip() for ln in re.split(r"(?<=[.!?])\s+|\n+", req.script_text.strip()) if len(ln.strip()) > 3]
+        if raw_lines:
+            # Group lines into scene chunks matching scene count
+            n_sc = len(story.scenes)
+            chunk_sz = max(1, (len(raw_lines) + n_sc - 1) // n_sc)
+            grouped = [" ".join(raw_lines[i : i + chunk_sz]) for i in range(0, len(raw_lines), chunk_sz)]
+            story.scenes = story.scenes[: max(3, min(len(story.scenes), len(grouped)))]
+            for idx, sc in enumerate(story.scenes):
+                if idx < len(grouped):
+                    sc.narration = grouped[idx]
+
+    out_p = STORIES_DIR / f"{story.slug}.json"
+    if req.save_project:
+        save_story(story, out_p)
+
+    return {
+        "story": story.model_dump(mode="json"),
+        "summary": _project_summary(out_p) if out_p.exists() else None,
+    }
+
+
+@app.post("/api/projects/{slug}/apply_edit")
+def apply_editor_instruction(slug: str, req: ApplyEditRequest) -> dict[str, Any]:
+    """Creatory Editor quick-fix prompt ('Describe a change for Shot N / Whole video -> Apply')."""
+    p = STORIES_DIR / f"{slug}.json"
+    if req.story_data:
+        story = StoryConfig.model_validate(req.story_data)
+    elif p.exists():
+        story = load_story(p)
+    else:
+        raise HTTPException(status_code=404, detail="Project not found.")
+
+    instr = (req.instruction or "").strip()
+    low = instr.lower()
+    targets = story.scenes if req.scope == "whole" else [story.scenes[max(0, min(len(story.scenes) - 1, req.shot_index))]]
+    changes: list[str] = []
+
+    # Style switches
+    style_hints = [
+        ("retro horror", "retro_horror_3d"),
+        ("retro", "retro_horror_3d"),
+        ("ps1", "retro_horror_3d"),
+        ("stickman v3", "stickman_v3"),
+        ("stick v3", "stickman_v3"),
+        ("stickman v2", "stickman_v2"),
+        ("stick v2", "stickman_v2"),
+        ("craft", "cinematic_craft"),
+        ("voxel", "cinematic_craft"),
+        ("minecraft", "cinematic_craft"),
+        ("amber", "amber_noir_2d"),
+        ("noir", "amber_noir_2d"),
+        ("blocks", "cinematic_blocks"),
+    ]
+    for kw, st_id in style_hints:
+        if kw in low:
+            story.visual_style = st_id  # type: ignore[assignment]
+            changes.append(f"style → {st_id}")
+            break
+
+    # Mood hints
+    mood_map = [
+        ("storm", "storm"), ("rain", "storm"), ("ulan", "storm"),
+        ("red alert", "red_alert"), ("alarm", "red_alert"),
+        ("eerie", "eerie"), ("scary", "eerie"), ("creepy", "eerie"), ("nakakatakot", "eerie"),
+        ("night", "night"), ("dark", "night"), ("gabi", "night"),
+        ("sunset", "sunset"), ("golden", "sunset"), ("hapon", "sunset"),
+        ("warm", "warm_indoor"),
+        ("day", "day"), ("bright", "day"), ("morning", "day"), ("umaga", "day"),
+    ]
+    for kw, md in mood_map:
+        if kw in low:
+            for sc in targets:
+                sc.mood = md  # type: ignore[assignment]
+            changes.append(f"mood → {md}")
+            break
+
+    # Location hints
+    loc_map = [
+        ("classroom", "school_classroom"), ("school", "school_classroom"),
+        ("alley", "dark_alley"), ("eskinita", "dark_alley"),
+        ("rooftop", "rooftop"), ("roof", "rooftop"),
+        ("market", "night_market"), ("palengke", "night_market"),
+        ("harbor", "harbor_pier"), ("pier", "harbor_pier"), ("beach", "harbor_pier"),
+        ("forest", "forest_shrine"), ("shrine", "forest_shrine"), ("gubat", "forest_shrine"),
+        ("bridge", "park_bridge"), ("park", "park_bridge"),
+        ("mansion", "luxury_mansion"), ("bunker", "underground_vault"), ("vault", "underground_vault"),
+        ("station", "abandoned_station"), ("plaza", "town_plaza"),
+        ("house", "house_interior"), ("room", "house_interior"), ("bahay", "house_interior"),
+        ("street", "main_street"), ("kalye", "main_street"),
+    ]
+    for kw, loc in loc_map:
+        if kw in low:
+            for sc in targets:
+                sc.location = loc  # type: ignore[assignment]
+            changes.append(f"location → {loc}")
+            break
+
+    # Camera shot hints
+    cam_map = [
+        ("close", "closeup_reaction"), ("zoom in", "push_in"), ("push", "push_in"),
+        ("wide", "wide_establishing"), ("orbit", "orbit"), ("drone", "drone_dive"),
+        ("over shoulder", "over_shoulder"), ("pull", "pull_out"),
+    ]
+    for kw, shot in cam_map:
+        if kw in low:
+            for sc in targets:
+                sc.camera.shot = shot  # type: ignore[assignment]
+            changes.append(f"camera → {shot}")
+            break
+
+    # Expression hints
+    expr_map = [
+        ("shock", "shocked"), ("scare", "scared"), ("panic", "panic"),
+        ("angry", "angry"), ("galit", "angry"), ("happy", "happy"),
+        ("smile", "happy"), ("laugh", "laugh"), ("curious", "curious"),
+    ]
+    for kw, ex in expr_map:
+        if kw in low:
+            for sc in targets:
+                for ch in sc.characters:
+                    ch.expression = ex  # type: ignore[assignment]
+            changes.append(f"expression → {ex}")
+            break
+
+    # Direct narration rewrite if quoted
+    qm = re.search(r'"([^"]{6,})"', instr)
+    if qm and req.scope == "shot":
+        targets[0].narration = qm.group(1).strip()
+        changes.append("narration updated")
+
+    save_story(story, p)
+    return {
+        "story": story.model_dump(mode="json"),
+        "summary": _project_summary(p),
+        "applied": ", ".join(changes) if changes else "Saved changes to project.",
+    }
+
+
+# --- Pipeline Execution & Exports ---
 
 @app.post("/api/generate")
-def start_generation(req: GenerateVideoRequest) -> dict[str, Any]:
-    # Ensure only one heavy WebGL+FFmpeg render runs at a time
+def start_generation(req: GenerateProjectRequest) -> dict[str, Any]:
     with _JOBS_LOCK:
         for existing in _JOBS.values():
             if existing["status"] == "running":
                 raise HTTPException(
                     status_code=409,
-                    detail="May kasalukuyang video pang nire-render. Hintayin itong matapos.",
+                    detail="Another Short is currently exporting. Wait for it to finish.",
                 )
 
-    if req.mode == "custom_json" and req.story_data:
+    settings = load_settings()
+    if req.story_data:
         story = StoryConfig.model_validate(req.story_data)
-        story.voice = req.voice or story.voice
-        story.target_duration = req.duration
-        if req.visual_style in ("cinematic_blocks", "stickman_v3", "cinematic_craft", "amber_noir_2d"):
-            story.visual_style = req.visual_style  # type: ignore[assignment]
-        if req.custom_voice_audio:
-            story.custom_voice_audio = req.custom_voice_audio
-        # Self-learn automatically from every user edit before rendering!
-        try:
-            learn_from_user_edits(req.original_story_data, story.model_dump(mode="json"))
-        except Exception:
-            pass
-        if req.save_to_stories:
-            save_story(story, STORIES_DIR / f"{story.slug}.json")
-    elif req.mode == "preset" and req.story_slug:
-        data = get_story(req.story_slug)
-        story = StoryConfig.model_validate(data)
-        story.voice = req.voice or story.voice
-        story.target_duration = req.duration
-        if req.visual_style in ("cinematic_blocks", "stickman_v3", "cinematic_craft", "amber_noir_2d"):
-            story.visual_style = req.visual_style  # type: ignore[assignment]
-        if req.custom_voice_audio:
-            story.custom_voice_audio = req.custom_voice_audio
-    elif req.rule and len(req.rule.strip()) >= 4:
-        story = generate_story_from_rule(
-            rule=req.rule,
-            voice=req.voice,
-            language=req.language,
-            target_duration=req.duration,
-            bgm_override=req.bgm_mood if req.bgm_mood != "auto" else None,
-            house_style_override=req.house_style if req.house_style != "auto" else None,
-            visual_style=req.visual_style or "cinematic_blocks",
-            gemini_api_key=req.gemini_api_key,
-            enable_web_research=req.enable_web_research,
-        )
-        if req.custom_voice_audio:
-            story.custom_voice_audio = req.custom_voice_audio
-        if req.save_to_stories:
-            save_story(story, STORIES_DIR / f"{story.slug}.json")
+    elif req.slug:
+        p = STORIES_DIR / f"{req.slug}.json"
+        if not p.exists():
+            raise HTTPException(status_code=404, detail=f"Project '{req.slug}' not found.")
+        story = load_story(p)
     else:
-        raise HTTPException(status_code=400, detail="Pumili ng story o maglagay ng Tagalog rule.")
+        raise HTTPException(status_code=400, detail="Provide a project slug or storyboard data.")
+
+    if req.voice:
+        story.voice = req.voice
+    if req.voice_speed is not None:
+        story.voice_speed = req.voice_speed
+    if req.trim_pauses is not None:
+        story.trim_pauses = req.trim_pauses
+    if req.music_db is not None:
+        story.music_db = req.music_db
+    if req.visual_style in VALID_STYLES:
+        story.visual_style = req.visual_style  # type: ignore[assignment]
+    if req.custom_voice_audio:
+        story.custom_voice_audio = req.custom_voice_audio
+
+    # Apply resolution setting (1080p vs 4K) while preserving chosen aspect format
+    base_w, base_h = FORMAT_DIMS.get(story.aspect_format, (1080, 1920))
+    if settings.get("resolution") == "4k":
+        story.width = base_w * 2
+        story.height = base_h * 2
+    else:
+        story.width = base_w
+        story.height = base_h
+
+    story.caption_settings = settings.get("captions")
+    story.watermark_settings = settings.get("watermark")
+    save_story(story, STORIES_DIR / f"{story.slug}.json")
 
     job_id = uuid.uuid4().hex[:10]
     started_at = time.time()
@@ -412,10 +728,10 @@ def start_generation(req: GenerateVideoRequest) -> dict[str, Any]:
         "title": story.title,
         "slug": story.slug,
         "status": "running",
-        "percent": 1.0,
-        "stage": "1/4 Storyboard",
-        "message": f"Queued '{story.title}' ({len(story.scenes)} scenes)...",
-        "logs": [f"[{datetime.now().strftime('%H:%M:%S')}] Started job for {story.title}"],
+        "percent": 2.0,
+        "stage": "1/8 Script written",
+        "message": f"Starting '{story.title}' ({len(story.scenes)} shots)...",
+        "logs": [f"[{datetime.now().strftime('%H:%M:%S')}] Starting Creatory pipeline for {story.title}"],
         "started_at": started_at,
         "elapsed_sec": 0.0,
         "result": None,
@@ -444,15 +760,17 @@ def start_generation(req: GenerateVideoRequest) -> dict[str, Any]:
                 output_mp4=out_mp4,
                 voice_override=story.voice,
                 target_duration_override=story.target_duration,
-                gemini_api_key=req.gemini_api_key,
-                elevenlabs_api_key=req.elevenlabs_api_key,
-                elevenlabs_voice_id=req.elevenlabs_voice_id,
+                gemini_api_key=req.gemini_api_key or settings.get("gemini_api_key") or None,
+                elevenlabs_api_key=req.elevenlabs_api_key or settings.get("elevenlabs_api_key") or None,
+                elevenlabs_voice_id=req.elevenlabs_voice_id or settings.get("elevenlabs_voice_id") or None,
+                caption_settings=settings.get("captions"),
+                watermark_settings=settings.get("watermark"),
                 on_progress=_on_prog,
             )
             res["video_url"] = f"/videos/{out_mp4.name}?t={int(time.time())}"
             res["download_url"] = f"/api/download/{out_mp4.name}"
             res["title"] = story.title
-            res["rule"] = story.rule
+            res["slug"] = story.slug
             with _JOBS_LOCK:
                 job_record["status"] = "completed"
                 job_record["percent"] = 100.0
@@ -471,15 +789,6 @@ def start_generation(req: GenerateVideoRequest) -> dict[str, Any]:
     return {"job_id": job_id, "slug": story.slug, "title": story.title}
 
 
-@app.get("/api/jobs")
-def list_jobs() -> list[dict[str, Any]]:
-    with _JOBS_LOCK:
-        for j in _JOBS.values():
-            if j["status"] == "running":
-                j["elapsed_sec"] = round(time.time() - j["started_at"], 1)
-        return sorted(_JOBS.values(), key=lambda x: x["started_at"], reverse=True)[:10]
-
-
 @app.get("/api/jobs/{job_id}")
 def get_job(job_id: str) -> dict[str, Any]:
     with _JOBS_LOCK:
@@ -491,74 +800,30 @@ def get_job(job_id: str) -> dict[str, Any]:
         return dict(job)
 
 
-@app.get("/api/videos")
-def list_videos() -> list[dict[str, Any]]:
-    vids: list[dict[str, Any]] = []
-    for p in sorted(OUTPUT_DIR.glob("*.mp4"), key=lambda f: f.stat().st_mtime, reverse=True):
-        stat = p.stat()
-        dur = _probe_video_duration(p)
-        rev = get_video_review(p.name)
-        vids.append(
-            {
-                "filename": p.name,
-                "slug": p.stem,
-                "video_url": f"/videos/{p.name}?t={int(stat.st_mtime)}",
-                "download_url": f"/api/download/{p.name}",
-                "size_mb": round(stat.st_size / (1024 * 1024), 2),
-                "duration_sec": dur,
-                "duration_formatted": _fmt_mmss(dur),
-                "created_at": datetime.fromtimestamp(stat.st_mtime).strftime("%Y-%m-%d %H:%M"),
-                "review_score": rev["score"] if rev else None,
-                "review_grade": rev["grade"] if rev else None,
-            }
-        )
-    return vids
-
-
-@app.get("/api/videos/{filename}/review")
-def get_or_run_video_review(filename: str, refresh: bool = False) -> dict[str, Any]:
-    """Return cached or freshly computed automatic quality review for any rendered MP4 and feed lessons to Brain."""
-    safe_name = Path(filename).name
-    target = OUTPUT_DIR / safe_name
-    if not target.exists():
-        raise HTTPException(status_code=404, detail="Video file not found.")
-    if not refresh:
-        cached = get_video_review(safe_name)
-        if cached:
-            return {"review": cached, "brain": get_brain_stats()}
-    report = review_rendered_video(target, stories_dir=STORIES_DIR, record_to_brain=True)
-    return {"review": report, "brain": get_brain_stats()}
-
-
 @app.get("/api/download/{filename}")
 def download_video(filename: str) -> FileResponse:
     safe_name = Path(filename).name
     target = OUTPUT_DIR / safe_name
     if not target.exists():
         raise HTTPException(status_code=404, detail="Video file not found.")
-    return FileResponse(
-        path=str(target),
-        media_type="video/mp4",
-        filename=safe_name,
-    )
+    return FileResponse(path=str(target), media_type="video/mp4", filename=safe_name)
 
 
-@app.delete("/api/videos/{filename}")
-def delete_video(filename: str) -> dict[str, Any]:
+@app.get("/api/download-srt/{filename}")
+def download_srt(filename: str) -> FileResponse:
     safe_name = Path(filename).name
-    target = OUTPUT_DIR / safe_name
+    target = CAPTIONS_DIR / safe_name
     if not target.exists():
-        raise HTTPException(status_code=404, detail="Video file not found.")
-    target.unlink()
-    return {"deleted": safe_name}
+        raise HTTPException(status_code=404, detail="Captions file not found.")
+    return FileResponse(path=str(target), media_type="text/plain", filename=safe_name)
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Start the Tagalog Story Video Studio Web Dashboard.")
+    parser = argparse.ArgumentParser(description="Start Creatory Studio Local Server.")
     parser.add_argument("--host", default="127.0.0.1", help="Bind host (default: 127.0.0.1)")
     parser.add_argument("--port", type=int, default=8000, help="Port (default: 8000)")
     args = parser.parse_args()
-    print(f"\n  Sa Bayang Ito — Web Studio running at http://{args.host}:{args.port}\n")
+    print(f"\n  Creatory Studio running at http://{args.host}:{args.port}\n")
     uvicorn.run(app, host=args.host, port=args.port, log_level="info")
 
 

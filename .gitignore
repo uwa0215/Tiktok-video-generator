@@ -11,11 +11,17 @@ output/*.wav
 output/*.mp3
 output/*.ass
 output/voiceovers/
+output/thumbnails/
+output/captions/
 output/_tmp_*/
 output/_preview*/
 
-# Runtime self-learning SQLite brain (grows locally per studio)
+# Local studio runtime data (API keys, uploaded fonts/characters, SQLite DB)
 data/*.sqlite*
+data/studio_settings.json
+data/characters.json
+data/characters/
+data/fonts/
 
 # OS / Editor files
 .DS_Store

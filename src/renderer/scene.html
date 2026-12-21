@@ -77,11 +77,16 @@
     currBufCanvas.height = renderH;
     const currBufCtx = currBufCanvas.getContext("2d", { alpha: false });
 
-    // Downsampled Cinema Bloom & Bokeh Depth-of-Field Buffers
+    // Downsampled Cinema Bloom, Retro PS1 Pixel Buffer & Bokeh Depth-of-Field Buffers
     const bloomCanvas = document.createElement("canvas");
     bloomCanvas.width = 270;
     bloomCanvas.height = 480;
     const bloomCtx = bloomCanvas.getContext("2d", { alpha: false });
+
+    const retroPixCanvas = document.createElement("canvas");
+    retroPixCanvas.width = 216;
+    retroPixCanvas.height = 384;
+    const retroPixCtx = retroPixCanvas.getContext("2d", { alpha: false });
 
     const dofMaskCanvas = document.createElement("canvas");
     dofMaskCanvas.width = renderW;
@@ -175,12 +180,16 @@
       renderH = story.height || 1920;
       renderer.setSize(renderW, renderH, false);
       renderer.toneMappingExposure =
-        activeVisualStyle === "amber_noir_2d"
+        activeVisualStyle === "retro_horror_3d"
+          ? 0.84
+          : activeVisualStyle === "amber_noir_2d"
           ? 0.96
           : activeVisualStyle === "cinematic_craft"
           ? 1.15
           : activeVisualStyle === "stickman_v3"
           ? 1.16
+          : activeVisualStyle === "stickman_v2"
+          ? 1.08
           : 1.12;
       compCanvas.width = currBufCanvas.width = prevSceneCanvas.width = dofLayerCanvas.width = renderW;
       compCanvas.height = currBufCanvas.height = prevSceneCanvas.height = dofLayerCanvas.height = renderH;
@@ -192,13 +201,17 @@
 
       // Studio 3-Point Silhouette Rim Light separating characters cleanly from 3D backgrounds!
       const rimCol =
-        activeVisualStyle === "amber_noir_2d"
+        activeVisualStyle === "retro_horror_3d"
+          ? 0xff5a36
+          : activeVisualStyle === "amber_noir_2d"
           ? 0xf59e0b
           : activeVisualStyle === "cinematic_craft"
           ? 0xfef08a
           : 0xbae6fd;
       const rimInt =
-        activeVisualStyle === "amber_noir_2d"
+        activeVisualStyle === "retro_horror_3d"
+          ? 1.35
+          : activeVisualStyle === "amber_noir_2d"
           ? 1.45
           : activeVisualStyle === "cinematic_craft"
           ? 0.85
@@ -265,18 +278,32 @@
       const camMeta = window.updateCamera(camera, scObj.camera || {}, charactersMap, localT, progress, indoor, scObj, dur);
       renderer.render(scene, camera);
 
-      // 1. Base WebGL render + Style Color Grading!
+      // 1. Base WebGL render + Style Color Grading (including Retro Horror 3D PS1 crunchy pixelation!)
       outCtx.save();
-      if (activeVisualStyle === "amber_noir_2d") {
-        outCtx.filter = "contrast(1.22) sepia(0.44) saturate(1.38) brightness(0.92)";
-      } else if (activeVisualStyle === "cinematic_craft") {
-        outCtx.filter = "contrast(1.07) saturate(1.18)";
-      } else if (activeVisualStyle === "stickman_v3") {
-        outCtx.filter = "contrast(1.06) saturate(1.14)";
+      if (activeVisualStyle === "retro_horror_3d") {
+        // Authentic PS1 console horror resolution downscale + nearest-neighbor chunky pixel upscale!
+        retroPixCanvas.width = Math.max(180, Math.round(renderW / 4.5));
+        retroPixCanvas.height = Math.max(240, Math.round(renderH / 4.5));
+        retroPixCtx.filter = "contrast(1.26) saturate(0.68) hue-rotate(-14deg) brightness(0.86)";
+        retroPixCtx.drawImage(canvas, 0, 0, retroPixCanvas.width, retroPixCanvas.height);
+        retroPixCtx.filter = "none";
+        outCtx.imageSmoothingEnabled = false;
+        outCtx.drawImage(retroPixCanvas, 0, 0, renderW, renderH);
+        outCtx.imageSmoothingEnabled = true;
       } else {
-        outCtx.filter = "contrast(1.04) saturate(1.08)";
+        if (activeVisualStyle === "amber_noir_2d") {
+          outCtx.filter = "contrast(1.22) sepia(0.44) saturate(1.38) brightness(0.92)";
+        } else if (activeVisualStyle === "cinematic_craft") {
+          outCtx.filter = "contrast(1.07) saturate(1.18)";
+        } else if (activeVisualStyle === "stickman_v3") {
+          outCtx.filter = "contrast(1.06) saturate(1.14)";
+        } else if (activeVisualStyle === "stickman_v2") {
+          outCtx.filter = "contrast(1.02) saturate(0.92) brightness(1.02)";
+        } else {
+          outCtx.filter = "contrast(1.04) saturate(1.08)";
+        }
+        outCtx.drawImage(canvas, 0, 0);
       }
-      outCtx.drawImage(canvas, 0, 0);
       outCtx.restore();
 
       // 2. Shallow Depth-of-Field lens blur on Close-Up / MCU sub-shots!
@@ -314,8 +341,36 @@
       outCtx.drawImage(bloomCanvas, 0, 0, renderW, renderH);
       outCtx.restore();
 
-      // 3b. Style-Signature Atmospheric Light Passes (Volumetric Craft Sunbeams | Amber Noir Spotlight & Film Grain!)
-      if (activeVisualStyle === "cinematic_craft") {
+      // 3b. Style-Signature Atmospheric Light Passes (Retro Horror CRT | Craft Sunbeams | Amber Noir Grain!)
+      if (activeVisualStyle === "retro_horror_3d") {
+        // Cold blue-green CRT tint + ONE ominous warm amber/red glow + scanlines + dithering grain!
+        outCtx.save();
+        const coldCast = outCtx.createRadialGradient(
+          renderW * 0.58, renderH * 0.36, renderW * 0.05,
+          renderW * 0.5, renderH * 0.5, renderH * 0.68
+        );
+        coldCast.addColorStop(0, "rgba(255, 110, 48, 0.20)");
+        coldCast.addColorStop(0.42, "rgba(18, 42, 58, 0.16)");
+        coldCast.addColorStop(1, "rgba(4, 8, 14, 0.64)");
+        outCtx.fillStyle = coldCast;
+        outCtx.fillRect(0, 0, renderW, renderH);
+
+        // Crisp subtle CRT horizontal scanlines
+        outCtx.fillStyle = "rgba(0, 0, 0, 0.16)";
+        const stepY = Math.max(3, Math.round(renderH / 240));
+        for (let sy = 0; sy < renderH; sy += stepY * 2) {
+          outCtx.fillRect(0, sy, renderW, Math.max(1, Math.round(stepY * 0.7)));
+        }
+        outCtx.globalAlpha = 0.28;
+        const rx = Math.floor((worldT * 97) % 128);
+        const ry = Math.floor((worldT * 131) % 128);
+        for (let x = -rx; x < renderW; x += 256) {
+          for (let y = -ry; y < renderH; y += 256) {
+            outCtx.drawImage(grainCanvas, x, y);
+          }
+        }
+        outCtx.restore();
+      } else if (activeVisualStyle === "cinematic_craft") {
         outCtx.save();
         outCtx.globalCompositeOperation = "screen";
         const rayGrad = outCtx.createLinearGradient(0, 0, renderW * 0.72, renderH * 0.68);

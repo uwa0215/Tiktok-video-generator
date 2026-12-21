@@ -63,8 +63,8 @@
     const base = config.shirt_color || "#5f7139";
     const accent = config.accent_color || "#e2e8f0";
     const outfit = config.outfit || "jacket";
-    const isCraft = visualStyle === "cinematic_craft";
-    const isInked = visualStyle === "stickman_v3" || visualStyle === "amber_noir_2d";
+    const isCraft = visualStyle === "cinematic_craft" || visualStyle === "retro_horror_3d";
+    const isInked = visualStyle === "stickman_v3" || visualStyle === "stickman_v2" || visualStyle === "amber_noir_2d";
 
     ctx.fillStyle = base;
     ctx.fillRect(0, 0, 512, 512);
@@ -283,8 +283,10 @@
     const H = 512;
     const { expr, t, blink, pupilX, pupilY, talkOpen, isZombie, isFemale, species, accentHex, visualStyle } = params;
     const sp = species || (isZombie ? "zombie" : "human");
-    const isStickman = visualStyle === "stickman_v3";
-    const isCraft = visualStyle === "cinematic_craft";
+    const isStickman = visualStyle === "stickman_v3" || visualStyle === "stickman_v2";
+    const isStickV2 = visualStyle === "stickman_v2";
+    const isCraft = visualStyle === "cinematic_craft" || visualStyle === "retro_horror_3d";
+    const isRetro = visualStyle === "retro_horror_3d";
     const isNoir = visualStyle === "amber_noir_2d";
 
     ctx.clearRect(0, 0, W, H);
@@ -300,13 +302,18 @@
         }
       }
     }
-    if (isStickman && (sp === "human" || sp === "angel")) {
-      // Cute hand-drawn comic rosy blush spots on paper-white stickman cheeks!
+    if (isStickman && !isStickV2 && (sp === "human" || sp === "angel")) {
+      // Cute hand-drawn comic rosy blush spots on Stickman v3 cheeks!
       ctx.fillStyle = "rgba(251, 113, 133, 0.34)";
       ctx.beginPath();
       ctx.ellipse(126, 308, 34, 18, 0, 0, Math.PI * 2);
       ctx.ellipse(386, 308, 34, 18, 0, 0, Math.PI * 2);
       ctx.fill();
+    }
+    if (isRetro && sp === "human") {
+      ctx.fillStyle = "rgba(15, 23, 42, 0.14)";
+      ctx.fillRect(140, 290, 92, 24);
+      ctx.fillRect(280, 290, 92, 24);
     }
 
     const px = clamp(pupilX, -1, 1) * 14;
@@ -700,8 +707,9 @@
 
   function createBlockCharacter(config, visualStyleArg) {
     const visualStyle = visualStyleArg || config.visual_style || "cinematic_blocks";
-    const isStickman = visualStyle === "stickman_v3";
-    const isCraft = visualStyle === "cinematic_craft";
+    const isStickman = visualStyle === "stickman_v3" || visualStyle === "stickman_v2";
+    const isCraft = visualStyle === "cinematic_craft" || visualStyle === "retro_horror_3d";
+    const isRetro = visualStyle === "retro_horror_3d";
     const isNoir = visualStyle === "amber_noir_2d";
     const isInked = isStickman || isNoir;
 
@@ -737,6 +745,14 @@
           color: opts.color,
           map: opts.map || null,
           gradientMap: getToonGradient(),
+        });
+      }
+      if (isRetro && !opts.transparent) {
+        return new THREE.MeshStandardMaterial({
+          ...opts,
+          flatShading: true,
+          roughness: 0.92,
+          metalness: 0.04,
         });
       }
       return new THREE.MeshStandardMaterial(opts);
