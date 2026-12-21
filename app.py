@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Creatory Studio — Local Animated Shorts Studio Server.
+"""Reelzology — Local Animated Shorts Studio Server.
 
 Run:
     python app.py
@@ -57,7 +57,7 @@ WEB_DIR = ROOT_DIR / "src" / "web"
 for _d in (STORIES_DIR, OUTPUT_DIR, VOICEOVERS_DIR, THUMBS_DIR, CAPTIONS_DIR, CHARS_DIR, FONTS_DIR):
     _d.mkdir(parents=True, exist_ok=True)
 
-app = FastAPI(title="Creatory Studio")
+app = FastAPI(title="Reelzology")
 app.mount("/static", StaticFiles(directory=str(WEB_DIR)), name="static")
 app.mount("/videos", StaticFiles(directory=str(OUTPUT_DIR)), name="videos")
 app.mount("/thumbnails", StaticFiles(directory=str(THUMBS_DIR)), name="thumbnails")
@@ -452,7 +452,7 @@ async def import_project(file: UploadFile = File(...)) -> dict[str, Any]:
         data = json.loads(raw.decode("utf-8"))
         st = StoryConfig.model_validate(data)
     except Exception as exc:
-        raise HTTPException(status_code=400, detail=f"Invalid Creatory project JSON: {exc}")
+        raise HTTPException(status_code=400, detail=f"Invalid Reelzology project JSON: {exc}")
     out_p = STORIES_DIR / f"{st.slug}.json"
     save_story(st, out_p)
     return {"story": st.model_dump(mode="json"), "summary": _project_summary(out_p)}
@@ -731,7 +731,7 @@ def start_generation(req: GenerateProjectRequest) -> dict[str, Any]:
         "percent": 2.0,
         "stage": "1/8 Script written",
         "message": f"Starting '{story.title}' ({len(story.scenes)} shots)...",
-        "logs": [f"[{datetime.now().strftime('%H:%M:%S')}] Starting Creatory pipeline for {story.title}"],
+        "logs": [f"[{datetime.now().strftime('%H:%M:%S')}] Starting Reelzology pipeline for {story.title}"],
         "started_at": started_at,
         "elapsed_sec": 0.0,
         "result": None,
@@ -819,11 +819,11 @@ def download_srt(filename: str) -> FileResponse:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Start Creatory Studio Local Server.")
+    parser = argparse.ArgumentParser(description="Start Reelzology Local Server.")
     parser.add_argument("--host", default="127.0.0.1", help="Bind host (default: 127.0.0.1)")
     parser.add_argument("--port", type=int, default=8000, help="Port (default: 8000)")
     args = parser.parse_args()
-    print(f"\n  Creatory Studio running at http://{args.host}:{args.port}\n")
+    print(f"\n  Reelzology running at http://{args.host}:{args.port}\n")
     uvicorn.run(app, host=args.host, port=args.port, log_level="info")
 
 

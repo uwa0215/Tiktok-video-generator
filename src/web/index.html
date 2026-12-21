@@ -3,23 +3,22 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Creatory</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111114'/%3E%3Cpath d='M21.5 11.4A7.2 7.2 0 1 0 21.5 20.6' fill='none' stroke='%23f4f4f6' stroke-width='3.4' stroke-linecap='round'/%3E%3Ccircle cx='21.5' cy='16' r='2.3' fill='%23f4f4f6'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="/static/styles.css?v=21" />
+  <title>Reelzology</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23111114'/%3E%3Cpath d='M10.5 23V9h6.2a4.3 4.3 0 0 1 0 8.6h-6.2M16.5 17.6L21.5 23' fill='none' stroke='%23f4f4f6' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/static/styles.css?v=22" />
 </head>
 <body>
-  <div class="creatory-shell">
-    <!-- LEFT SIDEBAR (EXACT CREATORY DESKTOP STRUCTURE) -->
+  <div class="studio-shell">
+    <!-- LEFT SIDEBAR -->
     <aside class="sidebar">
       <div class="sb-brand" id="brandHomeBtn">
         <div class="brand-logo" aria-hidden="true">
           <svg viewBox="0 0 32 32" width="26" height="26" fill="none">
             <rect width="32" height="32" rx="8" fill="#18181d" stroke="#2c2c34"/>
-            <path d="M21.5 11.4A7.2 7.2 0 1 0 21.5 20.6" stroke="#f4f4f6" stroke-width="3.2" stroke-linecap="round"/>
-            <circle cx="21.5" cy="16" r="2.2" fill="#f4f4f6"/>
+            <path d="M10.5 22.5V9.5h6a4.2 4.2 0 0 1 0 8.4h-6M16.4 17.9L21.5 22.5" stroke="#f4f4f6" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
         </div>
-        <span class="brand-word">Creatory</span>
+        <span class="brand-word">Reelzology</span>
       </div>
 
       <button type="button" id="sidebarNewShortBtn" class="btn-white btn-new-short">
@@ -356,7 +355,7 @@
               </div>
             </div>
 
-            <!-- CREATORY QUICK CHANGE BOX -->
+            <!-- QUICK CHANGE BOX -->
             <div class="ed-apply-box">
               <textarea id="applyChangeInput" rows="2" placeholder="Describe a change (e.g. 'make it night storm on rooftop' or 'switch to Retro Horror')..."></textarea>
               <div class="ed-apply-footer">
@@ -535,7 +534,7 @@
         <div class="page-head">
           <div>
             <h2>Settings</h2>
-            <p class="muted">Creatory voice library, API keys for Google Gemini &amp; ElevenLabs, and export defaults.</p>
+            <p class="muted">Reelzology voice library, API keys for Google Gemini &amp; ElevenLabs, and export defaults.</p>
           </div>
           <button type="button" id="saveSettingsBtn" class="btn-white btn-sm">Save settings</button>
         </div>
@@ -545,7 +544,7 @@
           <div class="settings-card settings-card-wide">
             <div class="settings-card-head">
               <div>
-                <h3>Creatory Voices</h3>
+                <h3>Reelzology Voices</h3>
                 <p class="small-muted">Pick your default narrator voice: Free built-in, all 30 Google Gemini voices, ElevenLabs, or your own audio.</p>
               </div>
               <span class="style-chip" id="settingsActiveVoiceBadge">Free built-in</span>
@@ -617,7 +616,7 @@
     </main>
   </div>
 
-  <!-- ==================== MODAL 1: + NEW SHORT (3-STEP CREATORY WIZARD) ==================== -->
+  <!-- ==================== MODAL 1: + NEW SHORT (3-STEP WIZARD) ==================== -->
   <div id="newShortModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-dialog modal-lg">
       <div class="modal-head">
@@ -779,11 +778,11 @@
         </div>
       </div>
 
-      <!-- STEP 3: SETTINGS (CREATORY VOICE PICKER + TRIM & SPEED) -->
+      <!-- STEP 3: SETTINGS (VOICE PICKER + TRIM & SPEED) -->
       <div class="wizard-pane" id="wizStep3">
         <div class="wiz-section">
           <div class="story-box-head" style="margin-bottom:8px;">
-            <label class="wiz-label" style="margin:0;">Voiceover <span class="muted">Pick a Creatory voice &amp; press Sample</span></label>
+            <label class="wiz-label" style="margin:0;">Voiceover <span class="muted">Pick a Reelzology voice &amp; press Sample</span></label>
             <span class="style-chip" id="wizSelectedVoiceChip">Free built-in — Tagalog Male</span>
           </div>
           <div class="voice-provider-tabs" id="wizVoiceTabs">
@@ -901,6 +900,6 @@
   </div>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="/static/dashboard.js?v=21"></script>
+  <script src="/static/dashboard.js?v=22"></script>
 </body>
 </html>

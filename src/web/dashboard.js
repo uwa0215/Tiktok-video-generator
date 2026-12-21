@@ -1,4 +1,4 @@
-// Creatory Studio — Complete Desktop Web App Controller
+// Reelzology — Complete Desktop Web Studio Controller
 
 (function () {
   const LOC_OPTIONS = [
@@ -184,7 +184,7 @@
         <div class="empty-starter-card">
           <div>
             <strong>Fresh workspace — 0 shorts yet</strong>
-            <p class="small-muted" style="margin:4px 0 0;">Click <strong>New short</strong> to type one line, pick a style &amp; Creatory voice, and build your first animated Short.</p>
+            <p class="small-muted" style="margin:4px 0 0;">Click <strong>New short</strong> to type one line, pick a style &amp; voice, and build your first animated Short.</p>
           </div>
           <button type="button" class="btn-white btn-sm" id="starterNewBtn">+ New short</button>
         </div>
@@ -233,7 +233,7 @@
         <div class="empty-starter-card">
           <div>
             <strong>No projects found</strong>
-            <p class="small-muted" style="margin:4px 0 0;">Start fresh with <strong>+ New short</strong> or import a saved Creatory project JSON.</p>
+            <p class="small-muted" style="margin:4px 0 0;">Start fresh with <strong>+ New short</strong> or import a saved Reelzology project JSON.</p>
           </div>
           <button type="button" class="btn-white btn-sm" id="projEmptyNewBtn">+ New short</button>
         </div>
@@ -1405,7 +1405,7 @@
         openInfoModal("Thumbnail", `<img src="${esc(tUrl)}" alt="Thumbnail" />`, null);
       } else if (act === "voice") {
         $("inspVoice").focus();
-        showToast("Pick any Creatory voice in the Inspector on the right.");
+        showToast("Pick any Reelzology voice in the Inspector on the right.");
       } else if (act === "trim" || act === "mix") {
         $("tlMusicDbSlider").focus();
         showToast("Adjust Music dB on the Timeline or re-export to apply Trim & Speed.");
