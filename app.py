@@ -438,14 +438,59 @@ async def update_project(slug: str, request: Request) -> dict[str, Any]:
     return {"story": st.model_dump(mode="json"), "summary": _project_summary(out_p)}
 
 
+_DEFERRED_DELETE_LOCK = threading.Lock()
+_DEFERRED_DELETE_PATHS: set[Path] = set()
+_DEFERRED_DELETE_THREAD_STARTED = False
+
+
+def _deferred_delete_worker() -> None:
+    while True:
+        time.sleep(3.0)
+        with _DEFERRED_DELETE_LOCK:
+            pending = list(_DEFERRED_DELETE_PATHS)
+        if not pending:
+            continue
+        removed: list[Path] = []
+        for path in pending:
+            try:
+                if not path.exists():
+                    removed.append(path)
+                else:
+                    path.unlink(missing_ok=True)
+                    removed.append(path)
+            except OSError:
+                pass
+        if removed:
+            with _DEFERRED_DELETE_LOCK:
+                for path in removed:
+                    _DEFERRED_DELETE_PATHS.discard(path)
+
+
+def _safe_unlink(path: Path) -> bool:
+    """Windows-safe file removal: retries briefly for closing video streams, then defers cleanup if still locked."""
+    global _DEFERRED_DELETE_THREAD_STARTED
+    if not path.exists():
+        return True
+    for attempt in range(5):
+        try:
+            path.unlink(missing_ok=True)
+            return True
+        except OSError:
+            time.sleep(0.12 * (attempt + 1))
+    with _DEFERRED_DELETE_LOCK:
+        _DEFERRED_DELETE_PATHS.add(path)
+        if not _DEFERRED_DELETE_THREAD_STARTED:
+            _DEFERRED_DELETE_THREAD_STARTED = True
+            threading.Thread(target=_deferred_delete_worker, daemon=True, name="deferred-unlink").start()
+    return False
+
+
 @app.delete("/api/projects/{slug}")
 def delete_project(slug: str) -> dict[str, Any]:
     p = STORIES_DIR / f"{slug}.json"
-    if p.exists():
-        p.unlink()
+    _safe_unlink(p)
     for extra in (OUTPUT_DIR / f"{slug}.mp4", THUMBS_DIR / f"{slug}.jpg", CAPTIONS_DIR / f"{slug}.srt"):
-        if extra.exists():
-            extra.unlink()
+        _safe_unlink(extra)
     return {"deleted": slug, "projects": _list_all_projects()}
 
 

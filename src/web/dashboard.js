@@ -302,17 +302,32 @@
         ev.stopPropagation();
         if (!confirm(`Delete "${p.title}"?`)) return;
         try {
-          const res = await api(`/api/projects/${encodeURIComponent(p.slug)}`, { method: "DELETE" });
-          STATE.projects = res.projects || [];
+          // Release any open <video>/<audio> HTTP stream handles so Windows unlocks the MP4 immediately!
+          document.querySelectorAll("video, audio").forEach((m) => {
+            try {
+              m.pause();
+              m.removeAttribute("src");
+              m.load();
+            } catch (_) {}
+          });
           if (STATE.activeProject && STATE.activeProject.slug === p.slug) {
             STATE.activeProject = null;
             STATE.activeProjectSummary = null;
             renderEditor();
           }
+          const res = await api(`/api/projects/${encodeURIComponent(p.slug)}`, { method: "DELETE" });
+          STATE.projects = res.projects || [];
           renderHome();
           renderProjects();
           showToast("Project deleted.");
-        } catch (e) { showToast(e.message); }
+        } catch (e) {
+          showToast(e.message);
+          try {
+            STATE.projects = await api("/api/projects");
+            renderHome();
+            renderProjects();
+          } catch (_) {}
+        }
       });
       grid.appendChild(card);
     });
