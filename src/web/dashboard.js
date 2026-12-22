@@ -789,9 +789,42 @@
           resolution: $("setResolution").value,
         }),
       });
+      refreshDiagnostics().catch(() => {});
       showToast("Settings saved!");
     } catch (e) { showToast(e.message); }
   });
+
+  async function refreshDiagnostics() {
+    try {
+      const d = await api("/api/diagnostics");
+      if ($("setDiagHw")) {
+        $("setDiagHw").textContent = d.hw_encoder?.label || "CPU libx264";
+        $("setDiagAi").textContent = d.ai_director_ready ? "Gemini AI Director Active" : "Offline Studio Director (add Gemini key for AI)";
+        $("setDiagCache").textContent = `${d.cache?.cached_scenes || 0} scenes · ${d.cache?.cached_tts_segments || 0} voices (${d.cache?.total_mb || 0} MB)`;
+      }
+      if ($("sbEngineSubtext") && d.hw_encoder) {
+        $("sbEngineSubtext").textContent = d.hw_encoder.hardware ? `3D + GPU (${d.hw_encoder.encoder})` : "Local 3D • 30fps";
+      }
+    } catch (_) {}
+  }
+
+  if ($("refreshDiagBtn")) {
+    $("refreshDiagBtn").addEventListener("click", async () => {
+      await refreshDiagnostics();
+      showToast("Diagnostics refreshed.");
+    });
+  }
+  if ($("clearCacheBtn")) {
+    $("clearCacheBtn").addEventListener("click", async () => {
+      $("clearCacheBtn").disabled = true;
+      try {
+        await api("/api/cache/clear", { method: "POST" });
+        await refreshDiagnostics();
+        showToast("Smart Render & Voice caches cleared.");
+      } catch (e) { showToast(e.message); }
+      finally { $("clearCacheBtn").disabled = false; }
+    });
+  }
 
   $("fetchElevenVoicesBtn").addEventListener("click", async () => {
     const key = $("setElevenKey").value.trim();
@@ -1745,6 +1778,10 @@
     renderCaptionsView();
     renderWatermarkView();
     renderSettingsView();
+    if ($("sbEngineSubtext") && data.hw_encoder) {
+      $("sbEngineSubtext").textContent = data.hw_encoder.hardware ? `3D + GPU (${data.hw_encoder.encoder})` : "Local 3D • 30fps";
+    }
+    refreshDiagnostics().catch(() => {});
   }
 
   refreshBootstrap().catch((err) => {

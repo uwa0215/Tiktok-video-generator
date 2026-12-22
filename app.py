@@ -31,6 +31,12 @@ from src.audio import (
     list_creatory_voices,
     synthesize_voice_preview,
 )
+from src.hw_accel import (
+    clear_studio_caches,
+    compute_renderer_fingerprint,
+    detect_best_h264_encoder,
+    get_cache_stats,
+)
 from src.pipeline import generate_story_video
 from src.story_generator import generate_story_from_rule
 from src.story_schema import CharacterConfig, StoryConfig, load_story, save_story
@@ -260,11 +266,36 @@ def bootstrap() -> dict[str, Any]:
         "characters": load_characters(),
         "projects": projects,
         "active_job": active_job,
+        "hw_encoder": detect_best_h264_encoder(),
         "stats": {
             "projects": len(projects),
             "exported": sum(1 for p in projects if p["exported"]),
         },
     }
+
+
+@app.get("/api/diagnostics")
+def get_diagnostics() -> dict[str, Any]:
+    settings = load_settings()
+    hw = detect_best_h264_encoder()
+    cache = get_cache_stats()
+    gemini_ready = bool((settings.get("gemini_api_key") or "").strip())
+    eleven_ready = bool((settings.get("elevenlabs_api_key") or "").strip())
+    return {
+        "status": "healthy",
+        "hw_encoder": hw,
+        "ffmpeg_path": imageio_ffmpeg.get_ffmpeg_exe(),
+        "ai_director_ready": gemini_ready,
+        "elevenlabs_ready": eleven_ready,
+        "renderer_fingerprint": compute_renderer_fingerprint(),
+        "cache": cache,
+    }
+
+
+@app.post("/api/cache/clear")
+def clear_cache_endpoint() -> dict[str, Any]:
+    stats = clear_studio_caches()
+    return {"ok": True, "cache": stats}
 
 
 @app.get("/api/settings")

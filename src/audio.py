@@ -5,11 +5,14 @@ from __future__ import annotations
 import asyncio
 import base64
 import dataclasses
+import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import tempfile
+import time
 import urllib.parse
 import urllib.request
 import wave
@@ -20,6 +23,7 @@ import edge_tts
 import imageio_ffmpeg
 import numpy as np
 
+from src.hw_accel import TTS_CACHE_DIR, prune_cache_dir
 from src.story_schema import CharacterConfig, SceneConfig, StoryConfig
 
 SAMPLE_RATE = 44100
@@ -554,7 +558,7 @@ def _synthesize_google_tl_sync(spoken_text: str, mp3_path: Path) -> None:
 def _synthesize_gemini_tts_sync(
     spoken_text: str, voice_name: str, api_key: str, wav_raw_path: Path
 ) -> None:
-    """Synthesize ultra-natural human-like storyteller speech via Gemini 2.5 Native Audio TTS."""
+    """Synthesize ultra-natural human-like storyteller speech via Gemini 2.5 Native Audio TTS with retry."""
     url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key={api_key.strip()}"
     prompt = (
         "Speak like a real young human storyteller talking intimately into a close podcast microphone "
@@ -572,24 +576,32 @@ def _synthesize_gemini_tts_sync(
             },
         }
     ).encode("utf-8")
-    req = urllib.request.Request(
-        url, data=payload, headers={"Content-Type": "application/json"}, method="POST"
-    )
-    with urllib.request.urlopen(req, timeout=25) as resp:
-        body = json.loads(resp.read().decode("utf-8"))
-    b64_pcm = body["candidates"][0]["content"]["parts"][0]["inlineData"]["data"]
-    raw_pcm24k = base64.b64decode(b64_pcm)
-    with wave.open(str(wav_raw_path), "wb") as wf:
-        wf.setnchannels(1)
-        wf.setsampwidth(2)
-        wf.setframerate(24000)
-        wf.writeframes(raw_pcm24k)
+    last_err: Optional[Exception] = None
+    for attempt in range(2):
+        try:
+            req = urllib.request.Request(
+                url, data=payload, headers={"Content-Type": "application/json"}, method="POST"
+            )
+            with urllib.request.urlopen(req, timeout=28) as resp:
+                body = json.loads(resp.read().decode("utf-8"))
+            b64_pcm = body["candidates"][0]["content"]["parts"][0]["inlineData"]["data"]
+            raw_pcm24k = base64.b64decode(b64_pcm)
+            with wave.open(str(wav_raw_path), "wb") as wf:
+                wf.setnchannels(1)
+                wf.setsampwidth(2)
+                wf.setframerate(24000)
+                wf.writeframes(raw_pcm24k)
+            return
+        except Exception as exc:
+            last_err = exc
+            time.sleep(0.8 * (attempt + 1))
+    raise RuntimeError(f"Gemini TTS failed: {last_err}")
 
 
 def _synthesize_elevenlabs_sync(
     spoken_text: str, voice_id: str, api_key: str, mp3_path: Path
 ) -> None:
-    """Synthesize ultra-natural studio/cloned human voice via ElevenLabs Multilingual v2."""
+    """Synthesize ultra-natural studio/cloned human voice via ElevenLabs Multilingual v2 with retry."""
     url = f"https://api.elevenlabs.io/v1/text-to-speech/{voice_id.strip()}"
     payload = json.dumps(
         {
@@ -603,21 +615,29 @@ def _synthesize_elevenlabs_sync(
             },
         }
     ).encode("utf-8")
-    req = urllib.request.Request(
-        url,
-        data=payload,
-        headers={
-            "xi-api-key": api_key.strip(),
-            "Content-Type": "application/json",
-            "Accept": "audio/mpeg",
-        },
-        method="POST",
-    )
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        data = resp.read()
-    if len(data) < 200:
-        raise RuntimeError("ElevenLabs returned empty audio.")
-    mp3_path.write_bytes(data)
+    last_err: Optional[Exception] = None
+    for attempt in range(2):
+        try:
+            req = urllib.request.Request(
+                url,
+                data=payload,
+                headers={
+                    "xi-api-key": api_key.strip(),
+                    "Content-Type": "application/json",
+                    "Accept": "audio/mpeg",
+                },
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                data = resp.read()
+            if len(data) < 200:
+                raise RuntimeError("ElevenLabs returned empty audio.")
+            mp3_path.write_bytes(data)
+            return
+        except Exception as exc:
+            last_err = exc
+            time.sleep(0.7 * (attempt + 1))
+    raise RuntimeError(f"ElevenLabs TTS failed: {last_err}")
 
 
 async def _synthesize_edge_tts(
@@ -825,63 +845,104 @@ async def _synthesize_all_segments_async(
     active_key = (gemini_api_key or os.environ.get("GEMINI_API_KEY") or "").strip()
     active_el_key = (elevenlabs_api_key or os.environ.get("ELEVENLABS_API_KEY") or "").strip()
 
+    TTS_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    cached_hits = 0
+
+    def _tts_cache_key(eng: str, sp: dict[str, Any], text_val: str) -> str:
+        raw = f"{eng}|{sp.get('base_voice','')}|{sp.get('rate','')}|{sp.get('pitch','')}|{text_val}"
+        return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:24]
+
     async def _worker(key: str, display_txt: str, spec: dict[str, Any], raw_path: Path) -> None:
-        nonlocal done_count
+        nonlocal done_count, cached_hits
         is_english = spec.get("base_voice", "").startswith("en-")
         spoken_txt = display_txt.strip() if is_english else _naturalize_tagalog_for_tts(display_txt)
         async with sem:
             engine = spec.get("engine", "edge")
             timings: list[tuple[str, float, float]] = []
 
-            if engine == "elevenlabs" and active_el_key:
-                try:
-                    await asyncio.to_thread(
-                        _synthesize_elevenlabs_sync,
-                        spoken_txt,
-                        spec["base_voice"],
-                        active_el_key,
-                        raw_path,
-                    )
-                except Exception:
-                    fb_spec = CREATORY_VOICE_PROFILES[spec.get("fallback_id", "creatory-free-tl-male")]
-                    engine = fb_spec["engine"]
-                    spec = fb_spec
+            # Fast persistent cache check (reuses unchanged voice lines across edits!)
+            ext = raw_path.suffix or (".wav" if engine == "gemini_tts" else ".mp3")
+            eff_eng = (
+                "elevenlabs" if (engine == "elevenlabs" and active_el_key)
+                else "gemini_tts" if (engine == "gemini_tts" and active_key)
+                else ("edge" if engine in ("elevenlabs", "gemini_tts") else engine)
+            )
+            eff_spec = spec if eff_eng == engine else CREATORY_VOICE_PROFILES.get(spec.get("fallback_id", "creatory-free-tl-male"), spec)
+            ckey = _tts_cache_key(eff_eng, eff_spec, spoken_txt)
+            c_audio = TTS_CACHE_DIR / f"{ckey}{ext}"
+            c_meta = TTS_CACHE_DIR / f"{ckey}.json"
 
-            if engine == "gemini_tts" and active_key and (not raw_path.exists() or raw_path.stat().st_size < 100):
-                try:
-                    await asyncio.to_thread(
-                        _synthesize_gemini_tts_sync,
-                        spoken_txt,
-                        spec["base_voice"],
-                        active_key,
-                        raw_path,
-                    )
-                except Exception:
-                    fb_spec = CREATORY_VOICE_PROFILES[spec.get("fallback_id", "creatory-free-tl-male")]
-                    engine = fb_spec["engine"]
-                    spec = fb_spec
+            if c_audio.exists() and c_audio.stat().st_size > 200 and raw_path.suffix == c_audio.suffix:
+                shutil.copy2(c_audio, raw_path)
+                if c_meta.exists():
+                    try:
+                        timings = [tuple(item) for item in json.loads(c_meta.read_text(encoding="utf-8"))]  # type: ignore[misc]
+                    except Exception:
+                        timings = []
+                cached_hits += 1
+            else:
+                if engine == "elevenlabs" and active_el_key:
+                    try:
+                        await asyncio.to_thread(
+                            _synthesize_elevenlabs_sync,
+                            spoken_txt,
+                            spec["base_voice"],
+                            active_el_key,
+                            raw_path,
+                        )
+                    except Exception:
+                        fb_spec = CREATORY_VOICE_PROFILES[spec.get("fallback_id", "creatory-free-tl-male")]
+                        engine = fb_spec["engine"]
+                        spec = fb_spec
 
-            if engine == "google_tl" and (not raw_path.exists() or raw_path.stat().st_size < 100):
-                try:
-                    await asyncio.to_thread(_synthesize_google_tl_sync, spoken_txt, raw_path)
-                except Exception:
+                if engine == "gemini_tts" and active_key and (not raw_path.exists() or raw_path.stat().st_size < 100):
+                    try:
+                        await asyncio.to_thread(
+                            _synthesize_gemini_tts_sync,
+                            spoken_txt,
+                            spec["base_voice"],
+                            active_key,
+                            raw_path,
+                        )
+                    except Exception:
+                        fb_spec = CREATORY_VOICE_PROFILES[spec.get("fallback_id", "creatory-free-tl-male")]
+                        engine = fb_spec["engine"]
+                        spec = fb_spec
+
+                if engine == "google_tl" and (not raw_path.exists() or raw_path.stat().st_size < 100):
+                    try:
+                        await asyncio.to_thread(_synthesize_google_tl_sync, spoken_txt, raw_path)
+                    except Exception:
+                        timings = await _synthesize_edge_tts(
+                            spoken_txt, "fil-PH-BlessicaNeural", "+2%", "+0Hz", raw_path
+                        )
+                elif engine == "edge" and (not raw_path.exists() or raw_path.stat().st_size < 100):
                     timings = await _synthesize_edge_tts(
-                        spoken_txt, "fil-PH-BlessicaNeural", "+2%", "+0Hz", raw_path
+                        spoken_txt, spec["base_voice"], spec["rate"], spec["pitch"], raw_path
                     )
-            elif engine == "edge" and (not raw_path.exists() or raw_path.stat().st_size < 100):
-                timings = await _synthesize_edge_tts(
-                    spoken_txt, spec["base_voice"], spec["rate"], spec["pitch"], raw_path
-                )
+
+                if raw_path.exists() and raw_path.stat().st_size > 200:
+                    try:
+                        fin_key = _tts_cache_key(spec.get("engine", "edge"), spec, spoken_txt)
+                        fin_audio = TTS_CACHE_DIR / f"{fin_key}{raw_path.suffix or '.mp3'}"
+                        fin_meta = TTS_CACHE_DIR / f"{fin_key}.json"
+                        shutil.copy2(raw_path, fin_audio)
+                        if timings:
+                            fin_meta.write_text(json.dumps(timings), encoding="utf-8")
+                    except Exception:
+                        pass
 
             results[key] = timings
             done_count += 1
             if on_progress:
+                cache_note = f" ({cached_hits} cached)" if cached_hits else ""
                 on_progress(
                     done_count / max(1, total) * 0.78,
-                    f"Synthesizing Natural Storyteller Voiceover ({done_count}/{total} segments)",
+                    f"Synthesizing Natural Storyteller Voiceover ({done_count}/{total} segments{cache_note})",
                 )
 
     await asyncio.gather(*(_worker(*job) for job in seg_jobs))
+    prune_cache_dir(TTS_CACHE_DIR, max_files=400, extensions=(".wav", ".mp3", ".json"))
     return results
 
 
